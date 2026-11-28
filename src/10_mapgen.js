@@ -118,17 +118,22 @@ function genRegion(def) {
       const b = BUILDINGS[f.id]; const hT = flat(f.x, f.y - 1, 3, null);
       stampBuilding(m, f.x, f.y, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: f.id }, BLD_SIGN[b.kind]); b.map = def.id; b.x = f.x; b.y = f.y; anchors[f.id] = [f.x, f.y + 1];
     } else {
-      const hT = flat(f.x, f.y, f.r || 2, f.tile || null); anchors[f.id || (f.t + f.x)] = [f.x, f.y + 1];
+      const hT = flat(f.x, f.y, f.r || (f.t === 'farm' ? 4 : 2), f.tile || null); anchors[f.id || (f.t + f.x)] = [f.x, f.y + 1];
       m.spawn.push(Object.assign({ k: f.t }, f));
       if (f.t === 'camp') { m.p[(f.y - 1) * S + f.x] = P.TENT; m.p[f.y * S + f.x + 1] = P.FIRE; m.fix[(f.y - 1) * S + f.x] = 1; m.fix[f.y * S + f.x + 1] = 1; }
       if (f.t === 'oasis') { for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) { const i = (f.y + y) * S + f.x + x; m.t[i] = T.WATER; m.h[i] = hT; m.fix[i] = 1; } }
       if (f.t === 'ruin') { for (const [ox, oy] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, -2], [-2, 0]]) { const i = (f.y + oy) * S + f.x + ox; m.s[i] = f.struct || 4; m.fix[i] = 1; } }
+      if (f.t === 'farm') { // fenced field
+        for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) { const i = (f.y + y) * S + f.x + x; m.fix[i] = 1; m.p[i] = 0; const edge = Math.abs(y) === 2 || Math.abs(x) === 3;
+          if (edge) { if (x === 0 && y === 2) continue; m.p[i] = Math.abs(y) === 2 ? P.FENCEA : P.FENCEB; if (Math.abs(y) === 2 && Math.abs(x) === 3) m.p[i] = P.LOG; }
+          else { m.t[i] = T.DIRT; if ((x + y * 2 + 60) % 3 === 0) m.p[i] = f.crop || P.FLOWER; } }
+      }
       if (f.t === 'circle') { for (const [ox, oy] of [[-2, -1], [-2, 1], [2, -1], [2, 1], [-1, -2], [1, -2], [-1, 2], [1, 2]]) { const i = (f.y + oy) * S + f.x + ox; m.p[i] = P.SPIKE; m.fix[i] = 1; } }
     }
   }
   // --- roads (4-connected Dijkstra, bridges across liquid) ---
   const roadCost = new Float32Array(S * S), rfrom = new Int32Array(S * S);
-  const carve = (a, b) => {
+  const carve = (a, b, quiet) => {
     if (!a || !b) return;
     roadCost.fill(1e9); rfrom.fill(-1);
     const si = a[1] * S + a[0], ti = b[1] * S + b[0]; roadCost[si] = 0; const open = [si]; let guard = 0;
@@ -151,7 +156,9 @@ function genRegion(def) {
     // tiles
     for (let k = 0; k < path.length; k++) {
       const i = path[k]; if (m.ev[i]) continue; const td = TILEDEF[m.t[i]];
-      if (td.liq) { const prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)]; const alongX = Math.abs((nxt % S) - (prev % S)) > 0; m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      if (td.liq && quiet && m.t[i] !== T.LAVA) { m.t[i] = B.beach || B.g2 || B.g; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      else if (td.liq) { const prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)]; const alongX = Math.abs((nxt % S) - (prev % S)) > 0; m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      else if (quiet) { m.p[i] = 0; }
       else if (!td.road) { m.t[i] = B.road; if (m.fix[i] === 2) { m.fix[i] = 0; } m.p[i] = 0; }
       else m.p[i] = m.p[i] === P.FOUNTAIN ? P.FOUNTAIN : 0;
     }
@@ -163,6 +170,9 @@ function genRegion(def) {
     for (const i of path) if (!m.fix[i]) m.fix[i] = 4;
   };
   for (const [a, b] of def.roads || []) carve(anchors[a], anchors[b]);
+  // every other feature gets an unmarked but walkable approach
+  { const roaded = new Set(); for (const [a, b] of def.roads || []) { roaded.add(a); roaded.add(b); } const hub = def.towns && def.towns[0] ? anchors[def.towns[0].id] : null;
+    if (hub) for (const f of def.features || []) { const key = f.id || (f.t + f.x); if (roaded.has(key) || !anchors[key] || f.t === 'circle' || f.t === 'ruin') continue; const a = anchors[key]; let tgt = a; if (m.s[a[1] * S + a[0]] || (m.p[a[1] * S + a[0]] && PROPDEF[m.p[a[1] * S + a[0]]].block)) continue; carve(hub, tgt, true); } }
   // soften terrain next to roads so you can step off them
   for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
     const i = y * S + x; if (m.fix[i] !== 4) continue;
@@ -279,6 +289,7 @@ function genDungeon(def) {
   const nCh = def.chests == null ? 3 : def.chests; let ci = 0;
   for (let k = 0; k < nCh && k < leafs.length; k++) { const p = take(leafs[k], 1) || take(leafs[k], 0); if (p) m.spawn.push({ k: 'chest', id: def.id + '_c' + (ci++), x: p[0], y: p[1], tl: def.tl || 1, key: (def.locked && k === 0) ? 'key_' + def.id : null }); }
   { const p = [boss.cx, boss.cy - 2]; if (canStand(m, p[0], p[1])) { m.fix[p[1] * W + p[0]] = 1; m.spawn.push({ k: 'chest', id: def.id + '_boss', x: p[0], y: p[1], tl: (def.tl || 1) + 1, big: 1, items: def.bossChest || null }); } }
+  if (leafs.length >= 6) { const r = leafs[leafs.length - 2]; const p = take(r, 1) || take(r, 0); if (p) m.spawn.push({ k: 'font', id: def.id + '_font', x: p[0], y: p[1] }); }
   // specials (quest objects)
   for (const sp of def.special || []) {
     const r = sp.room === 'boss' ? boss : sp.room === 'start' ? start : (leafs[leafs.length - 1 - ((sp.n || 0) % Math.max(1, leafs.length))] || boss);

@@ -63,6 +63,7 @@ function mkObj(m, s, st) {
   else if (s.k === 'obelisk') { o.spr = 'obelisk'; o.glow = '#8aebf1'; o.used = !!G.flags['ws_' + s.id]; }
   else if (s.k === 'altar') { o.spr = 'altar'; o.glow = '#fff275'; o.stat = s.stat; o.res = s.res; o.used = !!G.flags['altar_' + s.id]; }
   else if (s.k === 'stairs') { o.spr = 'stairs'; o.block = 0; }
+  else if (s.k === 'font') { o.spr = 'fountain'; o.glow = '#8aebf1'; o.used = !!st.gone[s.id]; }
   else if (s.k === 'gate') { o.key = s.key; if (st.gone[s.id]) return null; }
   else if (s.k === 'prisoner') { if (G.flags['freed_' + s.id]) return null; const n = NPCS[s.id]; o.row = n.row; o.tint = n.tint; o.face = 0; o.npc = s.id; o.prisoner = 1; }
   else return null;
@@ -247,7 +248,7 @@ function useProp(x, y) {
 }
 function objName(o) {
   if (o.npc) return NPCS[o.npc].name; if (o.k === 'chest') return o.open ? 'Opened chest' : (o.big ? 'Great chest' : 'Chest'); if (o.k === 'obelisk') return 'Waystone';
-  if (o.k === 'altar') return 'Altar'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
+  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
 }
 function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
@@ -270,6 +271,11 @@ function interact(o) {
   }
   if (o.k === 'chest') { openChest(o); return; }
   if (o.k === 'obelisk') { readWaystone(o); return; }
+  if (o.k === 'font') {
+    if (o.used) { log('The font is dry.', 'dim'); return; }
+    o.used = true; G.mapState[m.id].gone[o.id] = 1; for (const ch of P_.members) { if (ch.cond.dead) continue; cure(ch, ['weak', 'poison', 'fear', 'sleep']); healChar(ch, Math.ceil(maxHP(ch) * 0.6)); ch.sp = Math.min(maxSP(ch), ch.sp + Math.ceil(maxSP(ch) * 0.6)); }
+    log('Cold, clean water. The party is restored \u2014 and the font runs dry.', 'good'); sfx('heal'); addParts(o.x, o.y, tileH(m, o.x, o.y), 20, '#8aebf1', { rise: 26, g: -12, life: 0.9 }); uiDirty = true; return;
+  }
   if (o.k === 'altar') { prayAltar(o); return; }
   if (o.k === 'gate') {
     if (countItem(o.key)) { o.gone = true; G.mapState[m.id].gone[o.id] = 1; rebuildOcc(m); computeFlow(m); log('The key turns. The gate grinds open.', 'good'); sfx('door'); computeFOV(m, P_.x, P_.y, 9); }

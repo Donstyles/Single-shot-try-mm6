@@ -145,6 +145,7 @@ function updateMonsters(dt) {
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
+        if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'boss')); sfx('bossdie'); RN.shake = 2; }
         hint('fight', 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
         for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {

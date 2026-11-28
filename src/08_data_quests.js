@@ -28,7 +28,7 @@ npc('reeve', 'Reeve Aldous', 2, TB(100), 'Welcome to Millhaven, such as it is. Y
   ['Millhaven', 'Smith, armourer, chapel, drill yard. The halls of magic take initiates. If you are hurt, see Sister Wynn. If you are rich, see me about the roof.'],
   ['The Hollow King', 'Malgrim was the old king’s sorcerer. Now he is something else, and he sits in a black citadel in Gloamreach, far to the south-east. That is all I know, and more than I like.']]);
 npc('mirren', 'Old Mirren', 6, TB(300), 'Mind the cauldron, dears.', [['Brewing', 'Pick redcap berries, sunpetals and frostbloom in the wild. Carry an empty bottle, use the herb, and you have a potion. Pour one potion into another and you may get something better — red and yellow make orange, blue and yellow make green, red and blue make purple.']]);
-npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud.', [['Webwood Hollow', 'South-east of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
+npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud. Not many walk out east of town to see me.', [['Webwood Hollow', 'South-east of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
 npc('bard', 'Wandering Bard', 4, TB(320), 'A song for a copper? No? Then advice, which is free and worth it.', [
   ['Fighting', 'Press Space or F to strike with whoever is ready. Q throws the selected hero’s quick spell. Press Enter and time itself waits on your word — use it when the fight turns ugly.'],
   ['Growing stronger', 'Experience is not enough. Visit a training yard to gain the level, then spend skill points on your character sheet. Experts and masters in far towns will teach the higher arts of a skill once you are practised enough.']]);
@@ -65,7 +65,7 @@ npc('soot', 'Soot', 6, TB(15), 'Ash in the ale is free.', [['Dusk', 'The Conclav
 npc('ysolt', 'Lamplighter Ysolt', 6, [{ only: [185, 260], set: 50, s: 1.1, l: 1.3 }], 'One light, kept. Rest here. Nothing else in Gloamreach is kind.', [['The Citadel', 'South-east. Its gate opens for the Ember Crown and nothing else. The Pale Regent’s barrow, south-west, holds one of the shards.']]);
 // outdoor townsfolk
 npc('guard_mh', 'Town Guard', 0, TB(110), 'Keep to the road and you’ll mostly be fine. Goblins lair in a warren to the north-west.', []);
-npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall.', []);
+npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall. And Farmer Tobin, out east by his field, has troubles of his own.', []);
 npc('peasant2', 'Goodwife', 6, TB(330), 'Old Mirren at the Bubbling Flask pays for redcap berries. They grow on the bushes all about.', []);
 npc('child1', 'Urchin', 4, TB(50), 'There’s a stone with writing on it up in the north-east corner! I’m not allowed to go.', []);
 npc('guard_tw', 'Ranger', 4, TB(100), 'Bandits south-west, a barrow north-east. Pick your poison.', []);

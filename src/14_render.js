@@ -297,7 +297,7 @@ function drawMinimap() {
     ctx.fillStyle = col; ctx.fillRect(sx, sy, 4, 2);
   }
   const dot = (x, y, col, s) => { const u = (x - px) - (y - py), v = (x - px) + (y - py); ctx.fillStyle = col; ctx.fillRect(Math.round(W / 2 + u * 2 + 2) - (s >> 1), Math.round(H / 2 + v + 1) - (s >> 1), s, s); };
-  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); }
+  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); else if (o.k === 'font' && !o.used) dot(o.x, o.y, '#8aebf1', 3); }
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);

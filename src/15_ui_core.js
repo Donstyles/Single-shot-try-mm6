@@ -69,7 +69,7 @@ function updateHUD(force) {
   const ph = $('pickhint'); if (G.pick) { ph.hidden = false; ph.textContent = G.pick.label + '  (Esc cancels)'; } else ph.hidden = true;
   drawMinimap();
 }
-function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'orb:air', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'sheet:0:4', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan' })[k] || 'orb:white'; }
+function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'ui:64:0', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'ui:64:8', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan' })[k] || 'orb:white'; }
 // ---- modal windows ----
 function uiBusy() { return WINS.length > 0 || G.mode !== 'play'; }
 function openWin(o) {

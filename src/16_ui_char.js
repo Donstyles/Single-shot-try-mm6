@@ -126,7 +126,7 @@ function openJournal() {
   let tab = 'active';
   const w = openWin({ title: 'Journal', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
   function render() {
-    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'active' || tab === 'done') {
       const want = tab === 'active' ? 1 : 2; let n = 0; h += '<div class="list">';
       for (const main of [1, 0]) for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== want || !!q.main !== !!main) continue; n++; const pr = want === 1 ? questProgress(id) : ''; const rdy = want === 1 && questReady(id);
@@ -138,6 +138,11 @@ function openJournal() {
       if (G.party.hires && G.party.hires.length) h += '<h4>Hirelings</h4>' + G.party.hires.map(id => '<div class="stat"><span>' + HIRELINGS[id].n + '</span><span class="small muted">' + HIRELINGS[id].d + '</span></div>').join('');
       h += '<h4>Towns visited</h4><p>' + (Object.keys(G.visited).map(t => TOWN_INFO[t].name).join(', ') || 'None') + '</p>';
       if (G.bounty) h += '<h4>Bounty</h4><p>' + MON[G.bounty.mon].name + ' — ' + (G.bounty.done ? 'slain; claim ' + G.bounty.gold + ' gold at ' + TOWN_INFO[G.bounty.town].name : 'still at large') + '</p>';
+    } else if (tab === 'beasts') {
+      const ids = Object.keys(MON).filter(id => G.kills[id]).sort((a, b) => MON[a].lvl - MON[b].lvl);
+      if (!ids.length) h += '<p class="muted">Nothing slain yet. Right-click a creature in the field to size it up.</p>';
+      h += '<div class="list">' + ids.map(id => { const d = MON[id]; const res = Object.keys(d.res).filter(k => d.res[k]).map(k => RES_NAME[k] + (d.res[k] >= 200 ? ' immune' : d.res[k] > 0 ? ' ' + d.res[k] + '%' : ' weak')).join(', ');
+        return '<div class="li" style="cursor:default"><img class="icon" src="' + spriteURL(d.row, d.tint) + '" style="width:32px;height:34px"><div class="grow"><b>' + d.name + '</b> <span class="small muted">level ' + d.lvl + ' \u00b7 ' + d.hp + ' hp \u00b7 armor ' + d.ac + ' \u00b7 ' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</span>' + (res || d.fx ? '<br><span class="small">' + (res ? 'Resists: ' + res + '. ' : '') + (d.fx ? 'Touch: ' + ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[d.fx.eff] || CONDS[d.fx.eff].n.toLowerCase()) + '.' : '') + '</span>' : '') + '</div><span class="r">\u00d7' + G.kills[id] + '</span></div>'; }).join('') + '</div>';
     } else { h += '<div class="list small">' + (G.logHist || []).slice().reverse().map(l => '<div class="stat"><span>' + l[0] + '</span></div>').join('') + '</div>'; }
     w.set(h);
   }

@@ -139,16 +139,16 @@ for (const k in DUNGEONS) if (DUNGEONS[k].locked) ITEMS['key_' + k] = { name: DU
 const REGIONS = {};
 function region(id, name, biome, wx, wy, seed, o) { REGIONS[id] = Object.assign({ id, name, biome, wx, wy, seed }, o); }
 region('greenhollow', 'Greenhollow', 'meadow', 1, 1, 101, { lvl: 1,
-  towns: [{ id: 'millhaven', name: 'Millhaven', x: 40, y: 44, buildings: ['mh_hall', 'mh_tavern', 'mh_weapon', 'mh_armor', 'mh_temple', 'mh_training', 'mh_general', 'mh_magic', 'mh_guild_el', 'mh_guild_cl', 'mh_stable', 'mh_bank', 'mh_house1'],
+  towns: [{ id: 'millhaven', name: 'Millhaven', x: 40, y: 44, buildings: ['mh_hall', 'mh_tavern', 'mh_weapon', 'mh_armor', 'mh_temple', 'mh_training', 'mh_general', 'mh_magic', 'mh_guild_el', 'mh_guild_cl', 'mh_stable', 'mh_bank'],
     npcs: ['guard_mh', 'peasant1', 'peasant2', 'child1'], props: [P.BARREL, P.CRATE, P.BANNER, P.WELL] }],
   features: [{ t: 'dungeon', id: 'warren', x: 14, y: 20 }, { t: 'dungeon', id: 'webwood', x: 66, y: 66 }, { t: 'camp', id: 'gc1', x: 18, y: 34, mons: ['gob1', 'gob1', 'gsp1', 'gar1'] }, { t: 'camp', id: 'gc2', x: 62, y: 22, mons: ['gob1', 'gsp1', 'gax1', 'gar1', 'gob1'] },
-    { t: 'obelisk', id: 'ws1', x: 68, y: 12 }, { t: 'chest', id: 'gh_cache', x: 9, y: 70, tl: 2 }, { t: 'altar', id: 'al_lck', x: 20, y: 62, stat: 'lck', r: 3 }, { t: 'circle', id: 'gh_circle', x: 20, y: 62, r: 3 }, { t: 'chest', id: 'ws_cache', x: 21, y: 63, tl: 6, r: 0 }],
-  roads: [['millhaven', 'N'], ['millhaven', 'E'], ['millhaven', 'S'], ['millhaven', 'W'], ['millhaven', 'warren'], ['millhaven', 'webwood']],
+    { t: 'obelisk', id: 'ws1', x: 68, y: 12 }, { t: 'farm', id: 'gh_farm1', x: 64, y: 42 }, { t: 'bld', id: 'mh_house1', x: 58, y: 44 }, { t: 'farm', id: 'gh_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'chest', id: 'gh_cache', x: 9, y: 70, tl: 2 }, { t: 'altar', id: 'al_lck', x: 20, y: 62, stat: 'lck', r: 3 }, { t: 'circle', id: 'gh_circle', x: 20, y: 62, r: 3 }, { t: 'chest', id: 'ws_cache', x: 21, y: 63, tl: 6, r: 0 }],
+  roads: [['millhaven', 'N'], ['millhaven', 'E'], ['millhaven', 'S'], ['millhaven', 'W'], ['millhaven', 'warren'], ['millhaven', 'webwood'], ['millhaven', 'mh_house1']],
   scatter: { n: 30, mons: [['gob1', 4], ['gsp1', 3], ['gar1', 2], ['bat1', 2], ['slime1', 3], ['spider1', 2], ['gax1', 1]] } });
 region('whisperwood', 'Whisperwood', 'forest', 0, 1, 202, { lvl: 5,
   towns: [{ id: 'thornwick', name: 'Thornwick', x: 44, y: 40, buildings: ['tw_hall', 'tw_tavern', 'tw_weapon', 'tw_armor', 'tw_temple', 'tw_general', 'tw_training', 'tw_guild_el', 'tw_stable', 'tw_house1', 'tw_house2', 'tw_house3'], npcs: ['guard_tw', 'peasant3', 'hunter1'], props: [P.CRATE, P.BARREL, P.WELL] }],
   features: [{ t: 'dungeon', id: 'hideout', x: 16, y: 60 }, { t: 'dungeon', id: 'barrow', x: 62, y: 14, torch: 0 }, { t: 'camp', id: 'wc1', x: 30, y: 62, mons: ['bandit1', 'bandit1', 'thug1', 'poacher1'] }, { t: 'camp', id: 'wc2', x: 20, y: 24, mons: ['gob2', 'gsp2', 'gar2', 'gob2', 'gsh1'] },
-    { t: 'obelisk', id: 'ws2', x: 10, y: 10 }, { t: 'altar', id: 'al_acc', x: 66, y: 62, stat: 'acc', r: 3 }, { t: 'circle', id: 'ww_circle', x: 66, y: 62, r: 3 }, { t: 'chest', id: 'ww_cache', x: 70, y: 34, tl: 3 }],
+    { t: 'obelisk', id: 'ws2', x: 10, y: 10 }, { t: 'farm', id: 'ww_farm', x: 68, y: 46, crop: P.MUSHROOM }, { t: 'altar', id: 'al_acc', x: 66, y: 62, stat: 'acc', r: 3 }, { t: 'circle', id: 'ww_circle', x: 66, y: 62, r: 3 }, { t: 'chest', id: 'ww_cache', x: 70, y: 34, tl: 3 }],
   roads: [['thornwick', 'E'], ['thornwick', 'N'], ['thornwick', 'S'], ['thornwick', 'hideout'], ['thornwick', 'barrow']],
   scatter: { n: 38, mons: [['bandit1', 3], ['poacher1', 2], ['thug1', 2], ['spider1', 3], ['gob2', 2], ['gsp2', 1], ['gar2', 1], ['bat1', 2], ['gsh1', 1], ['slime1', 1]] } });
 region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
@@ -160,7 +160,7 @@ region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
 region('stonereach', 'Stonereach', 'meadow', 1, 0, 404, { lvl: 9,
   towns: [{ id: 'highspire', name: 'Highspire', x: 40, y: 42, r: 17, street: T.SLAB2, buildings: ['hs_castle', 'hs_tavern', 'hs_weapon', 'hs_armor', 'hs_temple', 'hs_magic', 'hs_bank', 'hs_training', 'hs_guild_el', 'hs_guild_cl', 'hs_guild_light', 'hs_general', 'hs_stable', 'hs_house1', 'hs_house2', 'hs_house3'],
     npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
-  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
+  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
     { t: 'camp', id: 'st1', x: 64, y: 30, mons: ['gob2', 'gsp2', 'gax2', 'gar2', 'gsh2'] }],
   roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault']],
   scatter: { n: 32, mons: [['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
