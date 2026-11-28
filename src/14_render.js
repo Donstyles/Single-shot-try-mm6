@@ -25,16 +25,16 @@ function facingFrom(dx, dy, prev) {
 // pick tile under screen pixel (logical px)
 function pickTile(m, px, py) {
   const wx = px + RN.camX, wy = py + RN.camY;
-  let best = null;
-  for (let z = 40; z >= 0; z--) {
+  // scan from the front (high z) back: the first column whose top or exposed face covers the pixel wins
+  for (let z = 44; z >= -2; z--) {
     const yy = wy + z * 4 - 5, xx = wx - 8;
     const fx = (xx / 8 + yy / 4) / 2, fy = (yy / 4 - xx / 8) / 2;
     const x = Math.round(fx), y = Math.round(fy);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
     let top = m.h[i]; if (m.s[i]) top += (STRUCT[m.s[i]].n + 1) * 2;
-    if (top === z || (top > z && top - z <= 1 && !best)) { best = { x, y }; if (top === z) break; }
+    if (top >= z && z >= m.h[i] - 2) return { x, y };
   }
-  return best;
+  return null;
 }
 function addFloat(x, y, z, text, col, big) { FX.floats.push({ x, y, z, text, col: col || '#fff', t: 0, big: big ? 1 : 0, ox: (Math.random() - 0.5) * 8 }); }
 function addParts(x, y, z, n, col, opt) {
