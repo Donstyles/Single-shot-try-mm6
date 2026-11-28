@@ -154,6 +154,12 @@ function updateMonsters(dt) {
       }
     }
     // hunting
+    if (md.boss && !mo.enraged && mo.hp < md.hp * 0.5) {
+      mo.enraged = 1; mo.rec = 0; mo.para = 0; mo.sleep = 0; log(md.name + ' roars in fury!', 'bad'); banner(md.name, 'Enraged'); sfx('bossdie'); RN.shake = 3; addRing(mo.x, mo.y, tileH(m, mo.x, mo.y), '#e6482e', 2.5);
+      const dd = DUNGEONS[m.id], gid = dd && (dd.guard || dd.mons[0][0]); let n = 0; const want = md.lvl < 8 ? 0 : md.lvl < 20 ? 1 : 2;
+      if (gid) for (let d = 0; d < 8 && n < want; d++) { const nx = mo.x + DIRS8[d][0] * 2, ny = mo.y + DIRS8[d][1] * 2; if (inMap(m, nx, ny) && canStand(m, nx, ny) && !m.occ[ny * w + nx]) { const g = mkMon(gid, nx, ny); g.state = 'hunt'; g.alertT = 0.8; m.mons.push(g); m.occ[ny * w + nx] = m.mons.length; addParts(nx, ny, tileH(m, nx, ny), 12, '#8e478c', { sp: 30 }); n++; } }
+      if (n) log('Reinforcements answer the call!', 'bad');
+    }
     if (dP > md.sight * 2.4 && !md.boss) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
     const fleeing = mo.fear > 0 || (md.flee && mo.hp < md.hp * md.flee && !md.boss);
     const melee = inMelee(mo);
@@ -206,8 +212,8 @@ function monMelee(mo, md) {
   // lunge toward nearest hero sprite
   let nv = P_.vis[0], nd = 1e9; for (const v of P_.vis) { const d = dist(v.x, v.y, mo.x, mo.y); if (d < nd) { nd = d; nv = v; } }
   const a = aimVec({ x: mo.vx, y: mo.vy }, nv.x, nv.y); mo.atk = 0.3; mo.adx = a[0]; mo.ady = a[1]; mo.ranged = false; mo.face = facingFrom(nv.x - mo.x, nv.y - mo.y, mo.face);
-  mo.rec = md.rec * (0.85 + Math.random() * 0.3);
-  monResolve(mo, md, i, md.dmg, md.dtype, true);
+  mo.rec = md.rec * (0.85 + Math.random() * 0.3) * (mo.enraged ? 0.8 : 1);
+  monResolve(mo, md, i, md.dmg, md.dtype, true, mo.enraged ? 1.15 : 1);
 }
 function monResolve(mo, md, i, dmgDice, el, melee, mult) {
   const P_ = G.party, ch = P_.members[i], v = P_.vis[i];

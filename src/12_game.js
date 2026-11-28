@@ -75,7 +75,7 @@ function enterMap(id, x, y, opt) {
   const m = getMap(id);
   m.p.set(m.p0);
   const st = G.mapState[id] || (G.mapState[id] = { open: {}, gone: {}, pick: [], epoch: 0, traps: {} });
-  if (st.mons && st.respawnAt && G.time > st.respawnAt) { st.mons = null; st.pick = []; st.epoch++; st.loot = []; }
+  if (st.mons && st.respawnAt && G.time > st.respawnAt) { st.mons = null; st.pick = []; st.epoch++; st.loot = (st.loot || []).filter(l => (l.items || []).some(it => ITEMS[it.id] && ITEMS[it.id].kind === 'quest')); }
   for (const idx of st.pick) m.p[idx] = m.p0[idx] === P.GOLD ? 0 : P.PICKED;
   if (st.seen) unpackBits(st.seen, m.seen); else m.seen.fill(0);
   m.vis.fill(0);

@@ -56,7 +56,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 #pickhint{position:absolute;left:50%;top:60px;transform:translateX(-50%);font-weight:700;color:var(--gold2);white-space:nowrap}
 #tbbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-weight:700;color:var(--ink);padding:0 10px;white-space:nowrap}
 /* modal windows */
-#modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,14,.62);padding:10px;z-index:20}
+#modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,14,.62);padding:10px;z-index:35}
 .win{width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;position:relative}
 .win.small{width:min(460px,100%)} .win.mid{width:min(680px,100%)}
 .win>header{display:flex;align-items:center;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--ink2);margin-bottom:8px;flex-wrap:wrap}

@@ -116,7 +116,7 @@ const TOWN_INFO = {
 };
 const DUNGEONS = {};
 function dng(id, name, theme, lvl, o) { DUNGEONS[id] = Object.assign({ id, name, theme, lvl, seed: hashStr(id) % 100000, tl: clamp(1 + Math.floor(lvl / 6), 1, 6), traps: 2 + (lvl >> 3) }, o); }
-dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob1', 5], ['gsp1', 3], ['gar1', 2], ['bat1', 2]], boss: 'boss_grukk', guard: 'gax1', guards: 2, chests: 2, density: 0.8, traps: 1 });
+dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob1', 5], ['gsp1', 3], ['gar1', 2], ['bat1', 2]], boss: 'boss_grukk', guard: 'gax1', guards: 1, chests: 2, density: 0.8, traps: 1 });
 dng('webwood', 'Webwood Hollow', 'cave', 3, { rooms: 8, w: 40, h: 40, mons: [['spider1', 6], ['bat1', 3], ['slime1', 2]], boss: 'boss_brood', guard: 'spider1', guards: 3, chests: 2, bossChest: ['q_ring'], bossDrop: ['q_broodfang'], density: 0.8, traps: 1 });
 dng('hideout', 'Bandit Hideout', 'mine', 6, { rooms: 10, mons: [['bandit1', 4], ['thug1', 4], ['poacher1', 3]], boss: 'boss_marta', guard: 'thug1', chests: 3, special: [{ t: 'prisoner', id: 'pris_wren', n: 0 }], locked: 1 });
 dng('barrow', 'Hollow Oak Barrow', 'crypt', 8, { rooms: 10, mons: [['skel1', 5], ['ghost1', 3], ['bat2', 2]], boss: 'boss_barrow', guard: 'skel1', chests: 3 });

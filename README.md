@@ -19,7 +19,8 @@ install needed. Saves are kept in the browser's local storage.
   taverns, banks, stables and docks, town halls with monthly bounties.
 - **31 quests**: a main story in six acts, twelve promotion quests and side quests.
 - Enchanted and unidentified loot, sixteen artifacts, potion brewing and mixing, traps and locked gates,
-  waystones, altars, day and night, food and rest, monster respawn, four save slots plus autosave.
+  waystones, altars, tavern hirelings, a bestiary, day and night, food and rest, monster respawn, four save
+  slots plus autosave.
 
 ## Controls
 
