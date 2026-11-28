@@ -139,6 +139,7 @@ function drawWorld(dt) {
     const bob = Math.round(Math.sin(time * 2 + s.x) * 1);
     ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 3, ay - 12 + bob, 10, 10); ctx.fillStyle = '#dbcb9b'; ctx.fillRect(ax + 4, ay - 11 + bob, 8, 8);
     ctx.drawImage(iconCanvas(s.icon), ax + 4, ay - 11 + bob);
+    const qm = s.bid && bldMark(s.bid); if (qm) { const b2 = Math.round(Math.sin(time * 4) * 1.5); ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 6, ay - 22 + b2, 4, 8); ctx.fillStyle = qm === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(ax + 7, ay - 21 + b2, 2, 4); ctx.fillRect(ax + 7, ay - 16 + b2, 2, 1); }
   }
   // projectiles
   for (const pr of FX.projs) {
@@ -294,4 +295,5 @@ function drawMinimap() {
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);
+  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W - 8, 11); ctx.fillText('W', 8, 11); ctx.fillText('S', 8, H - 4); ctx.fillText('E', W - 8, H - 4);
 }

@@ -37,7 +37,7 @@ function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal) {
     if (n >= 1 && !decal) { setDecal(m, dx - 1, dy - 1, 'winr', top); setDecal(m, dx - 1, dy + 1, 'winr', top); setDecal(m, dx - 2, dy + 1, 'winl', top); }
   }
   const mi = dy * m.w + dx; m.t[mi] = T.CARPET; m.h[mi] = hgt; m.p[mi] = 0; m.s[mi] = 0; m.fix[mi] = 1; m.ev[mi] = ev;
-  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + (n + 1) * 2, icon: sign, face });
+  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + (n + 1) * 2, icon: sign, face, bid: ev.id });
 }
 const TOWN_SLOTS = (() => {
   const s = [];
@@ -264,7 +264,7 @@ function genDungeon(def) {
   // monsters
   const others = rooms.filter(r => r !== start && r !== boss);
   const dens = def.density || 1; const tbl = []; for (const [id, wgt] of def.mons) for (let k = 0; k < wgt; k++) tbl.push(id);
-  for (const r of others) { const n = Math.max(1, Math.round(r.w * r.h / 11 * dens)); for (let k = 0; k < n; k++) { const p = freeIn(r, 0); if (p) m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: p[0], y: p[1] }); } }
+  for (const r of others) { const n = Math.max(1, Math.round(r.w * r.h / 15 * dens)); for (let k = 0; k < n; k++) { const p = freeIn(r, 0); if (p) m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: p[0], y: p[1] }); } }
   if (def.boss) {
     m.spawn.push({ k: 'mon', id: def.boss, x: boss.cx, y: boss.cy, boss: 1 });
     for (let k = 0; k < (def.guards == null ? 4 : def.guards); k++) { const p = freeIn(boss, 0); if (p && cheb(p[0], p[1], boss.cx, boss.cy) > 1) m.spawn.push({ k: 'mon', id: def.guard || tbl[tbl.length - 1], x: p[0], y: p[1] }); }

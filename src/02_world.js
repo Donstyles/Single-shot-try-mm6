@@ -102,6 +102,7 @@ function findPath(m, sx, sy, tx, ty, opts) {
       const ni = ny * w + nx; if (closed[ni]) continue;
       if (!stepOK(m, cx, cy, nx, ny)) continue;
       const oc = m.occ[ni]; if ((oc > 0 || oc === -2) && ni !== ti) continue;
+      const ev = m.ev[ni]; if (ev && ni !== ti && !opts.anyTile && (ev.type !== 'trap' || (ev.found && !ev.done))) continue;
       const ng = g[cur] + (d < 4 ? 1 : 1.41) + (opts.cost ? opts.cost(nx, ny) : 0);
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }
     }

@@ -27,13 +27,14 @@ const { chromium } = require('playwright');
         heal();
         // casters use quick spells, others attack
         for (let i = 0; i < 4; i++) { const ch = P_.members[i]; if (ch.rec > 0 || ch.hp <= 0) continue; P_.sel = i; if (ch.quick && ch.sp >= T.SPELLS[ch.quick].cost + 4 && Math.random() < 0.6) { if (T.castSpell(i, ch.quick) === true) casts++; } else T.partyAttack(null); }
-        if (!P_.mv && !P_.path) { const tgt = hunt.sort((a, b) => Math.hypot(a.x - P_.x, a.y - P_.y) - Math.hypot(b.x - P_.x, b.y - P_.y))[0]; if (Math.max(Math.abs(tgt.x - P_.x), Math.abs(tgt.y - P_.y)) > 1 && !P_.members.some(c => c.eq.bow) ) T.walkTo(tgt.x, tgt.y, { mon: tgt }); }
+        if (!P_.mv && !P_.path) { const tgt = hunt.sort((a, b) => Math.hypot(a.x - P_.x, a.y - P_.y) - Math.hypot(b.x - P_.x, b.y - P_.y))[0]; if (!hunt.some(o => Math.max(Math.abs(o.x - P_.x), Math.abs(o.y - P_.y)) <= 1)) T.walkTo(tgt.x, tgt.y, { mon: tgt }); }
+        const cl = P_.members.findIndex(c => c.spells.curepoison && c.sp >= 4 && c.rec <= 0 && c.hp > 0); const sick = P_.members.findIndex(c => c.cond.poison && c.hp > 0 && c.hp < T.maxHP(c) * 0.6); if (cl >= 0 && sick >= 0) T.castSpell(cl, 'curepoison', { ally: sick });
       } else if (!P_.mv && (!P_.path || !P_.path.length)) {
         // rest if hurt, else walk to the nearest living monster or unopened chest
         if (P_.members.some(c => c.hp < T.maxHP(c) * 0.6 || (T.maxSP(c) && c.sp < T.maxSP(c) * 0.3))) { P_.food = 10; T.restParty(8); }
         const alive = m.mons.filter(o => o.hp > 0); if (!alive.length) break;
         const tgt = alive.sort((a, b) => Math.hypot(a.x - P_.x, a.y - P_.y) - Math.hypot(b.x - P_.x, b.y - P_.y))[stuck % alive.length];
-        if (!T.walkTo(tgt.x, tgt.y, { mon: tgt })) stuck++;
+        if (!T.walkTo(tgt.x, tgt.y, { mon: tgt })) { stuck++; const gt = m.objs.find(o => o.k === 'gate' && !o.gone); if (gt) { T.giveItem(T.mkItem(gt.key)); T.walkTo(gt.x, gt.y, { o: gt }); } }
         const key = P_.x + ',' + P_.y; if (key === lastPos) stuck++; lastPos = key;
         const g = m.objs.find(o => o.k === 'gate' && !o.gone && Math.max(Math.abs(o.x - P_.x), Math.abs(o.y - P_.y)) <= 1); if (g) { T.giveItem(T.mkItem(g.key)); T.interact(g); }
         if (stuck > 400) { rep.push('bot stuck at ' + key + ' heading for ' + tgt.id + ' ' + tgt.x + ',' + tgt.y); break; }

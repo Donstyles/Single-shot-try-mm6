@@ -26,10 +26,10 @@ function openBuilding(id) {
     const t = [];
     if (['weapon', 'armor', 'magic', 'general'].includes(b.kind)) t.push(['buy', 'Buy'], ['sell', 'Sell'], ['ident', 'Identify'], ['repair', 'Repair']);
     if (b.kind === 'guild') t.push(['books', 'Spell books']);
-    if (KIND_SKILLS[b.kind] || b.kind === 'guild') t.push(['learn', 'Learn skills']);
-    if (b.teach || b.teach2) t.push(['teach', 'Mastery']);
     if (b.kind === 'temple') t.push(['heal', 'Healing'], ['donate', 'Donate']);
     if (b.kind === 'training') t.push(['train', 'Train']);
+    if (KIND_SKILLS[b.kind] || b.kind === 'guild') t.push(['learn', 'Learn skills']);
+    if (b.teach || b.teach2) t.push(['teach', 'Mastery']);
     if (b.kind === 'tavern') t.push(['room', 'Room & board'], ['rumor', 'Rumours']);
     if (b.kind === 'bank') t.push(['bank', 'Accounts']);
     if (b.routes) t.push(['travel', 'Travel']);

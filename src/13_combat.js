@@ -32,7 +32,7 @@ function partyAttack(mo, fromClick) {
   }
   return false;
 }
-function hitRoll(atk, ac) { return Math.random() < (15 + 2 * atk) / (30 + 2 * atk + ac); }
+function hitRoll(atk, ac) { return Math.random() < (20 + 2 * atk) / (30 + 2 * atk + ac); }
 function heroStrike(i, mo, ranged) {
   const P_ = G.party, ch = P_.members[i], md = MON[mo.id];
   const spec = damageSpec(ch, ranged), it = spec.it;
@@ -185,7 +185,7 @@ function updateMonsters(dt) {
     if (best) monStep(mo, best[0], best[1]);
   }
 }
-function pickVictim() { const c = []; G.party.members.forEach((ch, i) => { if (ch.hp > 0 && !ch.cond.dead && !ch.cond.stone) { c.push(i); if (i === 0) c.push(i); } }); return c.length ? pick(c) : -1; }
+function pickVictim() { const c = []; G.party.members.forEach((ch, i) => { if (ch.hp > 0 && !ch.cond.dead && !ch.cond.stone) { c.push(i); const b = ch.eq.body && ITEMS[ch.eq.body.id]; if (ch.eq.off || (b && b.skill !== 'leather')) c.push(i); } }); return c.length ? pick(c) : -1; }
 function monHitChance(md, ch) { return (5 + 2 * md.lvl) / (10 + 2 * md.lvl + armorClass(ch)); }
 function applyFx(md, ch, idx) {
   const fx = md.fx; if (!fx || !chance(fx.ch - statBonus(effStat(ch, 'lck')) * 3)) return;
@@ -195,7 +195,7 @@ function applyFx(md, ch, idx) {
   if (e === 'break') { const sl = EQ_SLOTS.filter(s => ch.eq[s] && !ch.eq[s].brk && !ITEMS[ch.eq[s].id].art); if (sl.length) { const it = ch.eq[pick(sl)]; it.brk = 1; dirty(ch); log(ch.name + '’s ' + itemName(it, true) + ' is corroded and breaks!', 'bad'); } return; }
   if (resistOf(ch, e === 'poison' || e === 'disease' ? 'poison' : 'magic') > rnd(80) + 20) return;
   if (ch.cond[e]) return;
-  setCond(ch, e, e === 'para' ? 4 : e === 'sleep' ? 6 : e === 'fear' ? 9 : 0);
+  setCond(ch, e, e === 'para' ? 4 : e === 'sleep' ? 6 : e === 'fear' ? 9 : e === 'poison' ? 70 : 0);
   log(ch.name + ' is ' + CONDS[e].n.toLowerCase() + '!', 'bad'); addFloat(P_.vis[idx].x, P_.vis[idx].y, heroZ(P_.vis[idx]) + 2, CONDS[e].n, CONDS[e].col);
 }
 function monMelee(mo, md) {
@@ -225,7 +225,7 @@ function monShoot(mo, md) {
   if (md.cast && (!md.ranged || chance(md.cast.ch))) {
     const c = md.cast; sfx('cast_' + c.elem);
     launch({ x: mo.vx, y: mo.vy, hero: i, col: c.col, col2: '#fff', trail: c.col, glow: 1, size: c.aoe ? 3 : 2, speed: 11, onHit: () => {
-      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.55)); }
+      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.4)); }
       else monResolve(mo, md, i, md.dmg, c.elem, false, c.m);
       addParts(v.x, v.y, heroZ(v) + 1, 10, c.col, { sp: 30 });
     } });

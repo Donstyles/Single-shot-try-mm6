@@ -115,14 +115,14 @@ function simulate(dt) {
   // recovery & conditions
   for (const ch of P_.members) {
     if (ch.rec > 0 && canAct(ch)) ch.rec -= dt;
-    for (const c of ['sleep', 'para', 'fear']) if (ch.cond[c] && ch.cond[c] < 1e8) { ch.cond[c] -= dt; if (ch.cond[c] <= 0) delete ch.cond[c]; }
+    for (const c of ['sleep', 'para', 'fear', 'poison']) if (ch.cond[c] && ch.cond[c] < 1e8) { ch.cond[c] -= dt; if (ch.cond[c] <= 0) delete ch.cond[c]; }
   }
   condTick += dt;
   if (condTick >= 4) {
     condTick = 0;
     for (const ch of P_.members) {
       if (ch.cond.dead) continue;
-      if (ch.cond.poison && ch.hp > 0) { const d = Math.max(1, Math.round(maxHP(ch) * 0.03)); ch.hp -= d; if (ch.hp <= 0) { ch.hp = 0; ch.cond.uncon = 1e9; log(ch.name + ' succumbs to poison.', 'bad'); } }
+      if (ch.cond.poison && ch.hp > 0) { const d = Math.max(1, Math.round(maxHP(ch) * 0.025)); ch.hp -= d; if (ch.hp <= 0) { ch.hp = 0; ch.cond.uncon = 1e9; log(ch.name + ' succumbs to poison.', 'bad'); } }
       if (G.buffs.regen && ch.hp > 0 && !ch.cond.poison) healChar(ch, 1 + Math.floor(G.buffs.regen.pow / 2));
     }
     if (m.outdoor === false && m.theme === THEME.lava) { /* heat haze flavour only */ }
@@ -204,7 +204,7 @@ function springTrap(ev, idx) {
   if (ev.found) { const ds = bestSkill('disarm'); if (rnd(20) + ds.v * 2 >= 8 + ev.lvl) { log((ds.who ? ds.who.name : 'The party') + ' disarms the trap.', 'good'); sfx('click'); giveXP(ev.lvl * 15); return; } }
   const el = { fire: 'fire', poison: 'poison', dart: 'phys', shock: 'shock' }[ev.kind]; const base = 4 + ev.lvl * 2;
   log('A ' + ev.kind + ' trap springs!', 'bad'); sfx('trap'); RN.shake = 3; addParts(P_.x, P_.y, tileH(G.map, P_.x, P_.y), 24, ELEM_COL[el], { sp: 40, life: 0.6 });
-  for (const ch of P_.members) { if (ch.cond.dead) continue; if (rnd(100) < statBonus(effStat(ch, 'lck')) * 5) continue; damageChar(ch, base + rnd(base), el); if (ev.kind === 'poison' && chance(50)) setCond(ch, 'poison'); }
+  for (const ch of P_.members) { if (ch.cond.dead) continue; if (rnd(100) < statBonus(effStat(ch, 'lck')) * 5) continue; damageChar(ch, base + rnd(base), el); if (ev.kind === 'poison' && chance(50)) setCond(ch, 'poison', 60); }
   flashHeroes(); checkDefeat();
 }
 function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
@@ -249,6 +249,13 @@ function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
   for (const id in QUESTS) { const q = QUESTS[id], s = questState(id); if ((q.turnin || q.giver) === o.npc && s === 1 && questReady(id)) return '?'; if (q.giver === o.npc && s === 0 && !q.hidden && questAvailable(id)) return '!'; }
   return null;
+}
+let bldMarkCache = {}, bldMarkT = -1;
+function bldMark(bid) {
+  const t = Math.floor(RN.time * 2); if (t !== bldMarkT) { bldMarkT = t; bldMarkCache = {}; }
+  if (bid in bldMarkCache) return bldMarkCache[bid];
+  const b = BUILDINGS[bid]; let r = null; if (b && b.npcs) for (const n of b.npcs) { const k = npcMark({ npc: n }); if (k === '?') { r = '?'; break; } if (k) r = k; }
+  return (bldMarkCache[bid] = r);
 }
 function interact(o) {
   const m = G.map, P_ = G.party; if (o.gone) return;
@@ -309,7 +316,8 @@ function restParty(hours, free) {
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
     cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0;
-    if (ch.cond.poison || ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
+    delete ch.cond.poison;
+    if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep badly. Buy food!', fed ? 'good' : 'bad');

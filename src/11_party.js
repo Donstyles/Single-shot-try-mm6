@@ -47,14 +47,15 @@ function effStat(ch, s) {
 }
 function maxHP(ch) {
   const C = CLASSES[ch.cls], bb = ch.skills.bodybuilding;
-  let v = C.hp[0] + (ch.level - 1) * C.hp[1 + ch.promo] + Math.round(statBonus(effStat(ch, 'end')) * ch.level * 0.5) + (itemMods(ch).hp || 0);
+  const eb = statBonus(effStat(ch, 'end'));
+  let v = C.hp[0] + (ch.level - 1) * C.hp[1 + ch.promo] + (eb > 0 ? Math.round(eb * ch.level * 0.5) : eb * 2) + (itemMods(ch).hp || 0);
   if (bb) v += bb.l * bb.m * C.hp[1];
   return Math.max(1, v);
 }
 function maxSP(ch) {
   const C = CLASSES[ch.cls]; if (!C.sp) return 0; const md = ch.skills.meditation;
   const sb = C.spStat === 'both' ? (statBonus(effStat(ch, 'int')) + statBonus(effStat(ch, 'per'))) / 2 : statBonus(effStat(ch, C.spStat));
-  let v = C.sp[0] + (ch.level - 1) * C.sp[1 + ch.promo] + Math.round(sb * ch.level * 0.5) + (itemMods(ch).sp || 0);
+  let v = C.sp[0] + (ch.level - 1) * C.sp[1 + ch.promo] + (sb > 0 ? Math.round(sb * ch.level * 0.5) : Math.round(sb * 2)) + (itemMods(ch).sp || 0);
   if (md) v += md.l * md.m * C.sp[1];
   return Math.max(0, v);
 }
@@ -167,7 +168,7 @@ function giveXP(n, note) {
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
-function trainCost(ch) { return Math.round((30 * ch.level + 5 * ch.level * ch.level) * priceMult(false)); }
+function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
 function bestSkill(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
 function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return selling ? 0.35 + k * 0.6 : 1.6 - k; }

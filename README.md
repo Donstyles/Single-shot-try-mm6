@@ -1,0 +1,74 @@
+# Embercrown
+
+An original isometric party role-playing game in the tradition of late-90s open-world RPGs: four heroes, a
+free-roaming realm, towns full of trainers and shops, and dungeons you can enter in almost any order.
+
+**Play it:** open `index.html` in a browser. Everything (code, art, audio) is in that one file; no server or
+install needed. Saves are kept in the browser's local storage.
+
+## What is in it
+
+- **A party of four** built from six classes (Knight, Paladin, Ranger, Cleric, Sorcerer, Druid), each with two
+  promotion ranks earned through quests.
+- **28 skills** with Normal / Expert / Master ranks taught by people scattered across the realm.
+- **72 spells** in nine schools (Fire, Air, Water, Earth, Spirit, Mind, Body, Light, Dark).
+- **Real-time combat with a turn-based switch** (`Enter`): in turn-based mode time only moves when you act.
+- **Nine regions** (meadow, forest, coast, capital, desert, swamp, tundra, volcanic waste, shadowland), eight
+  settlements, **eighteen dungeons**, 60+ kinds of monster and seventeen bosses.
+- **Towns** with weaponsmiths, armourers, alchemists, general stores, guilds of magic, temples, training yards,
+  taverns, banks, stables and docks, town halls with monthly bounties.
+- **31 quests**: a main story in six acts, twelve promotion quests and side quests.
+- Enchanted and unidentified loot, sixteen artifacts, potion brewing and mixing, traps and locked gates,
+  waystones, altars, day and night, food and rest, monster respawn, four save slots plus autosave.
+
+## Controls
+
+| | |
+|---|---|
+| Move | click the ground, or `W` `A` `S` `D` / arrow keys |
+| Attack | `Space` or `F` (hold), or click a monster |
+| Quick spell / spellbook | `Q` / `C` |
+| Turn-based on/off | `Enter` (`P` passes the turn) |
+| Select hero / open sheet | `1`–`4` (press again to open) |
+| Use what is next to you | `E`, or walk into it |
+| Inventory, journal, map, rest | `I`, `J`, `M`, `R` |
+| Next target, inspect a monster | `Tab`, right-click |
+| Zoom, menu | `+` / `-` or mouse wheel, `Esc` |
+
+## Art
+
+All terrain, characters and interface pieces come from the five sprite sheets in `assets/`. Extra monsters are
+palette variants generated at load; the small item and prop sprites that the sheets do not cover are drawn in
+the same palette from pixel maps in `src/01_assets.js`.
+
+## Building
+
+```bash
+node build.js
+```
+
+`build.js` concatenates `src/*.js` and `src/style.css`, embeds the PNGs, and writes `index.html` (standalone)
+and `dist/artifact.html` (page fragment). There are no dependencies.
+
+## Tests
+
+The scripts in `test/` drive the built page in headless Chromium (they need Playwright):
+
+- `suite.js` — generates every region and dungeon and checks that every door, gate, chest, quest object and
+  boss is reachable, plus data cross-references.
+- `crawl.js` — opens every building, tab, dialogue and window, completes every quest, casts every spell,
+  round-trips a save.
+- `flow.js` — travel, dungeon entry and exit, chests, defeat, training, save and continue, turn-based pause.
+- `bot.js <map> <level>` — an auto-player that clears a dungeon, used for balance.
+
+## Source layout
+
+| File | Purpose |
+|---|---|
+| `00_util` – `02_world` | helpers, sprite slicing and recolouring, map grid, pathfinding, line of sight |
+| `03` – `08` | rules data: classes, skills, items, spells, monsters, world, NPCs and quests |
+| `10_mapgen` | seeded terrain, towns, roads and dungeon generation |
+| `11_party` – `13_combat` | character rules, game state, movement, monster AI, spells |
+| `14_render` | isometric renderer, lighting, minimap |
+| `15` – `18` | HUD, windows, towns, title and party creation |
+| `19` – `21` | audio, saves, input and main loop |

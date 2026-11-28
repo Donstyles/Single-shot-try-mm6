@@ -77,7 +77,7 @@ const ICON_ART = {
   ring: ['........', '...LL...', '..yMMy..', '.y....y.', '.y....y.', '..y..y..', '...yy...', '........'],
   amulet: ['.y....y.', '.y....y.', '..y..y..', '...yy...', '..yLLy..', '..yMMy..', '...yy...', '........'],
   potion: ['...ee...', '...ww...', '...ww...', '..wLLw..', '.wLMMMw.', '.wMMMXw.', '..wwww..', '........'],
-  scroll: ['........', '.SSSSSS.', '.SkkSkS.', '.SSSSSS.', '.SkSkkS.', '.SSSSSS.', '.sSSSSs.', '........'],
+  scroll: ['.sSSSSs.', '.SkkkkS.', '.SSSSSS.', '.SkkkSS.', '.SSSSSS.', '.SkkkkS.', '.sSSSSs.', '..s..s..'],
   book: ['........', '.XXXXXX.', '.XMMMMw.', '.XMLLMw.', '.XMLLMw.', '.XMMMMw.', '.XXXXXX.', '........'],
   gem: ['........', '..LLLL..', '.LLMMMM.', '.LMMMMX.', '..MMMX..', '...MX...', '........', '........'],
   key: ['........', '.LL.....', 'L..L....', 'L..LMMMM', '.LL..M.M', '........', '........', '........'],

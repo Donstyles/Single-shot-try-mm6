@@ -2,10 +2,10 @@
 const MON = {};
 function defMon(id, name, row, lvl, o) {
   o = o || {};
-  const avg = (2 + lvl * 1.1) * (o.dmgM || 1), n = 1 + Math.floor(lvl / 6), b = Math.floor(lvl / 4), s = Math.max(2, Math.round(2 * (avg - b) / n - 1));
+  const avg = (2 + lvl * 0.85) * (o.dmgM || 1), n = 1 + Math.floor(lvl / 6), b = Math.floor(lvl / 4), s = Math.max(2, Math.round(2 * (avg - b) / n - 1));
   MON[id] = Object.assign({
-    id, name, row, lvl, hp: Math.round((lvl * lvl * 0.25 + lvl * 6 + 4) * (o.hpM || 1)), ac: Math.round(lvl * 1.5 + 2), dmg: [n, s, b], dtype: 'phys',
-    xp: Math.round((lvl * lvl * 2 + lvl * 20 + 15) * (o.xpM || 1)), gold: [lvl * 2, lvl * 7 + 4], tl: clamp(1 + Math.floor(lvl / 6), 1, 6), drop: 12, spd: 2.5, rec: 2.0, sight: 8, res: {},
+    id, name, row, lvl, hp: Math.round((lvl * lvl * 0.2 + lvl * 5 + 5) * (o.hpM || 1)), ac: Math.round(lvl * 1.5 + 2), dmg: [n, s, b], dtype: 'phys',
+    xp: Math.round((lvl * lvl * 2 + lvl * 20 + 15) * (o.xpM || 1)), gold: [lvl * 2, lvl * 7 + 4], tl: clamp(1 + Math.floor(lvl / 6), 1, 6), drop: 12, spd: 2.5, rec: 2.2, sight: 8, res: {},
   }, o);
 }
 const tH = (h, s, l) => ({ h, s: s == null ? 1 : s, l: l == null ? 1 : l });
@@ -87,7 +87,7 @@ defBoss('boss_rimelich', 'The Rime Lich', 18, 30, { tint: tH(-110, 1.3), undead:
 defBoss('boss_tyrant', 'The Forge Tyrant', 20, 34, { tint: tH(15, 1.3, 1.1), cast: { elem: 'fire', ch: 45, col: '#f47e1b', range: 8, m: 1.4, aoe: 1 }, res: { fire: 200, phys: 25 }, fam: 'fiend' });
 defBoss('boss_gate', 'Azgaroth the Gatekeeper', 20, 37, { tint: tH(-70, 1, 0.8), cast: { elem: 'dark', ch: 50, col: '#8e478c', range: 8, m: 1.4 }, fx: { eff: 'fear', ch: 25 }, res: { fire: 200, dark: 100, magic: 40 }, fam: 'fiend' });
 defBoss('boss_pale', 'The Pale Regent', 16, 38, { tint: tH(0, 0, 2.6), dtype: 'dark', cast: { elem: 'dark', ch: 45, col: '#cfc6b8', range: 8, m: 1.3 }, fx: { eff: 'drain', ch: 40 }, res: { phys: 40, dark: 200, magic: 40 }, ac: 70, fam: 'shade' });
-defBoss('boss_malgrim', 'Malgrim the Hollow King', 18, 45, { scale: 3, tint: tH(-60, 1.4, 0.8), undead: 1, hpM: 7, dmgM: 1.3, xpM: 12, cast: { elem: 'dark', ch: 55, col: '#e6482e', range: 9, m: 1.5, aoe: 1 }, fx: { eff: 'curse', ch: 30 }, res: { magic: 60, poison: 200, dark: 200, phys: 30, fire: 50, cold: 50, shock: 50 }, fam: 'undead' });
+defBoss('boss_malgrim', 'Malgrim the Hollow King', 18, 45, { scale: 3, tint: tH(-60, 1.4, 0.8), undead: 1, hpM: 5, dmgM: 1.15, xpM: 12, cast: { elem: 'dark', ch: 55, col: '#e6482e', range: 9, m: 1.25, aoe: 1 }, fx: { eff: 'curse', ch: 30 }, res: { magic: 60, poison: 200, dark: 200, phys: 30, fire: 30, cold: 30, shock: 30 }, fam: 'undead' });
 MON.bat2.tint = tH(-25, 1.6, 0.85);
 MON.bat3.tint = tH(-60, 0.9, 1.5);
 MON.gob3.name = 'Rime Goblin';

@@ -1,5 +1,4 @@
 <title>Embercrown</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap">
 <style>
 /* Embercrown — one dark world, parchment windows cut from the supplied UI kit.
@@ -97,10 +96,16 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .pips{display:flex;gap:3px;align-items:center;justify-content:space-between} .pips .btn{min-width:28px}
 .chip{display:inline-flex;align-items:center;padding:1px 6px;border:2px solid var(--ink2);background:rgba(255,255,255,.3);cursor:pointer;font-size:13px;margin:1px} .chip.on{background:var(--gold2);border-color:var(--ink);font-weight:700} .chip.fix{background:var(--parch2);cursor:default;font-weight:700}
 kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid #6a5a78;font-family:var(--font);font-size:13px}
+#track{max-width:300px;cursor:pointer;font-size:14px;line-height:1.2} #track b{color:var(--gold2)} #track .small{font-size:12px;color:#d8d0c0}
+@media (max-width:1239px){ #party{left:8px;transform:none} #log{bottom:96px} }
 @media (max-width:820px){
   .pc{width:86px;grid-template-columns:1fr;gap:1px;justify-items:stretch} .pc .por{width:36px;height:36px;justify-self:center} .pc .nm{font-size:11px;justify-content:center} #log{bottom:118px;width:60vw;font-size:12px}
-  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:14px} #party{gap:2px}
+  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:14px} #party{gap:2px;left:50%;transform:translateX(-50%)} #track{max-width:52vw;font-size:12px}
   .slots{grid-template-columns:repeat(6,40px)} .slot{width:40px;height:40px} .eqgrid{grid-template-columns:repeat(4,40px)}
+}
+@media (max-height:520px) and (min-width:600px){
+  .pc{width:112px;grid-template-columns:34px 1fr;gap:4px} .pc .por{width:34px;height:34px} .pc .nm{font-size:12px} #party{left:8px;transform:none;gap:3px} #log{bottom:74px;width:40vw}
+  #minimap{width:132px;height:82px} #actions{bottom:8px;grid-template-columns:repeat(2,auto)} #actions .btn{min-width:70px;min-height:30px} #tbflag{grid-column:1/3} #track{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pc.pickable{animation:none} #banner{transition:none}}
 
@@ -108,7 +113,7 @@ kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid 
 <div id="app">
   <div id="view"><canvas id="world"></canvas><canvas id="overlay"></canvas></div>
   <div id="hud" hidden>
-    <div id="topleft"><div class="hudbox"><div id="loc"></div><div id="clock"></div></div><div class="hudbox" id="purse"></div><div id="buffs"></div></div>
+    <div id="topleft"><div class="hudbox"><div id="loc"></div><div id="clock"></div></div><div class="hudbox" id="purse"></div><div class="hudbox" id="track" data-hud="journal" hidden></div><div id="buffs"></div></div>
     <div id="topright"><div id="mmwrap" class="frame" title="Open map (M)"><canvas id="minimap" width="176" height="110"></canvas></div><div id="menubar"></div></div>
     <div id="tbbar" class="panel" hidden></div>
     <div id="pickhint" class="hudbox" hidden></div>
@@ -271,7 +276,7 @@ const ICON_ART = {
   ring: ['........', '...LL...', '..yMMy..', '.y....y.', '.y....y.', '..y..y..', '...yy...', '........'],
   amulet: ['.y....y.', '.y....y.', '..y..y..', '...yy...', '..yLLy..', '..yMMy..', '...yy...', '........'],
   potion: ['...ee...', '...ww...', '...ww...', '..wLLw..', '.wLMMMw.', '.wMMMXw.', '..wwww..', '........'],
-  scroll: ['........', '.SSSSSS.', '.SkkSkS.', '.SSSSSS.', '.SkSkkS.', '.SSSSSS.', '.sSSSSs.', '........'],
+  scroll: ['.sSSSSs.', '.SkkkkS.', '.SSSSSS.', '.SkkkSS.', '.SSSSSS.', '.SkkkkS.', '.sSSSSs.', '..s..s..'],
   book: ['........', '.XXXXXX.', '.XMMMMw.', '.XMLLMw.', '.XMLLMw.', '.XMMMMw.', '.XXXXXX.', '........'],
   gem: ['........', '..LLLL..', '.LLMMMM.', '.LMMMMX.', '..MMMX..', '...MX...', '........', '........'],
   key: ['........', '.LL.....', 'L..L....', 'L..LMMMM', '.LL..M.M', '........', '........', '........'],
@@ -522,6 +527,7 @@ function findPath(m, sx, sy, tx, ty, opts) {
       const ni = ny * w + nx; if (closed[ni]) continue;
       if (!stepOK(m, cx, cy, nx, ny)) continue;
       const oc = m.occ[ni]; if ((oc > 0 || oc === -2) && ni !== ti) continue;
+      const ev = m.ev[ni]; if (ev && ni !== ti && !opts.anyTile && (ev.type !== 'trap' || (ev.found && !ev.done))) continue;
       const ng = g[cur] + (d < 4 ? 1 : 1.41) + (opts.cost ? opts.cost(nx, ny) : 0);
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }
     }
@@ -609,8 +615,8 @@ const RESISTS = ['fire', 'cold', 'shock', 'poison', 'magic'];
 const RES_NAME = { fire: 'Fire', cold: 'Frost', shock: 'Storm', poison: 'Venom', magic: 'Magic', phys: 'Physical', light: 'Light', dark: 'Dark' };
 const ELEM_COL = { fire: '#f47e1b', cold: '#8aebf1', shock: '#fff275', poison: '#71aa34', magic: '#cd6093', phys: '#e8e0d0', light: '#ffffff', dark: '#8e478c', heal: '#b6d53c' };
 function statBonus(v) {
-  const tb = [[3, -5], [5, -4], [7, -3], [9, -2], [11, -1], [13, 0], [15, 1], [17, 2], [19, 3], [21, 4], [25, 5], [30, 6], [35, 7], [40, 8], [50, 9], [75, 10], [100, 12], [125, 14], [150, 16], [200, 18], [300, 20], [400, 25]];
-  let b = -6; for (const [t, x] of tb) if (v >= t) b = x; return b;
+  const tb = [[3, -4], [5, -3], [7, -2], [9, -1], [11, 0], [15, 1], [17, 2], [19, 3], [21, 4], [25, 5], [30, 6], [35, 7], [40, 8], [50, 9], [75, 10], [100, 12], [125, 14], [150, 16], [200, 18], [300, 20], [400, 25]];
+  let b = -5; for (const [t, x] of tb) if (v >= t) b = x; return b;
 }
 const SKILL_CATS = { weapon: 'Weapons', armor: 'Armor', magic: 'Magic', misc: 'Adventuring' };
 const SKILLS = {
@@ -654,29 +660,29 @@ const SKILL_CAPS = {
 };
 function skillCap(cls, sk) { return +SKILL_CAPS[sk][CLS_ORDER.indexOf(cls)]; }
 const CLASSES = {
-  knight: { name: 'Knight', ranks: ['Knight', 'Banneret', 'Warlord'], row: 0, hp: [35, 5, 7, 9], sp: null, spStat: null,
+  knight: { name: 'Knight', ranks: ['Knight', 'Banneret', 'Warlord'], row: 0, hp: [38, 6, 8, 10], sp: null, spStat: null,
     stats: { mig: 16, int: 8, per: 8, end: 15, acc: 14, spd: 12, lck: 9 }, fixed: ['sword', 'leather'], opts: ['shield', 'bow', 'bodybuilding', 'axe', 'spear', 'chain', 'repair', 'perception'], pick: ['shield', 'bodybuilding'],
     tint: null, d: 'Master of every weapon and armor, and the hardiest of all. Knights cast no spells.' },
-  paladin: { name: 'Paladin', ranks: ['Paladin', 'Crusader', 'Justiciar'], row: 0, hp: [30, 4, 5, 7], sp: [4, 1, 2, 3], spStat: 'per',
+  paladin: { name: 'Paladin', ranks: ['Paladin', 'Crusader', 'Justiciar'], row: 0, hp: [32, 5, 7, 9], sp: [4, 1, 2, 3], spStat: 'per',
     stats: { mig: 14, int: 8, per: 13, end: 13, acc: 12, spd: 11, lck: 9 }, fixed: ['sword', 'spirit'], opts: ['shield', 'leather', 'mace', 'body', 'bodybuilding', 'chain', 'meditation'], pick: ['shield', 'leather'],
     tint: [{ only: [185, 235], set: 46, s: 1.2, l: 1.15 }], d: 'A holy warrior: nearly a Knight in arms, with the healing and blessings of clerical magic.' },
-  ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [28, 4, 5, 6], sp: [4, 1, 2, 3], spStat: 'int',
+  ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [30, 5, 6, 8], sp: [4, 1, 2, 3], spStat: 'int',
     stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['leather', 'perception'],
     tint: null, d: 'Deadly with the bow, quick with locks and traps, and schooled in elemental magic.' },
-  cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [25, 3, 4, 5], sp: [10, 3, 4, 5], spStat: 'per',
+  cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [27, 4, 5, 7], sp: [10, 3, 4, 5], spStat: 'per',
     stats: { mig: 11, int: 8, per: 17, end: 12, acc: 11, spd: 11, lck: 11 }, fixed: ['mace', 'body'], opts: ['spirit', 'mind', 'shield', 'leather', 'meditation', 'merchant', 'bow'], pick: ['spirit', 'leather'],
     tint: [{ only: [185, 260], set: 48, l: 1.35, s: 0.9 }], d: 'Healer and banisher of the dead. Clerics alone master Spirit, Mind and Body together, and later Light and Dark.' },
-  sorcerer: { name: 'Sorcerer', ranks: ['Sorcerer', 'Magus', 'Archmage'], row: 6, hp: [20, 2, 3, 4], sp: [14, 3, 4, 5], spStat: 'int',
+  sorcerer: { name: 'Sorcerer', ranks: ['Sorcerer', 'Magus', 'Archmage'], row: 6, hp: [22, 3, 4, 6], sp: [14, 3, 4, 5], spStat: 'int',
     stats: { mig: 8, int: 18, per: 8, end: 10, acc: 11, spd: 13, lck: 12 }, fixed: ['dagger', 'fire'], opts: ['air', 'water', 'earth', 'staff', 'leather', 'meditation', 'identify', 'learning'], pick: ['air', 'meditation'],
     tint: [{ only: [185, 260], h: 70, s: 1.1 }], d: 'Frail, but commands all four elements, and later the high magics of Light and Dark.' },
-  druid: { name: 'Druid', ranks: ['Druid', 'Warden', 'Archdruid'], row: 2, hp: [22, 3, 4, 5], sp: [12, 3, 4, 5], spStat: 'both',
+  druid: { name: 'Druid', ranks: ['Druid', 'Warden', 'Archdruid'], row: 2, hp: [24, 4, 5, 6], sp: [12, 3, 4, 5], spStat: 'both',
     stats: { mig: 10, int: 14, per: 14, end: 11, acc: 11, spd: 12, lck: 10 }, fixed: ['staff', 'earth'], opts: ['body', 'water', 'spirit', 'mind', 'leather', 'meditation', 'learning', 'dagger'], pick: ['body', 'leather'],
     tint: [{ only: [185, 260], set: 105, s: 0.85, l: 0.9 }], d: 'Walks every path of elemental and clerical magic, but never the high schools.' },
 };
 const HERO_NAMES = ['Aldric', 'Brenna', 'Corwin', 'Delphi', 'Edda', 'Faolan', 'Gwyn', 'Hale', 'Isolde', 'Joss', 'Kestrel', 'Lorcan', 'Maren', 'Nyx', 'Orrin', 'Perrin', 'Quill', 'Rhosyn', 'Sable', 'Tamsin', 'Ulric', 'Vesper', 'Wren', 'Yarrow', 'Zephyr'];
 const HERO_TINTS = [null, [{ only: [185, 260], h: -60 }], [{ only: [185, 260], h: 90 }], [{ only: [185, 260], h: 150 }], [{ only: [185, 260], set: 0, s: 1.1 }], [{ only: [185, 260], set: 46, s: 1.2, l: 1.15 }], [{ only: [185, 260], set: 120, s: 0.8 }], [{ only: [185, 260], s: 0.1, l: 0.55 }], [{ only: [185, 260], s: 0.15, l: 1.5 }]];
 const CONDS = {
-  weak: { n: 'Weak', d: 'Deals half damage with weapons.', col: '#a0938e' }, poison: { n: 'Poisoned', d: 'Loses health over time; will not recover by resting.', col: '#71aa34' },
+  weak: { n: 'Weak', d: 'Deals half damage with weapons.', col: '#a0938e' }, poison: { n: 'Poisoned', d: 'Loses health steadily until it wears off or is cured.', col: '#71aa34' },
   disease: { n: 'Diseased', d: 'All statistics lowered; no natural recovery.', col: '#b6d53c' }, curse: { n: 'Cursed', d: 'Spells and blows often fail.', col: '#8e478c' },
   sleep: { n: 'Asleep', d: 'Cannot act until struck or woken.', col: '#71aad8' }, fear: { n: 'Afraid', d: 'Cannot make melee attacks.', col: '#cd6093' },
   para: { n: 'Paralysed', d: 'Cannot act at all.', col: '#fff275' }, stone: { n: 'Petrified', d: 'Turned to stone. Needs a temple or Unpetrify.', col: '#7d7071' },
@@ -931,10 +937,10 @@ const BUFFS = {
 const MON = {};
 function defMon(id, name, row, lvl, o) {
   o = o || {};
-  const avg = (2 + lvl * 1.1) * (o.dmgM || 1), n = 1 + Math.floor(lvl / 6), b = Math.floor(lvl / 4), s = Math.max(2, Math.round(2 * (avg - b) / n - 1));
+  const avg = (2 + lvl * 0.85) * (o.dmgM || 1), n = 1 + Math.floor(lvl / 6), b = Math.floor(lvl / 4), s = Math.max(2, Math.round(2 * (avg - b) / n - 1));
   MON[id] = Object.assign({
-    id, name, row, lvl, hp: Math.round((lvl * lvl * 0.25 + lvl * 6 + 4) * (o.hpM || 1)), ac: Math.round(lvl * 1.5 + 2), dmg: [n, s, b], dtype: 'phys',
-    xp: Math.round((lvl * lvl * 2 + lvl * 20 + 15) * (o.xpM || 1)), gold: [lvl * 2, lvl * 7 + 4], tl: clamp(1 + Math.floor(lvl / 6), 1, 6), drop: 12, spd: 2.5, rec: 2.0, sight: 8, res: {},
+    id, name, row, lvl, hp: Math.round((lvl * lvl * 0.2 + lvl * 5 + 5) * (o.hpM || 1)), ac: Math.round(lvl * 1.5 + 2), dmg: [n, s, b], dtype: 'phys',
+    xp: Math.round((lvl * lvl * 2 + lvl * 20 + 15) * (o.xpM || 1)), gold: [lvl * 2, lvl * 7 + 4], tl: clamp(1 + Math.floor(lvl / 6), 1, 6), drop: 12, spd: 2.5, rec: 2.2, sight: 8, res: {},
   }, o);
 }
 const tH = (h, s, l) => ({ h, s: s == null ? 1 : s, l: l == null ? 1 : l });
@@ -1016,7 +1022,7 @@ defBoss('boss_rimelich', 'The Rime Lich', 18, 30, { tint: tH(-110, 1.3), undead:
 defBoss('boss_tyrant', 'The Forge Tyrant', 20, 34, { tint: tH(15, 1.3, 1.1), cast: { elem: 'fire', ch: 45, col: '#f47e1b', range: 8, m: 1.4, aoe: 1 }, res: { fire: 200, phys: 25 }, fam: 'fiend' });
 defBoss('boss_gate', 'Azgaroth the Gatekeeper', 20, 37, { tint: tH(-70, 1, 0.8), cast: { elem: 'dark', ch: 50, col: '#8e478c', range: 8, m: 1.4 }, fx: { eff: 'fear', ch: 25 }, res: { fire: 200, dark: 100, magic: 40 }, fam: 'fiend' });
 defBoss('boss_pale', 'The Pale Regent', 16, 38, { tint: tH(0, 0, 2.6), dtype: 'dark', cast: { elem: 'dark', ch: 45, col: '#cfc6b8', range: 8, m: 1.3 }, fx: { eff: 'drain', ch: 40 }, res: { phys: 40, dark: 200, magic: 40 }, ac: 70, fam: 'shade' });
-defBoss('boss_malgrim', 'Malgrim the Hollow King', 18, 45, { scale: 3, tint: tH(-60, 1.4, 0.8), undead: 1, hpM: 7, dmgM: 1.3, xpM: 12, cast: { elem: 'dark', ch: 55, col: '#e6482e', range: 9, m: 1.5, aoe: 1 }, fx: { eff: 'curse', ch: 30 }, res: { magic: 60, poison: 200, dark: 200, phys: 30, fire: 50, cold: 50, shock: 50 }, fam: 'undead' });
+defBoss('boss_malgrim', 'Malgrim the Hollow King', 18, 45, { scale: 3, tint: tH(-60, 1.4, 0.8), undead: 1, hpM: 5, dmgM: 1.15, xpM: 12, cast: { elem: 'dark', ch: 55, col: '#e6482e', range: 9, m: 1.25, aoe: 1 }, fx: { eff: 'curse', ch: 30 }, res: { magic: 60, poison: 200, dark: 200, phys: 30, fire: 30, cold: 30, shock: 30 }, fam: 'undead' });
 MON.bat2.tint = tH(-25, 1.6, 0.85);
 MON.bat3.tint = tH(-60, 0.9, 1.5);
 MON.gob3.name = 'Rime Goblin';
@@ -1440,7 +1446,7 @@ function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal) {
     if (n >= 1 && !decal) { setDecal(m, dx - 1, dy - 1, 'winr', top); setDecal(m, dx - 1, dy + 1, 'winr', top); setDecal(m, dx - 2, dy + 1, 'winl', top); }
   }
   const mi = dy * m.w + dx; m.t[mi] = T.CARPET; m.h[mi] = hgt; m.p[mi] = 0; m.s[mi] = 0; m.fix[mi] = 1; m.ev[mi] = ev;
-  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + (n + 1) * 2, icon: sign, face });
+  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + (n + 1) * 2, icon: sign, face, bid: ev.id });
 }
 const TOWN_SLOTS = (() => {
   const s = [];
@@ -1667,7 +1673,7 @@ function genDungeon(def) {
   // monsters
   const others = rooms.filter(r => r !== start && r !== boss);
   const dens = def.density || 1; const tbl = []; for (const [id, wgt] of def.mons) for (let k = 0; k < wgt; k++) tbl.push(id);
-  for (const r of others) { const n = Math.max(1, Math.round(r.w * r.h / 11 * dens)); for (let k = 0; k < n; k++) { const p = freeIn(r, 0); if (p) m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: p[0], y: p[1] }); } }
+  for (const r of others) { const n = Math.max(1, Math.round(r.w * r.h / 15 * dens)); for (let k = 0; k < n; k++) { const p = freeIn(r, 0); if (p) m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: p[0], y: p[1] }); } }
   if (def.boss) {
     m.spawn.push({ k: 'mon', id: def.boss, x: boss.cx, y: boss.cy, boss: 1 });
     for (let k = 0; k < (def.guards == null ? 4 : def.guards); k++) { const p = freeIn(boss, 0); if (p && cheb(p[0], p[1], boss.cx, boss.cy) > 1) m.spawn.push({ k: 'mon', id: def.guard || tbl[tbl.length - 1], x: p[0], y: p[1] }); }
@@ -1748,14 +1754,15 @@ function effStat(ch, s) {
 }
 function maxHP(ch) {
   const C = CLASSES[ch.cls], bb = ch.skills.bodybuilding;
-  let v = C.hp[0] + (ch.level - 1) * C.hp[1 + ch.promo] + Math.round(statBonus(effStat(ch, 'end')) * ch.level * 0.5) + (itemMods(ch).hp || 0);
+  const eb = statBonus(effStat(ch, 'end'));
+  let v = C.hp[0] + (ch.level - 1) * C.hp[1 + ch.promo] + (eb > 0 ? Math.round(eb * ch.level * 0.5) : eb * 2) + (itemMods(ch).hp || 0);
   if (bb) v += bb.l * bb.m * C.hp[1];
   return Math.max(1, v);
 }
 function maxSP(ch) {
   const C = CLASSES[ch.cls]; if (!C.sp) return 0; const md = ch.skills.meditation;
   const sb = C.spStat === 'both' ? (statBonus(effStat(ch, 'int')) + statBonus(effStat(ch, 'per'))) / 2 : statBonus(effStat(ch, C.spStat));
-  let v = C.sp[0] + (ch.level - 1) * C.sp[1 + ch.promo] + Math.round(sb * ch.level * 0.5) + (itemMods(ch).sp || 0);
+  let v = C.sp[0] + (ch.level - 1) * C.sp[1 + ch.promo] + (sb > 0 ? Math.round(sb * ch.level * 0.5) : Math.round(sb * 2)) + (itemMods(ch).sp || 0);
   if (md) v += md.l * md.m * C.sp[1];
   return Math.max(0, v);
 }
@@ -1868,7 +1875,7 @@ function giveXP(n, note) {
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
-function trainCost(ch) { return Math.round((30 * ch.level + 5 * ch.level * ch.level) * priceMult(false)); }
+function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
 function bestSkill(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
 function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return selling ? 0.35 + k * 0.6 : 1.6 - k; }
@@ -2016,14 +2023,14 @@ function simulate(dt) {
   // recovery & conditions
   for (const ch of P_.members) {
     if (ch.rec > 0 && canAct(ch)) ch.rec -= dt;
-    for (const c of ['sleep', 'para', 'fear']) if (ch.cond[c] && ch.cond[c] < 1e8) { ch.cond[c] -= dt; if (ch.cond[c] <= 0) delete ch.cond[c]; }
+    for (const c of ['sleep', 'para', 'fear', 'poison']) if (ch.cond[c] && ch.cond[c] < 1e8) { ch.cond[c] -= dt; if (ch.cond[c] <= 0) delete ch.cond[c]; }
   }
   condTick += dt;
   if (condTick >= 4) {
     condTick = 0;
     for (const ch of P_.members) {
       if (ch.cond.dead) continue;
-      if (ch.cond.poison && ch.hp > 0) { const d = Math.max(1, Math.round(maxHP(ch) * 0.03)); ch.hp -= d; if (ch.hp <= 0) { ch.hp = 0; ch.cond.uncon = 1e9; log(ch.name + ' succumbs to poison.', 'bad'); } }
+      if (ch.cond.poison && ch.hp > 0) { const d = Math.max(1, Math.round(maxHP(ch) * 0.025)); ch.hp -= d; if (ch.hp <= 0) { ch.hp = 0; ch.cond.uncon = 1e9; log(ch.name + ' succumbs to poison.', 'bad'); } }
       if (G.buffs.regen && ch.hp > 0 && !ch.cond.poison) healChar(ch, 1 + Math.floor(G.buffs.regen.pow / 2));
     }
     if (m.outdoor === false && m.theme === THEME.lava) { /* heat haze flavour only */ }
@@ -2105,7 +2112,7 @@ function springTrap(ev, idx) {
   if (ev.found) { const ds = bestSkill('disarm'); if (rnd(20) + ds.v * 2 >= 8 + ev.lvl) { log((ds.who ? ds.who.name : 'The party') + ' disarms the trap.', 'good'); sfx('click'); giveXP(ev.lvl * 15); return; } }
   const el = { fire: 'fire', poison: 'poison', dart: 'phys', shock: 'shock' }[ev.kind]; const base = 4 + ev.lvl * 2;
   log('A ' + ev.kind + ' trap springs!', 'bad'); sfx('trap'); RN.shake = 3; addParts(P_.x, P_.y, tileH(G.map, P_.x, P_.y), 24, ELEM_COL[el], { sp: 40, life: 0.6 });
-  for (const ch of P_.members) { if (ch.cond.dead) continue; if (rnd(100) < statBonus(effStat(ch, 'lck')) * 5) continue; damageChar(ch, base + rnd(base), el); if (ev.kind === 'poison' && chance(50)) setCond(ch, 'poison'); }
+  for (const ch of P_.members) { if (ch.cond.dead) continue; if (rnd(100) < statBonus(effStat(ch, 'lck')) * 5) continue; damageChar(ch, base + rnd(base), el); if (ev.kind === 'poison' && chance(50)) setCond(ch, 'poison', 60); }
   flashHeroes(); checkDefeat();
 }
 function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
@@ -2150,6 +2157,13 @@ function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
   for (const id in QUESTS) { const q = QUESTS[id], s = questState(id); if ((q.turnin || q.giver) === o.npc && s === 1 && questReady(id)) return '?'; if (q.giver === o.npc && s === 0 && !q.hidden && questAvailable(id)) return '!'; }
   return null;
+}
+let bldMarkCache = {}, bldMarkT = -1;
+function bldMark(bid) {
+  const t = Math.floor(RN.time * 2); if (t !== bldMarkT) { bldMarkT = t; bldMarkCache = {}; }
+  if (bid in bldMarkCache) return bldMarkCache[bid];
+  const b = BUILDINGS[bid]; let r = null; if (b && b.npcs) for (const n of b.npcs) { const k = npcMark({ npc: n }); if (k === '?') { r = '?'; break; } if (k) r = k; }
+  return (bldMarkCache[bid] = r);
 }
 function interact(o) {
   const m = G.map, P_ = G.party; if (o.gone) return;
@@ -2210,7 +2224,8 @@ function restParty(hours, free) {
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
     cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0;
-    if (ch.cond.poison || ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
+    delete ch.cond.poison;
+    if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep badly. Buy food!', fed ? 'good' : 'bad');
@@ -2304,7 +2319,7 @@ function partyAttack(mo, fromClick) {
   }
   return false;
 }
-function hitRoll(atk, ac) { return Math.random() < (15 + 2 * atk) / (30 + 2 * atk + ac); }
+function hitRoll(atk, ac) { return Math.random() < (20 + 2 * atk) / (30 + 2 * atk + ac); }
 function heroStrike(i, mo, ranged) {
   const P_ = G.party, ch = P_.members[i], md = MON[mo.id];
   const spec = damageSpec(ch, ranged), it = spec.it;
@@ -2457,7 +2472,7 @@ function updateMonsters(dt) {
     if (best) monStep(mo, best[0], best[1]);
   }
 }
-function pickVictim() { const c = []; G.party.members.forEach((ch, i) => { if (ch.hp > 0 && !ch.cond.dead && !ch.cond.stone) { c.push(i); if (i === 0) c.push(i); } }); return c.length ? pick(c) : -1; }
+function pickVictim() { const c = []; G.party.members.forEach((ch, i) => { if (ch.hp > 0 && !ch.cond.dead && !ch.cond.stone) { c.push(i); const b = ch.eq.body && ITEMS[ch.eq.body.id]; if (ch.eq.off || (b && b.skill !== 'leather')) c.push(i); } }); return c.length ? pick(c) : -1; }
 function monHitChance(md, ch) { return (5 + 2 * md.lvl) / (10 + 2 * md.lvl + armorClass(ch)); }
 function applyFx(md, ch, idx) {
   const fx = md.fx; if (!fx || !chance(fx.ch - statBonus(effStat(ch, 'lck')) * 3)) return;
@@ -2467,7 +2482,7 @@ function applyFx(md, ch, idx) {
   if (e === 'break') { const sl = EQ_SLOTS.filter(s => ch.eq[s] && !ch.eq[s].brk && !ITEMS[ch.eq[s].id].art); if (sl.length) { const it = ch.eq[pick(sl)]; it.brk = 1; dirty(ch); log(ch.name + '’s ' + itemName(it, true) + ' is corroded and breaks!', 'bad'); } return; }
   if (resistOf(ch, e === 'poison' || e === 'disease' ? 'poison' : 'magic') > rnd(80) + 20) return;
   if (ch.cond[e]) return;
-  setCond(ch, e, e === 'para' ? 4 : e === 'sleep' ? 6 : e === 'fear' ? 9 : 0);
+  setCond(ch, e, e === 'para' ? 4 : e === 'sleep' ? 6 : e === 'fear' ? 9 : e === 'poison' ? 70 : 0);
   log(ch.name + ' is ' + CONDS[e].n.toLowerCase() + '!', 'bad'); addFloat(P_.vis[idx].x, P_.vis[idx].y, heroZ(P_.vis[idx]) + 2, CONDS[e].n, CONDS[e].col);
 }
 function monMelee(mo, md) {
@@ -2497,7 +2512,7 @@ function monShoot(mo, md) {
   if (md.cast && (!md.ranged || chance(md.cast.ch))) {
     const c = md.cast; sfx('cast_' + c.elem);
     launch({ x: mo.vx, y: mo.vy, hero: i, col: c.col, col2: '#fff', trail: c.col, glow: 1, size: c.aoe ? 3 : 2, speed: 11, onHit: () => {
-      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.55)); }
+      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.4)); }
       else monResolve(mo, md, i, md.dmg, c.elem, false, c.m);
       addParts(v.x, v.y, heroZ(v) + 1, 10, c.col, { sp: 30 });
     } });
@@ -2758,6 +2773,7 @@ function drawWorld(dt) {
     const bob = Math.round(Math.sin(time * 2 + s.x) * 1);
     ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 3, ay - 12 + bob, 10, 10); ctx.fillStyle = '#dbcb9b'; ctx.fillRect(ax + 4, ay - 11 + bob, 8, 8);
     ctx.drawImage(iconCanvas(s.icon), ax + 4, ay - 11 + bob);
+    const qm = s.bid && bldMark(s.bid); if (qm) { const b2 = Math.round(Math.sin(time * 4) * 1.5); ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 6, ay - 22 + b2, 4, 8); ctx.fillStyle = qm === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(ax + 7, ay - 21 + b2, 2, 4); ctx.fillRect(ax + 7, ay - 16 + b2, 2, 1); }
   }
   // projectiles
   for (const pr of FX.projs) {
@@ -2913,6 +2929,7 @@ function drawMinimap() {
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);
+  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W - 8, 11); ctx.fillText('W', 8, 11); ctx.fillText('S', 8, H - 4); ctx.fillText('E', W - 8, H - 4);
 }
 
 // ---- 15_ui_core.js
@@ -2967,6 +2984,8 @@ function updateHUD(force) {
   const now = performance.now(); if (!force && !uiDirty && now - hudT < 180) return; hudT = now; uiDirty = false;
   $('loc').textContent = G.map.name; $('clock').textContent = timeStr();
   $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
+  let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
+  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
   const bf = Object.keys(G.buffs); const bsig = bf.join(',');
   if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="' + esc(BUFFS[k] || k) + '">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';
@@ -3220,7 +3239,7 @@ function openMap() {
 function openRest() {
   const P_ = G.party;
   if (anyHostileNear(12)) { log('You cannot rest with enemies near.', 'bad'); sfx('locked'); return; }
-  const w = openWin({ title: 'Make camp', cls: 'small', body: '<div class="speech">' + timeStr() + '<br>Food: <b>' + P_.food + '</b>. A full rest eats 2 and restores everyone who is not poisoned or diseased.</div><div class="list" style="margin-top:8px"><div class="li" data-a="r" data-v="8">Rest 8 hours</div><div class="li" data-a="r" data-v="dawn">Rest until dawn</div><div class="li" data-a="w" data-v="1">Wait 1 hour</div><div class="li" data-a="w" data-v="4">Wait 4 hours</div></div>',
+  const w = openWin({ title: 'Make camp', cls: 'small', body: '<div class="speech">' + timeStr() + '<br>Food: <b>' + P_.food + '</b>. A full rest eats 2 and restores everyone who is not diseased.</div><div class="list" style="margin-top:8px"><div class="li" data-a="r" data-v="8">Rest 8 hours</div><div class="li" data-a="r" data-v="dawn">Rest until dawn</div><div class="li" data-a="w" data-v="1">Wait 1 hour</div><div class="li" data-a="w" data-v="4">Wait 4 hours</div></div>',
     acts: { r: v => { let hrs = 8; if (v === 'dawn') { const h = hourOf(); hrs = Math.max(4, Math.round((h < 6 ? 6 - h : 30 - h))); } w.close(); restParty(hrs); RN.flash = 0.8; RN.flashCol = '#000'; }, w: v => { w.close(); advanceTime(+v * 60); for (const ch of P_.members) ch.rec = 0; log('You wait ' + v + ' hour' + (v > 1 ? 's' : '') + '.', 'dim'); uiDirty = true; } } });
 }
 // ---- system menu ----
@@ -3275,10 +3294,10 @@ function openBuilding(id) {
     const t = [];
     if (['weapon', 'armor', 'magic', 'general'].includes(b.kind)) t.push(['buy', 'Buy'], ['sell', 'Sell'], ['ident', 'Identify'], ['repair', 'Repair']);
     if (b.kind === 'guild') t.push(['books', 'Spell books']);
-    if (KIND_SKILLS[b.kind] || b.kind === 'guild') t.push(['learn', 'Learn skills']);
-    if (b.teach || b.teach2) t.push(['teach', 'Mastery']);
     if (b.kind === 'temple') t.push(['heal', 'Healing'], ['donate', 'Donate']);
     if (b.kind === 'training') t.push(['train', 'Train']);
+    if (KIND_SKILLS[b.kind] || b.kind === 'guild') t.push(['learn', 'Learn skills']);
+    if (b.teach || b.teach2) t.push(['teach', 'Mastery']);
     if (b.kind === 'tavern') t.push(['room', 'Room & board'], ['rumor', 'Rumours']);
     if (b.kind === 'bank') t.push(['bank', 'Accounts']);
     if (b.routes) t.push(['travel', 'Travel']);

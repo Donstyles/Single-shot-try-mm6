@@ -49,6 +49,8 @@ function updateHUD(force) {
   const now = performance.now(); if (!force && !uiDirty && now - hudT < 180) return; hudT = now; uiDirty = false;
   $('loc').textContent = G.map.name; $('clock').textContent = timeStr();
   $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
+  let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
+  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
   const bf = Object.keys(G.buffs); const bsig = bf.join(',');
   if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="' + esc(BUFFS[k] || k) + '">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';

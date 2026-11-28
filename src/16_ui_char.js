@@ -177,7 +177,7 @@ function openMap() {
 function openRest() {
   const P_ = G.party;
   if (anyHostileNear(12)) { log('You cannot rest with enemies near.', 'bad'); sfx('locked'); return; }
-  const w = openWin({ title: 'Make camp', cls: 'small', body: '<div class="speech">' + timeStr() + '<br>Food: <b>' + P_.food + '</b>. A full rest eats 2 and restores everyone who is not poisoned or diseased.</div><div class="list" style="margin-top:8px"><div class="li" data-a="r" data-v="8">Rest 8 hours</div><div class="li" data-a="r" data-v="dawn">Rest until dawn</div><div class="li" data-a="w" data-v="1">Wait 1 hour</div><div class="li" data-a="w" data-v="4">Wait 4 hours</div></div>',
+  const w = openWin({ title: 'Make camp', cls: 'small', body: '<div class="speech">' + timeStr() + '<br>Food: <b>' + P_.food + '</b>. A full rest eats 2 and restores everyone who is not diseased.</div><div class="list" style="margin-top:8px"><div class="li" data-a="r" data-v="8">Rest 8 hours</div><div class="li" data-a="r" data-v="dawn">Rest until dawn</div><div class="li" data-a="w" data-v="1">Wait 1 hour</div><div class="li" data-a="w" data-v="4">Wait 4 hours</div></div>',
     acts: { r: v => { let hrs = 8; if (v === 'dawn') { const h = hourOf(); hrs = Math.max(4, Math.round((h < 6 ? 6 - h : 30 - h))); } w.close(); restParty(hrs); RN.flash = 0.8; RN.flashCol = '#000'; }, w: v => { w.close(); advanceTime(+v * 60); for (const ch of P_.members) ch.rec = 0; log('You wait ' + v + ' hour' + (v > 1 ? 's' : '') + '.', 'dim'); uiDirty = true; } } });
 }
 // ---- system menu ----

@@ -9,8 +9,8 @@ const RESISTS = ['fire', 'cold', 'shock', 'poison', 'magic'];
 const RES_NAME = { fire: 'Fire', cold: 'Frost', shock: 'Storm', poison: 'Venom', magic: 'Magic', phys: 'Physical', light: 'Light', dark: 'Dark' };
 const ELEM_COL = { fire: '#f47e1b', cold: '#8aebf1', shock: '#fff275', poison: '#71aa34', magic: '#cd6093', phys: '#e8e0d0', light: '#ffffff', dark: '#8e478c', heal: '#b6d53c' };
 function statBonus(v) {
-  const tb = [[3, -5], [5, -4], [7, -3], [9, -2], [11, -1], [13, 0], [15, 1], [17, 2], [19, 3], [21, 4], [25, 5], [30, 6], [35, 7], [40, 8], [50, 9], [75, 10], [100, 12], [125, 14], [150, 16], [200, 18], [300, 20], [400, 25]];
-  let b = -6; for (const [t, x] of tb) if (v >= t) b = x; return b;
+  const tb = [[3, -4], [5, -3], [7, -2], [9, -1], [11, 0], [15, 1], [17, 2], [19, 3], [21, 4], [25, 5], [30, 6], [35, 7], [40, 8], [50, 9], [75, 10], [100, 12], [125, 14], [150, 16], [200, 18], [300, 20], [400, 25]];
+  let b = -5; for (const [t, x] of tb) if (v >= t) b = x; return b;
 }
 const SKILL_CATS = { weapon: 'Weapons', armor: 'Armor', magic: 'Magic', misc: 'Adventuring' };
 const SKILLS = {
@@ -54,29 +54,29 @@ const SKILL_CAPS = {
 };
 function skillCap(cls, sk) { return +SKILL_CAPS[sk][CLS_ORDER.indexOf(cls)]; }
 const CLASSES = {
-  knight: { name: 'Knight', ranks: ['Knight', 'Banneret', 'Warlord'], row: 0, hp: [35, 5, 7, 9], sp: null, spStat: null,
+  knight: { name: 'Knight', ranks: ['Knight', 'Banneret', 'Warlord'], row: 0, hp: [38, 6, 8, 10], sp: null, spStat: null,
     stats: { mig: 16, int: 8, per: 8, end: 15, acc: 14, spd: 12, lck: 9 }, fixed: ['sword', 'leather'], opts: ['shield', 'bow', 'bodybuilding', 'axe', 'spear', 'chain', 'repair', 'perception'], pick: ['shield', 'bodybuilding'],
     tint: null, d: 'Master of every weapon and armor, and the hardiest of all. Knights cast no spells.' },
-  paladin: { name: 'Paladin', ranks: ['Paladin', 'Crusader', 'Justiciar'], row: 0, hp: [30, 4, 5, 7], sp: [4, 1, 2, 3], spStat: 'per',
+  paladin: { name: 'Paladin', ranks: ['Paladin', 'Crusader', 'Justiciar'], row: 0, hp: [32, 5, 7, 9], sp: [4, 1, 2, 3], spStat: 'per',
     stats: { mig: 14, int: 8, per: 13, end: 13, acc: 12, spd: 11, lck: 9 }, fixed: ['sword', 'spirit'], opts: ['shield', 'leather', 'mace', 'body', 'bodybuilding', 'chain', 'meditation'], pick: ['shield', 'leather'],
     tint: [{ only: [185, 235], set: 46, s: 1.2, l: 1.15 }], d: 'A holy warrior: nearly a Knight in arms, with the healing and blessings of clerical magic.' },
-  ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [28, 4, 5, 6], sp: [4, 1, 2, 3], spStat: 'int',
+  ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [30, 5, 6, 8], sp: [4, 1, 2, 3], spStat: 'int',
     stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['leather', 'perception'],
     tint: null, d: 'Deadly with the bow, quick with locks and traps, and schooled in elemental magic.' },
-  cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [25, 3, 4, 5], sp: [10, 3, 4, 5], spStat: 'per',
+  cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [27, 4, 5, 7], sp: [10, 3, 4, 5], spStat: 'per',
     stats: { mig: 11, int: 8, per: 17, end: 12, acc: 11, spd: 11, lck: 11 }, fixed: ['mace', 'body'], opts: ['spirit', 'mind', 'shield', 'leather', 'meditation', 'merchant', 'bow'], pick: ['spirit', 'leather'],
     tint: [{ only: [185, 260], set: 48, l: 1.35, s: 0.9 }], d: 'Healer and banisher of the dead. Clerics alone master Spirit, Mind and Body together, and later Light and Dark.' },
-  sorcerer: { name: 'Sorcerer', ranks: ['Sorcerer', 'Magus', 'Archmage'], row: 6, hp: [20, 2, 3, 4], sp: [14, 3, 4, 5], spStat: 'int',
+  sorcerer: { name: 'Sorcerer', ranks: ['Sorcerer', 'Magus', 'Archmage'], row: 6, hp: [22, 3, 4, 6], sp: [14, 3, 4, 5], spStat: 'int',
     stats: { mig: 8, int: 18, per: 8, end: 10, acc: 11, spd: 13, lck: 12 }, fixed: ['dagger', 'fire'], opts: ['air', 'water', 'earth', 'staff', 'leather', 'meditation', 'identify', 'learning'], pick: ['air', 'meditation'],
     tint: [{ only: [185, 260], h: 70, s: 1.1 }], d: 'Frail, but commands all four elements, and later the high magics of Light and Dark.' },
-  druid: { name: 'Druid', ranks: ['Druid', 'Warden', 'Archdruid'], row: 2, hp: [22, 3, 4, 5], sp: [12, 3, 4, 5], spStat: 'both',
+  druid: { name: 'Druid', ranks: ['Druid', 'Warden', 'Archdruid'], row: 2, hp: [24, 4, 5, 6], sp: [12, 3, 4, 5], spStat: 'both',
     stats: { mig: 10, int: 14, per: 14, end: 11, acc: 11, spd: 12, lck: 10 }, fixed: ['staff', 'earth'], opts: ['body', 'water', 'spirit', 'mind', 'leather', 'meditation', 'learning', 'dagger'], pick: ['body', 'leather'],
     tint: [{ only: [185, 260], set: 105, s: 0.85, l: 0.9 }], d: 'Walks every path of elemental and clerical magic, but never the high schools.' },
 };
 const HERO_NAMES = ['Aldric', 'Brenna', 'Corwin', 'Delphi', 'Edda', 'Faolan', 'Gwyn', 'Hale', 'Isolde', 'Joss', 'Kestrel', 'Lorcan', 'Maren', 'Nyx', 'Orrin', 'Perrin', 'Quill', 'Rhosyn', 'Sable', 'Tamsin', 'Ulric', 'Vesper', 'Wren', 'Yarrow', 'Zephyr'];
 const HERO_TINTS = [null, [{ only: [185, 260], h: -60 }], [{ only: [185, 260], h: 90 }], [{ only: [185, 260], h: 150 }], [{ only: [185, 260], set: 0, s: 1.1 }], [{ only: [185, 260], set: 46, s: 1.2, l: 1.15 }], [{ only: [185, 260], set: 120, s: 0.8 }], [{ only: [185, 260], s: 0.1, l: 0.55 }], [{ only: [185, 260], s: 0.15, l: 1.5 }]];
 const CONDS = {
-  weak: { n: 'Weak', d: 'Deals half damage with weapons.', col: '#a0938e' }, poison: { n: 'Poisoned', d: 'Loses health over time; will not recover by resting.', col: '#71aa34' },
+  weak: { n: 'Weak', d: 'Deals half damage with weapons.', col: '#a0938e' }, poison: { n: 'Poisoned', d: 'Loses health steadily until it wears off or is cured.', col: '#71aa34' },
   disease: { n: 'Diseased', d: 'All statistics lowered; no natural recovery.', col: '#b6d53c' }, curse: { n: 'Cursed', d: 'Spells and blows often fail.', col: '#8e478c' },
   sleep: { n: 'Asleep', d: 'Cannot act until struck or woken.', col: '#71aad8' }, fear: { n: 'Afraid', d: 'Cannot make melee attacks.', col: '#cd6093' },
   para: { n: 'Paralysed', d: 'Cannot act at all.', col: '#fff275' }, stone: { n: 'Petrified', d: 'Turned to stone. Needs a temple or Unpetrify.', col: '#7d7071' },
