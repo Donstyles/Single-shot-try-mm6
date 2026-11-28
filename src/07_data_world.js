@@ -195,6 +195,8 @@ region('gloamreach', 'Gloamreach', 'shadow', 2, 2, 909, { lvl: 33,
     { t: 'chest', id: 'gl_cache', x: 70, y: 36, tl: 6 }],
   roads: [['lastlantern', 'N'], ['lastlantern', 'W'], ['lastlantern', 'shadebarrow'], ['lastlantern', 'citadel']],
   scatter: { n: 46, mons: [['shade2', 3], ['shade3', 3], ['ghost3', 3], ['skel3', 2], ['knight3', 3], ['mage3', 2], ['imp3', 2], ['bandit4', 3]] } });
+// where each dungeon's door stands in the overworld (known up front so saves made underground can always get out)
+for (const rid in REGIONS) for (const f of REGIONS[rid].features || []) if (f.t === 'dungeon') { DUNGEONS[f.id].door = { map: rid, x: f.x, y: f.y }; DUNGEONS[f.id].out = { map: rid, x: f.x, y: f.y + 1 }; }
 const WAYSTONE_LINES = [
   'Nine stones stand where the old roads ran;', 'find all nine, and read them as one.', 'The first king hid what the crown could not keep', 'under the ring where the green hills sleep.',
   'Seek the stones that stand in a round,', 'in the hollow where luck is found.', 'Dig not with spade, nor break with blow;', 'the ninth stone read, the earth will know.', 'What was buried there is yours, who walked the whole of the realm.'];

@@ -51,7 +51,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .pc .cnd{position:absolute;left:14px;top:-2px;font-size:10px;padding:0 3px;color:#fff;font-weight:700;border:1px solid var(--ink)}
 .pc .lvup{position:absolute;right:12px;top:-4px;background:var(--gold2);color:var(--ink);font-size:10px;font-weight:700;padding:0 3px;border:1px solid var(--ink)}
 #log{position:absolute;left:8px;bottom:8px;width:min(330px,30vw);display:flex;flex-direction:column;justify-content:flex-end;gap:1px;pointer-events:none;font-size:13px;line-height:1.15;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
-#log div{transition:opacity 1s} #log .bad{color:#ff8a78} #log .good{color:#b6e36a} #log .gold{color:var(--gold2)} #log .quest{color:#e9a6f0;font-weight:700} #log .dim{color:#b8b0b8} #log .xp{color:#9fd8ff} #log .kill{color:#e8dcc0} #log .spell{color:#b9c8ff} #log .note{color:#fff275}
+#log div{transition:opacity 1s} #log .bad{color:#ff8a78} #log .good{color:#b6e36a} #log .gold{color:var(--gold2)} #log .quest{color:#e9a6f0;font-weight:700} #log .dim{color:#b8b0b8} #log .xp{color:#9fd8ff} #log .kill{color:#e8dcc0} #log .spell{color:#b9c8ff} #log .note{color:#fff275} #log .hint{color:#fff;background:rgba(60,40,90,.85);padding:3px 6px;border-left:3px solid var(--gold2);text-shadow:none;margin:2px 0}
 #actions{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(2,auto);gap:4px;justify-items:stretch}
 #actions .btn{min-width:86px} #tbflag{grid-column:1/3;text-align:center;font-weight:700;color:var(--gold2);font-size:13px}
 #banner{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}
@@ -59,7 +59,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 #pickhint{position:absolute;left:50%;top:60px;transform:translateX(-50%);font-weight:700;color:var(--gold2);white-space:nowrap}
 #tbbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-weight:700;color:var(--ink);padding:0 10px;white-space:nowrap}
 /* modal windows */
-#modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,14,.62);padding:10px;z-index:20}
+#modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,14,.62);padding:10px;z-index:35}
 .win{width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;position:relative}
 .win.small{width:min(460px,100%)} .win.mid{width:min(680px,100%)}
 .win>header{display:flex;align-items:center;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--ink2);margin-bottom:8px;flex-wrap:wrap}
@@ -527,8 +527,8 @@ function findPath(m, sx, sy, tx, ty, opts) {
       const ni = ny * w + nx; if (closed[ni]) continue;
       if (!stepOK(m, cx, cy, nx, ny)) continue;
       const oc = m.occ[ni]; if ((oc > 0 || oc === -2) && ni !== ti) continue;
-      const ev = m.ev[ni]; if (ev && ni !== ti && !opts.anyTile && (ev.type !== 'trap' || (ev.found && !ev.done))) continue;
-      const ng = g[cur] + (d < 4 ? 1 : 1.41) + (opts.cost ? opts.cost(nx, ny) : 0);
+      const ev = m.ev[ni]; let evc = 0; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
+      const ng = g[cur] + (d < 4 ? 1 : 1.41) + evc;
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }
     }
   }
@@ -667,7 +667,7 @@ const CLASSES = {
     stats: { mig: 14, int: 8, per: 13, end: 13, acc: 12, spd: 11, lck: 9 }, fixed: ['sword', 'spirit'], opts: ['shield', 'leather', 'mace', 'body', 'bodybuilding', 'chain', 'meditation'], pick: ['shield', 'leather'],
     tint: [{ only: [185, 235], set: 46, s: 1.2, l: 1.15 }], d: 'A holy warrior: nearly a Knight in arms, with the healing and blessings of clerical magic.' },
   ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [30, 5, 6, 8], sp: [4, 1, 2, 3], spStat: 'int',
-    stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['leather', 'perception'],
+    stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['dagger', 'leather'],
     tint: null, d: 'Deadly with the bow, quick with locks and traps, and schooled in elemental magic.' },
   cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [27, 4, 5, 7], sp: [10, 3, 4, 5], spStat: 'per',
     stats: { mig: 11, int: 8, per: 17, end: 12, acc: 11, spd: 11, lck: 11 }, fixed: ['mace', 'body'], opts: ['spirit', 'mind', 'shield', 'leather', 'meditation', 'merchant', 'bow'], pick: ['spirit', 'leather'],
@@ -1005,7 +1005,7 @@ defMon('imp3', 'Pit Fiend', 20, 36, { tint: tH(-60, 1, 0.75), dmgM: 1.2, hpM: 1.
 // --- bosses ---
 const BOSS = { boss: 1, scale: 2, drop: 100, flee: 0, sight: 10 };
 const defBoss = (id, name, row, lvl, o) => defMon(id, name, row, lvl, Object.assign({}, BOSS, { hpM: 4, xpM: 6, dmgM: 1.15 }, o));
-defBoss('boss_grukk', 'Grukk Skullsplitter', 12, 5, { fam: 'goblin', hpM: 3.5 });
+defBoss('boss_grukk', 'Grukk Skullsplitter', 12, 5, { fam: 'goblin', hpM: 3, dmgM: 1 });
 defBoss('boss_brood', 'The Broodmother', 24, 6, { fx: { eff: 'poison', ch: 40 }, fam: 'spider', hpM: 3.5 });
 defBoss('boss_marta', 'Red Marta', 22, 10, { tint: tH(120), ranged: { col: '#e6482e', range: 7 }, fam: 'outlaw' });
 defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'cold', ch: 40, col: '#8aebf1', range: 7, m: 1.2 }, res: { magic: 50, poison: 200 }, fam: 'undead' });
@@ -1146,7 +1146,7 @@ const TOWN_INFO = {
 };
 const DUNGEONS = {};
 function dng(id, name, theme, lvl, o) { DUNGEONS[id] = Object.assign({ id, name, theme, lvl, seed: hashStr(id) % 100000, tl: clamp(1 + Math.floor(lvl / 6), 1, 6), traps: 2 + (lvl >> 3) }, o); }
-dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob1', 5], ['gsp1', 3], ['gar1', 2], ['bat1', 2]], boss: 'boss_grukk', guard: 'gax1', guards: 2, chests: 2, density: 0.8, traps: 1 });
+dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob1', 5], ['gsp1', 3], ['gar1', 2], ['bat1', 2]], boss: 'boss_grukk', guard: 'gax1', guards: 1, chests: 2, density: 0.8, traps: 1 });
 dng('webwood', 'Webwood Hollow', 'cave', 3, { rooms: 8, w: 40, h: 40, mons: [['spider1', 6], ['bat1', 3], ['slime1', 2]], boss: 'boss_brood', guard: 'spider1', guards: 3, chests: 2, bossChest: ['q_ring'], bossDrop: ['q_broodfang'], density: 0.8, traps: 1 });
 dng('hideout', 'Bandit Hideout', 'mine', 6, { rooms: 10, mons: [['bandit1', 4], ['thug1', 4], ['poacher1', 3]], boss: 'boss_marta', guard: 'thug1', chests: 3, special: [{ t: 'prisoner', id: 'pris_wren', n: 0 }], locked: 1 });
 dng('barrow', 'Hollow Oak Barrow', 'crypt', 8, { rooms: 10, mons: [['skel1', 5], ['ghost1', 3], ['bat2', 2]], boss: 'boss_barrow', guard: 'skel1', chests: 3 });
@@ -1169,28 +1169,28 @@ for (const k in DUNGEONS) if (DUNGEONS[k].locked) ITEMS['key_' + k] = { name: DU
 const REGIONS = {};
 function region(id, name, biome, wx, wy, seed, o) { REGIONS[id] = Object.assign({ id, name, biome, wx, wy, seed }, o); }
 region('greenhollow', 'Greenhollow', 'meadow', 1, 1, 101, { lvl: 1,
-  towns: [{ id: 'millhaven', name: 'Millhaven', x: 40, y: 44, buildings: ['mh_hall', 'mh_tavern', 'mh_weapon', 'mh_armor', 'mh_temple', 'mh_training', 'mh_general', 'mh_magic', 'mh_guild_el', 'mh_guild_cl', 'mh_stable', 'mh_bank', 'mh_house1'],
+  towns: [{ id: 'millhaven', name: 'Millhaven', x: 40, y: 44, buildings: ['mh_hall', 'mh_tavern', 'mh_weapon', 'mh_armor', 'mh_temple', 'mh_training', 'mh_general', 'mh_magic', 'mh_guild_el', 'mh_guild_cl', 'mh_stable', 'mh_bank'],
     npcs: ['guard_mh', 'peasant1', 'peasant2', 'child1'], props: [P.BARREL, P.CRATE, P.BANNER, P.WELL] }],
-  features: [{ t: 'dungeon', id: 'warren', x: 14, y: 20 }, { t: 'dungeon', id: 'webwood', x: 66, y: 66 }, { t: 'camp', id: 'gc1', x: 26, y: 30, mons: ['gob1', 'gob1', 'gsp1', 'gar1'] }, { t: 'camp', id: 'gc2', x: 62, y: 22, mons: ['gob1', 'gsp1', 'gax1', 'gar1', 'gob1'] },
-    { t: 'obelisk', id: 'ws1', x: 68, y: 12 }, { t: 'chest', id: 'gh_cache', x: 9, y: 70, tl: 2 }, { t: 'altar', id: 'al_lck', x: 20, y: 62, stat: 'lck', r: 3 }, { t: 'circle', id: 'gh_circle', x: 20, y: 62, r: 3 }, { t: 'chest', id: 'ws_cache', x: 21, y: 63, tl: 6, r: 0 }],
-  roads: [['millhaven', 'N'], ['millhaven', 'E'], ['millhaven', 'S'], ['millhaven', 'W'], ['millhaven', 'warren'], ['millhaven', 'webwood']],
+  features: [{ t: 'dungeon', id: 'warren', x: 14, y: 20 }, { t: 'dungeon', id: 'webwood', x: 66, y: 66 }, { t: 'camp', id: 'gc1', x: 18, y: 34, mons: ['gob1', 'gob1', 'gsp1', 'gar1'] }, { t: 'camp', id: 'gc2', x: 62, y: 22, mons: ['gob1', 'gsp1', 'gax1', 'gar1', 'gob1'] },
+    { t: 'obelisk', id: 'ws1', x: 68, y: 12 }, { t: 'farm', id: 'gh_farm1', x: 64, y: 42 }, { t: 'bld', id: 'mh_house1', x: 58, y: 44 }, { t: 'farm', id: 'gh_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'chest', id: 'gh_cache', x: 9, y: 70, tl: 2 }, { t: 'altar', id: 'al_lck', x: 20, y: 62, stat: 'lck', r: 3 }, { t: 'circle', id: 'gh_circle', x: 20, y: 62, r: 3 }, { t: 'chest', id: 'ws_cache', x: 21, y: 63, tl: 6, r: 0 }],
+  roads: [['millhaven', 'N'], ['millhaven', 'E'], ['millhaven', 'S'], ['millhaven', 'W'], ['millhaven', 'warren'], ['millhaven', 'webwood'], ['millhaven', 'mh_house1']],
   scatter: { n: 30, mons: [['gob1', 4], ['gsp1', 3], ['gar1', 2], ['bat1', 2], ['slime1', 3], ['spider1', 2], ['gax1', 1]] } });
 region('whisperwood', 'Whisperwood', 'forest', 0, 1, 202, { lvl: 5,
   towns: [{ id: 'thornwick', name: 'Thornwick', x: 44, y: 40, buildings: ['tw_hall', 'tw_tavern', 'tw_weapon', 'tw_armor', 'tw_temple', 'tw_general', 'tw_training', 'tw_guild_el', 'tw_stable', 'tw_house1', 'tw_house2', 'tw_house3'], npcs: ['guard_tw', 'peasant3', 'hunter1'], props: [P.CRATE, P.BARREL, P.WELL] }],
   features: [{ t: 'dungeon', id: 'hideout', x: 16, y: 60 }, { t: 'dungeon', id: 'barrow', x: 62, y: 14, torch: 0 }, { t: 'camp', id: 'wc1', x: 30, y: 62, mons: ['bandit1', 'bandit1', 'thug1', 'poacher1'] }, { t: 'camp', id: 'wc2', x: 20, y: 24, mons: ['gob2', 'gsp2', 'gar2', 'gob2', 'gsh1'] },
-    { t: 'obelisk', id: 'ws2', x: 10, y: 10 }, { t: 'altar', id: 'al_acc', x: 66, y: 62, stat: 'acc', r: 3 }, { t: 'circle', id: 'ww_circle', x: 66, y: 62, r: 3 }, { t: 'chest', id: 'ww_cache', x: 70, y: 34, tl: 3 }],
+    { t: 'obelisk', id: 'ws2', x: 10, y: 10 }, { t: 'farm', id: 'ww_farm', x: 68, y: 46, crop: P.MUSHROOM }, { t: 'altar', id: 'al_acc', x: 66, y: 62, stat: 'acc', r: 3 }, { t: 'circle', id: 'ww_circle', x: 66, y: 62, r: 3 }, { t: 'chest', id: 'ww_cache', x: 70, y: 34, tl: 3 }],
   roads: [['thornwick', 'E'], ['thornwick', 'N'], ['thornwick', 'S'], ['thornwick', 'hideout'], ['thornwick', 'barrow']],
   scatter: { n: 38, mons: [['bandit1', 3], ['poacher1', 2], ['thug1', 2], ['spider1', 3], ['gob2', 2], ['gsp2', 1], ['gar2', 1], ['bat1', 2], ['gsh1', 1], ['slime1', 1]] } });
 region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
   towns: [{ id: 'portbrine', name: 'Port Brine', x: 38, y: 40, buildings: ['pb_hall', 'pb_tavern', 'pb_weapon', 'pb_armor', 'pb_dock', 'pb_magic', 'pb_temple', 'pb_bank', 'pb_guild_el', 'pb_general', 'pb_training', 'pb_house1'], npcs: ['guard_pb', 'sailor1', 'fishwife'], props: [P.BARREL, P.BARREL, P.CRATE, P.BANNER] }],
-  features: [{ t: 'dungeon', id: 'grotto', x: 14, y: 18 }, { t: 'dungeon', id: 'sunken', x: 64, y: 64, struct: 13 }, { t: 'camp', id: 'sc1', x: 22, y: 26, mons: ['bandit2', 'bandit2', 'thug1', 'bandit2', 'mage1'] }, { t: 'obelisk', id: 'ws3', x: 68, y: 18 },
+  features: [{ t: 'dungeon', id: 'grotto', x: 14, y: 18 }, { t: 'dungeon', id: 'sunken', x: 64, y: 64, struct: 13 }, { t: 'camp', id: 'sc1', x: 18, y: 26, mons: ['bandit2', 'bandit2', 'thug1', 'bandit2', 'mage1'] }, { t: 'obelisk', id: 'ws3', x: 68, y: 18 },
     { t: 'altar', id: 'al_spd', x: 14, y: 64, stat: 'spd' }, { t: 'chest', id: 'sc_cache', x: 70, y: 40, tl: 3 }],
   roads: [['portbrine', 'W'], ['portbrine', 'N'], ['portbrine', 'S'], ['portbrine', 'grotto'], ['portbrine', 'sunken']],
   scatter: { n: 38, mons: [['bandit2', 3], ['slime2', 4], ['bat2', 2], ['gob2', 2], ['gax2', 2], ['gar2', 1], ['spider2', 1], ['mage1', 1], ['ghost1', 1]] } });
 region('stonereach', 'Stonereach', 'meadow', 1, 0, 404, { lvl: 9,
   towns: [{ id: 'highspire', name: 'Highspire', x: 40, y: 42, r: 17, street: T.SLAB2, buildings: ['hs_castle', 'hs_tavern', 'hs_weapon', 'hs_armor', 'hs_temple', 'hs_magic', 'hs_bank', 'hs_training', 'hs_guild_el', 'hs_guild_cl', 'hs_guild_light', 'hs_general', 'hs_stable', 'hs_house1', 'hs_house2', 'hs_house3'],
     npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
-  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
+  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
     { t: 'camp', id: 'st1', x: 64, y: 30, mons: ['gob2', 'gsp2', 'gax2', 'gar2', 'gsh2'] }],
   roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault']],
   scatter: { n: 32, mons: [['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
@@ -1198,19 +1198,19 @@ region('dunes', 'Dunes of Sarn', 'desert', 1, 2, 505, { lvl: 14,
   towns: [{ id: 'amberwell', name: 'Amberwell', x: 40, y: 36, buildings: ['aw_hall', 'aw_tavern', 'aw_weapon', 'aw_armor', 'aw_magic', 'aw_temple', 'aw_general', 'aw_training', 'aw_stable', 'aw_guild_cl', 'aw_house1', 'aw_house2'], npcs: ['guard_aw', 'merchant1', 'nomad1'], props: [P.CRATE, P.BARREL, P.BANNER] }],
   features: [{ t: 'bld', id: 'dn_tower', x: 66, y: 14 }, { t: 'dungeon', id: 'sandtomb', x: 16, y: 62, struct: 4 }, { t: 'dungeon', id: 'sanctum', x: 64, y: 64, struct: 4 }, { t: 'oasis', id: 'oasis', x: 22, y: 26, r: 4 },
     { t: 'ruin', id: 'dn_ruin', x: 60, y: 40, r: 3, tile: T.SLAB4 }, { t: 'chest', id: 'dn_idol', x: 60, y: 40, tl: 4, items: ['q_idol'] }, { t: 'obelisk', id: 'ws5', x: 12, y: 14 }, { t: 'altar', id: 'al_end', x: 70, y: 50, stat: 'end' },
-    { t: 'camp', id: 'dc1', x: 56, y: 26, mons: ['bandit3', 'bandit3', 'bandit3', 'poacher2', 'cult1'] }],
+    { t: 'camp', id: 'dc1', x: 62, y: 22, mons: ['bandit3', 'bandit3', 'bandit3', 'poacher2', 'cult1'] }],
   roads: [['amberwell', 'N'], ['amberwell', 'W'], ['amberwell', 'E'], ['amberwell', 'sandtomb'], ['amberwell', 'sanctum'], ['amberwell', 'dn_tower']],
   scatter: { n: 40, mons: [['bandit3', 4], ['spider3', 4], ['cult1', 3], ['imp1', 2], ['skel1', 2], ['poacher2', 2], ['cult2', 1]] } });
 region('mirefen', 'Mirefen', 'swamp', 0, 2, 606, { lvl: 12,
   towns: [{ id: 'bogwater', name: 'Bogwater', x: 44, y: 40, buildings: ['bw_hall', 'bw_tavern', 'bw_temple', 'bw_magic', 'bw_general', 'bw_weapon', 'bw_guild_cl', 'bw_training', 'bw_dock'], npcs: ['guard_bw', 'fenfolk1', 'fenfolk2'], props: [P.BARREL, P.CRATE, P.TORCH] }],
   features: [{ t: 'dungeon', id: 'catacombs', x: 14, y: 20, struct: 3, torch: 0 }, { t: 'dungeon', id: 'den', x: 64, y: 66, struct: 8 }, { t: 'obelisk', id: 'ws6', x: 68, y: 12 }, { t: 'altar', id: 'al_per', x: 14, y: 62, stat: 'per' },
-    { t: 'camp', id: 'mc1', x: 26, y: 56, mons: ['gsh2', 'gob2', 'gax2', 'gsp2', 'gsh2'] }, { t: 'chest', id: 'mf_cache', x: 70, y: 36, tl: 4 }],
+    { t: 'camp', id: 'mc1', x: 22, y: 58, mons: ['gsh2', 'gob2', 'gax2', 'gsp2', 'gsh2'] }, { t: 'chest', id: 'mf_cache', x: 70, y: 36, tl: 4 }],
   roads: [['bogwater', 'N'], ['bogwater', 'E'], ['bogwater', 'catacombs'], ['bogwater', 'den']],
   scatter: { n: 40, mons: [['slime3', 4], ['spider2', 4], ['ghost1', 2], ['skel1', 3], ['shade1', 2], ['bat2', 2], ['gsh2', 1], ['ghost2', 1]] } });
 region('frostmarch', 'Frostmarch', 'snow', 0, 0, 707, { lvl: 20,
   towns: [{ id: 'rimehold', name: 'Rimehold', x: 42, y: 44, buildings: ['rh_hall', 'rh_tavern', 'rh_weapon', 'rh_armor', 'rh_temple', 'rh_training', 'rh_general', 'rh_guild_el', 'rh_stable', 'rh_magic'], npcs: ['guard_rh', 'northman1', 'northman2'], props: [P.FIRE, P.CRATE, P.BANNER] }],
   features: [{ t: 'dungeon', id: 'glacier', x: 16, y: 18, struct: 7, torch: 0 }, { t: 'dungeon', id: 'frozenkeep', x: 64, y: 18, struct: 15 }, { t: 'obelisk', id: 'ws7', x: 12, y: 66 }, { t: 'altar', id: 'al_int', x: 68, y: 64, stat: 'int' },
-    { t: 'camp', id: 'fc1', x: 28, y: 30, mons: ['gob3', 'gsp3', 'gax3', 'gar3', 'gob3'] }, { t: 'chest', id: 'fm_cache', x: 70, y: 40, tl: 5 }],
+    { t: 'camp', id: 'fc1', x: 22, y: 30, mons: ['gob3', 'gsp3', 'gax3', 'gar3', 'gob3'] }, { t: 'chest', id: 'fm_cache', x: 70, y: 40, tl: 5 }],
   roads: [['rimehold', 'E'], ['rimehold', 'S'], ['rimehold', 'glacier'], ['rimehold', 'frozenkeep']],
   scatter: { n: 42, mons: [['gob3', 3], ['gsp3', 3], ['gax3', 2], ['gar3', 3], ['bat3', 3], ['ghost4', 3], ['mage2', 1], ['knight2', 1]] } });
 region('ashen', 'Ashen Wastes', 'volcanic', 2, 0, 808, { lvl: 27,
@@ -1260,7 +1260,7 @@ npc('reeve', 'Reeve Aldous', 2, TB(100), 'Welcome to Millhaven, such as it is. Y
   ['Millhaven', 'Smith, armourer, chapel, drill yard. The halls of magic take initiates. If you are hurt, see Sister Wynn. If you are rich, see me about the roof.'],
   ['The Hollow King', 'Malgrim was the old king’s sorcerer. Now he is something else, and he sits in a black citadel in Gloamreach, far to the south-east. That is all I know, and more than I like.']]);
 npc('mirren', 'Old Mirren', 6, TB(300), 'Mind the cauldron, dears.', [['Brewing', 'Pick redcap berries, sunpetals and frostbloom in the wild. Carry an empty bottle, use the herb, and you have a potion. Pour one potion into another and you may get something better — red and yellow make orange, blue and yellow make green, red and blue make purple.']]);
-npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud.', [['Webwood Hollow', 'South-east of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
+npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud. Not many walk out east of town to see me.', [['Webwood Hollow', 'South-east of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
 npc('bard', 'Wandering Bard', 4, TB(320), 'A song for a copper? No? Then advice, which is free and worth it.', [
   ['Fighting', 'Press Space or F to strike with whoever is ready. Q throws the selected hero’s quick spell. Press Enter and time itself waits on your word — use it when the fight turns ugly.'],
   ['Growing stronger', 'Experience is not enough. Visit a training yard to gain the level, then spend skill points on your character sheet. Experts and masters in far towns will teach the higher arts of a skill once you are practised enough.']]);
@@ -1297,7 +1297,7 @@ npc('soot', 'Soot', 6, TB(15), 'Ash in the ale is free.', [['Dusk', 'The Conclav
 npc('ysolt', 'Lamplighter Ysolt', 6, [{ only: [185, 260], set: 50, s: 1.1, l: 1.3 }], 'One light, kept. Rest here. Nothing else in Gloamreach is kind.', [['The Citadel', 'South-east. Its gate opens for the Ember Crown and nothing else. The Pale Regent’s barrow, south-west, holds one of the shards.']]);
 // outdoor townsfolk
 npc('guard_mh', 'Town Guard', 0, TB(110), 'Keep to the road and you’ll mostly be fine. Goblins lair in a warren to the north-west.', []);
-npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall.', []);
+npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall. And Farmer Tobin, out east by his field, has troubles of his own.', []);
 npc('peasant2', 'Goodwife', 6, TB(330), 'Old Mirren at the Bubbling Flask pays for redcap berries. They grow on the bushes all about.', []);
 npc('child1', 'Urchin', 4, TB(50), 'There’s a stone with writing on it up in the north-east corner! I’m not allowed to go.', []);
 npc('guard_tw', 'Ranger', 4, TB(100), 'Bandits south-west, a barrow north-east. Pick your poison.', []);
@@ -1404,6 +1404,17 @@ const RUMORS = {
   r_glacier: 'The rime goblins hate fire. So does their Jarl.', r_keep: 'The Frozen Keep’s gate is barred from within. One of the Black Guard carries the key.', r_bjorn: 'Ironwright Bjorn: Master of every armor.', r_ysra: 'Elder Ysra: Master of body and mind.', r_cold: 'A Frost Ward before the Rime Lich. Or a coffin after.',
   r_forge: 'The Forge Tyrant bathes in lava. Do not fight him on his own floor.', r_gate: 'Azgaroth’s gaze unmans the bravest. Clear Mind, and plenty of it.', r_dark: 'The Conclave teaches Dark magic. Bring gold and a promotion.', r_fireres: 'Fire Ward. Cast it twice.', r_gloam: 'South of here, nothing lives that should.',
   r_citadel: 'The Citadel is south-east. It will not open without the crown.', r_pale: 'The Pale Regent drains the magic from your veins. Strike fast.', r_crown: 'Crownwright Dorn in Highspire is the last of his line.',
+};
+
+const HIRELINGS = {
+  scholar: { n: 'Scholar', d: 'The party earns 10% more experience.', fee: 300, row: 6, hue: 260 },
+  factor: { n: 'Factor', d: 'Haggles for you: prices as if your Merchant skill were 4 higher.', fee: 300, row: 4, hue: 130 },
+  surgeon: { n: 'Field Surgeon', d: 'Cures poison, disease and weakness every time you rest.', fee: 400, row: 2, hue: 0 },
+  scout: { n: 'Scout', d: 'Sharp eyes: +4 Perception for spotting traps and finding loot.', fee: 300, row: 4, hue: 90 },
+  armsmaster: { n: 'Armsmaster', d: 'Drills the party: +3 to hit for everyone.', fee: 500, row: 0, hue: 20 },
+  cook: { n: 'Camp Cook', d: 'Resting eats 1 food instead of 2, and you wake Well Fed.', fee: 250, row: 2, hue: 40 },
+  guide: { n: 'Guide', d: 'Knows the short roads: travel between regions and by coach takes half the time.', fee: 200, row: 4, hue: 40 },
+  chaplain: { n: 'Chaplain', d: 'Prayers at dawn: +10 to every resistance.', fee: 500, row: 6, hue: 50 },
 };
 
 // ---- 10_mapgen.js
@@ -1527,17 +1538,22 @@ function genRegion(def) {
       const b = BUILDINGS[f.id]; const hT = flat(f.x, f.y - 1, 3, null);
       stampBuilding(m, f.x, f.y, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: f.id }, BLD_SIGN[b.kind]); b.map = def.id; b.x = f.x; b.y = f.y; anchors[f.id] = [f.x, f.y + 1];
     } else {
-      const hT = flat(f.x, f.y, f.r || 2, f.tile || null); anchors[f.id || (f.t + f.x)] = [f.x, f.y + 1];
+      const hT = flat(f.x, f.y, f.r || (f.t === 'farm' ? 4 : 2), f.tile || null); anchors[f.id || (f.t + f.x)] = [f.x, f.y + 1];
       m.spawn.push(Object.assign({ k: f.t }, f));
       if (f.t === 'camp') { m.p[(f.y - 1) * S + f.x] = P.TENT; m.p[f.y * S + f.x + 1] = P.FIRE; m.fix[(f.y - 1) * S + f.x] = 1; m.fix[f.y * S + f.x + 1] = 1; }
       if (f.t === 'oasis') { for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) { const i = (f.y + y) * S + f.x + x; m.t[i] = T.WATER; m.h[i] = hT; m.fix[i] = 1; } }
       if (f.t === 'ruin') { for (const [ox, oy] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, -2], [-2, 0]]) { const i = (f.y + oy) * S + f.x + ox; m.s[i] = f.struct || 4; m.fix[i] = 1; } }
+      if (f.t === 'farm') { // fenced field
+        for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) { const i = (f.y + y) * S + f.x + x; m.fix[i] = 1; m.p[i] = 0; const edge = Math.abs(y) === 2 || Math.abs(x) === 3;
+          if (edge) { if (x === 0 && y === 2) continue; m.p[i] = Math.abs(y) === 2 ? P.FENCEA : P.FENCEB; if (Math.abs(y) === 2 && Math.abs(x) === 3) m.p[i] = P.LOG; }
+          else { m.t[i] = T.DIRT; if ((x + y * 2 + 60) % 3 === 0) m.p[i] = f.crop || P.FLOWER; } }
+      }
       if (f.t === 'circle') { for (const [ox, oy] of [[-2, -1], [-2, 1], [2, -1], [2, 1], [-1, -2], [1, -2], [-1, 2], [1, 2]]) { const i = (f.y + oy) * S + f.x + ox; m.p[i] = P.SPIKE; m.fix[i] = 1; } }
     }
   }
   // --- roads (4-connected Dijkstra, bridges across liquid) ---
   const roadCost = new Float32Array(S * S), rfrom = new Int32Array(S * S);
-  const carve = (a, b) => {
+  const carve = (a, b, quiet) => {
     if (!a || !b) return;
     roadCost.fill(1e9); rfrom.fill(-1);
     const si = a[1] * S + a[0], ti = b[1] * S + b[0]; roadCost[si] = 0; const open = [si]; let guard = 0;
@@ -1560,7 +1576,9 @@ function genRegion(def) {
     // tiles
     for (let k = 0; k < path.length; k++) {
       const i = path[k]; if (m.ev[i]) continue; const td = TILEDEF[m.t[i]];
-      if (td.liq) { const prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)]; const alongX = Math.abs((nxt % S) - (prev % S)) > 0; m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      if (td.liq && quiet && m.t[i] !== T.LAVA) { m.t[i] = B.beach || B.g2 || B.g; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      else if (td.liq) { const prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)]; const alongX = Math.abs((nxt % S) - (prev % S)) > 0; m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
+      else if (quiet) { m.p[i] = 0; }
       else if (!td.road) { m.t[i] = B.road; if (m.fix[i] === 2) { m.fix[i] = 0; } m.p[i] = 0; }
       else m.p[i] = m.p[i] === P.FOUNTAIN ? P.FOUNTAIN : 0;
     }
@@ -1572,6 +1590,9 @@ function genRegion(def) {
     for (const i of path) if (!m.fix[i]) m.fix[i] = 4;
   };
   for (const [a, b] of def.roads || []) carve(anchors[a], anchors[b]);
+  // every other feature gets an unmarked but walkable approach
+  { const roaded = new Set(); for (const [a, b] of def.roads || []) { roaded.add(a); roaded.add(b); } const hub = def.towns && def.towns[0] ? anchors[def.towns[0].id] : null;
+    if (hub) for (const f of def.features || []) { const key = f.id || (f.t + f.x); if (roaded.has(key) || !anchors[key] || f.t === 'circle' || f.t === 'ruin') continue; const a = anchors[key]; let tgt = a; if (m.s[a[1] * S + a[0]] || (m.p[a[1] * S + a[0]] && PROPDEF[m.p[a[1] * S + a[0]]].block)) continue; carve(hub, tgt, true); } }
   // soften terrain next to roads so you can step off them
   for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
     const i = y * S + x; if (m.fix[i] !== 4) continue;
@@ -1600,17 +1621,17 @@ function genRegion(def) {
 
 // ---------- dungeons ----------
 const THEME = {
-  cave: { floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
-  crypt: { floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
-  tomb: { floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
-  ice: { floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
-  lava: { floor: T.STONE, floor2: T.DIRT, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
+  cave: { organic: 1, floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
+  crypt: { pillars: 1, floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
+  tomb: { pillars: 1, floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
+  ice: { organic: 1, floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
+  lava: { organic: 1, floor: T.STONE, floor2: T.DIRT, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
   sewer: { floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.SWAMP, decor: [P.BARREL, P.CRATE, P.WEB, P.BONES, P.MUSHROOM], amb: '#060c0a', pools: 0.7 },
-  mine: { floor: T.DIRT, floor2: T.WOOD, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
-  keep: { floor: T.SLAB2, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.WATER, decor: [P.BANNER, P.TORCH, P.STATUE, P.BARREL, P.CRATE], amb: '#0a0a10', carpet: 1 },
-  bog: { floor: T.DIRT, floor2: T.GRASS, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
-  citadel: { floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
-  temple: { floor: T.BSAND, floor2: T.SLAB1, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.TORCH, P.REEDS, P.BARREL, P.LILY], amb: '#06100e', pools: 0.8 },
+  mine: { organic: 1, floor: T.DIRT, floor2: T.WOOD, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
+  keep: { pillars: 1, floor: T.SLAB2, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.WATER, decor: [P.BANNER, P.TORCH, P.STATUE, P.BARREL, P.CRATE], amb: '#0a0a10', carpet: 1 },
+  bog: { organic: 1, floor: T.DIRT, floor2: T.GRASS, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
+  citadel: { pillars: 1, floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
+  temple: { pillars: 1, floor: T.BSAND, floor2: T.SLAB1, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.TORCH, P.REEDS, P.BARREL, P.LILY], amb: '#06100e', pools: 0.8 },
 };
 function genDungeon(def) {
   const W = def.w || 46, H = def.h || 46, m = newMap(def.id, W, H); m.outdoor = false; m.name = def.name; m.signs = []; m.fix = new Uint8Array(W * H);
@@ -1625,7 +1646,10 @@ function genDungeon(def) {
   }
   const BH = 2;
   const floor = (x, y) => { const i = y * W + x; if (m.t[i]) return; m.t[i] = hash2(x, y, def.seed | 0) < 0.22 ? th.floor2 : th.floor; if (th.carpet) m.t[i] = th.floor; m.h[i] = BH; m.v[i] = (hash2(x, y, 3) * 256) | 0; };
-  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) floor(x, y);
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+    if (th.organic && r.w >= 5 && r.h >= 5) { const ex = (x + 0.5 - r.x - r.w / 2) / (r.w / 2), ey = (y + 0.5 - r.y - r.h / 2) / (r.h / 2); if (ex * ex + ey * ey > 1.02 + (hash2(x, y, (def.seed | 0) + 9) - 0.5) * 0.5 && x !== r.cx && y !== r.cy) continue; }
+    floor(x, y);
+  }
   const corridor = (a, b) => {
     let x = a.cx, y = a.cy; const hx = R() < 0.5;
     const step = () => { floor(x, y); m.fix[y * W + x] = 5; if (def.wide) { floor(x + 1, y); floor(x, y + 1); } };
@@ -1642,6 +1666,8 @@ function genDungeon(def) {
   for (let k = 0; k < (def.loops == null ? 2 : def.loops); k++) { const a = order[ri(0, order.length - 1)], b = order[ri(0, order.length - 1)]; if (a !== b) corridor(a, b); }
   { let best = null, d0 = 1e9; for (const r of order) { if (r === start && order.length > 2) continue; const d = Math.abs(r.cx - boss.cx) + Math.abs(r.cy - boss.cy); if (d < d0) { d0 = d; best = r; } } corridor(best, boss); }
   if (th.carpet) for (const r of rooms) for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) m.t[y * W + x] = th.floor2;
+  // pillars in the larger built rooms
+  if (th.pillars) for (const r of rooms) { if (r.w < 7 || r.h < 7) continue; for (const [px, py] of [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]]) { const i = py * W + px; if (m.fix[i] || px === r.cx || py === r.cy) continue; m.t[i] = 0; m.pil = (m.pil || []).concat(i); } }
   // walls
   const wallq = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1683,6 +1709,7 @@ function genDungeon(def) {
   const nCh = def.chests == null ? 3 : def.chests; let ci = 0;
   for (let k = 0; k < nCh && k < leafs.length; k++) { const p = take(leafs[k], 1) || take(leafs[k], 0); if (p) m.spawn.push({ k: 'chest', id: def.id + '_c' + (ci++), x: p[0], y: p[1], tl: def.tl || 1, key: (def.locked && k === 0) ? 'key_' + def.id : null }); }
   { const p = [boss.cx, boss.cy - 2]; if (canStand(m, p[0], p[1])) { m.fix[p[1] * W + p[0]] = 1; m.spawn.push({ k: 'chest', id: def.id + '_boss', x: p[0], y: p[1], tl: (def.tl || 1) + 1, big: 1, items: def.bossChest || null }); } }
+  if (leafs.length >= 6) { const r = leafs[leafs.length - 2]; const p = take(r, 1) || take(r, 0); if (p) m.spawn.push({ k: 'font', id: def.id + '_font', x: p[0], y: p[1] }); }
   // specials (quest objects)
   for (const sp of def.special || []) {
     const r = sp.room === 'boss' ? boss : sp.room === 'start' ? start : (leafs[leafs.length - 1 - ((sp.n || 0) % Math.max(1, leafs.length))] || boss);
@@ -1781,7 +1808,7 @@ function resistOf(ch, el) {
   const m = itemMods(ch); let v = (m['r' + el] || 0) + (m.rall || 0) + Math.max(0, statBonus(effStat(ch, 'lck'))) * 2;
   const b = G.buffs['r' + el]; if (b) v += 10 + b.pow; if (G.buffs.rall) v += G.buffs.rall.pow;
   const body = ch.eq.body && ITEMS[ch.eq.body.id]; if (body && body.skill === 'leather' && skm(ch, 'leather') >= 3) v += sk(ch, 'leather');
-  v += (ch.res && ch.res[el]) || 0;
+  v += (ch.res && ch.res[el]) || 0; if (hired('chaplain')) v += 10;
   return v;
 }
 function weaponOf(ch, ranged) { const it = ranged ? ch.eq.bow : ch.eq.main; return it && !it.brk ? it : null; }
@@ -1789,6 +1816,7 @@ function attackBonus(ch, ranged) {
   const it = weaponOf(ch, ranged); let v = statBonus(effStat(ch, 'acc'));
   if (it) { const d = ITEMS[it.id]; v += sk(ch, d.skill) + (d.tier || 0) * 2; }
   if (G.buffs.bless) v += 5 + G.buffs.bless.pow;
+  if (hired('armsmaster')) v += 3;
   return v;
 }
 function damageSpec(ch, ranged) { // {dice, bonus}
@@ -1844,7 +1872,7 @@ function damageChar(ch, n, el, src) {
   if (ch.hp <= 0) {
     const mh = maxHP(ch);
     if (ch.hp <= -Math.max(12, mh * 0.5)) { setCond(ch, 'dead'); log(ch.name + ' has died!', 'bad'); sfx('death'); }
-    else if (wasUp) { ch.cond.uncon = 1e9; log(ch.name + ' falls unconscious!', 'bad'); sfx('down'); }
+    else if (wasUp) { ch.cond.uncon = 1e9; log(ch.name + ' falls unconscious!', 'bad'); sfx('down'); hint('down', 'A fallen hero wakes with any healing: a Mend spell, a Red Potion, a temple, or a night\u2019s rest.'); }
   }
   return dmg;
 }
@@ -1869,15 +1897,17 @@ function canEquip(ch, it) {
   return null;
 }
 function autoEquip(ch, it) { if (canEquip(ch, it)) return false; const s = slotFor(ch, it); if (ch.eq[s]) return false; ch.eq[s] = it; dirty(ch); return true; }
-function totalXPBonus(ch) { const l = ch.skills.learning; return 1 + (l ? (9 + l.l * l.m * 3) / 100 : 0); }
+function totalXPBonus(ch) { const l = ch.skills.learning; return 1 + (l ? (9 + l.l * l.m * 3) / 100 : 0) + (hired('scholar') ? 0.1 : 0); }
 function giveXP(n, note) {
   for (const ch of G.party.members) if (!ch.cond.dead && !ch.cond.stone) ch.xp += Math.round(n * totalXPBonus(ch));
+  if (G.party.members.some(canTrain)) hint('train', 'Someone has enough experience for a new level. Visit a training yard in town to claim it.');
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
 function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
-function bestSkill(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
+function bestSkill(id) { let b = 0, who = null; const bonus = (id === 'merchant' && hired('factor')) || (id === 'perception' && hired('scout')) ? 4 : 0; if (bonus) { const r = bestSkillRaw(id); return { v: r.v + bonus, who: r.who }; } return bestSkillRaw(id); }
+function bestSkillRaw(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
 function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return selling ? 0.35 + k * 0.6 : 1.6 - k; }
 function buyPrice(it) { return Math.max(1, Math.round(itemValue(it) * priceMult(false))); }
 function sellPrice(it) { let v = itemValue(it) * priceMult(true); if (!it.idf) v *= 0.4; if (it.brk) v *= 0.3; if (ITEMS[it.id].kind === 'quest') return 0; return Math.max(1, Math.round(v)); }
@@ -1902,6 +1932,7 @@ function canRankUp(ch, id, rank) {
   if (rank === 3 && ch.promo < 1) return 'Needs a promotion first.';
   return null;
 }
+function hired(id) { const h = G.party && G.party.hires; return !!h && h.includes(id); }
 function partyAlive() { return G.party.members.some(canAct); }
 function partyHasClass(cls, tier) { return G.party.members.some(c => c.cls === cls && c.promo === tier); }
 
@@ -1911,6 +1942,7 @@ var G = { mode: 'title', party: null, map: null, time: 480, flags: {}, quests: {
 window.G = G;
 const MAPS = {};
 const PARTY_SPEED = 6.5;
+function hint(key, text) { if (!G.flags) return; if (G.flags['h_' + key]) return; G.flags['h_' + key] = 1; if (typeof uiHint === 'function') uiHint(text); }
 function log(text, cls) { if (typeof uiLog === 'function') uiLog(text, cls); }
 function partyBuff(id) { return G.buffs[id] ? G.buffs[id] : null; }
 function addBuff(id, minutes, pow) { G.buffs[id] = { until: G.time + minutes, pow: pow || 0 }; G.waterWalk = !!G.buffs.tidewalk; }
@@ -1970,6 +2002,7 @@ function mkObj(m, s, st) {
   else if (s.k === 'obelisk') { o.spr = 'obelisk'; o.glow = '#8aebf1'; o.used = !!G.flags['ws_' + s.id]; }
   else if (s.k === 'altar') { o.spr = 'altar'; o.glow = '#fff275'; o.stat = s.stat; o.res = s.res; o.used = !!G.flags['altar_' + s.id]; }
   else if (s.k === 'stairs') { o.spr = 'stairs'; o.block = 0; }
+  else if (s.k === 'font') { o.spr = 'fountain'; o.glow = '#8aebf1'; o.used = !!st.gone[s.id]; }
   else if (s.k === 'gate') { o.key = s.key; if (st.gone[s.id]) return null; }
   else if (s.k === 'prisoner') { if (G.flags['freed_' + s.id]) return null; const n = NPCS[s.id]; o.row = n.row; o.tint = n.tint; o.face = 0; o.npc = s.id; o.prisoner = 1; }
   else return null;
@@ -1981,7 +2014,7 @@ function enterMap(id, x, y, opt) {
   const m = getMap(id);
   m.p.set(m.p0);
   const st = G.mapState[id] || (G.mapState[id] = { open: {}, gone: {}, pick: [], epoch: 0, traps: {} });
-  if (st.mons && st.respawnAt && G.time > st.respawnAt) { st.mons = null; st.pick = []; st.epoch++; st.loot = []; }
+  if (st.mons && st.respawnAt && G.time > st.respawnAt) { st.mons = null; st.pick = []; st.epoch++; st.loot = (st.loot || []).filter(l => (l.items || []).some(it => ITEMS[it.id] && ITEMS[it.id].kind === 'quest')); }
   for (const idx of st.pick) m.p[idx] = m.p0[idx] === P.GOLD ? 0 : P.PICKED;
   if (st.seen) unpackBits(st.seen, m.seen); else m.seen.fill(0);
   m.vis.fill(0);
@@ -2009,6 +2042,7 @@ function advanceTime(minutes) {
   for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); }
   G.waterWalk = !!G.buffs.tidewalk;
   updateSky();
+  const P_ = G.party; if (P_ && P_.hires && P_.hires.length) { const wk = Math.floor(dayOf() / 7); if (P_.wageWeek == null) P_.wageWeek = wk; while (P_.wageWeek < wk && P_.hires.length) { P_.wageWeek++; for (const h of P_.hires.slice()) { const w = Math.round(HIRELINGS[h].fee / 5); if (P_.gold >= w) { P_.gold -= w; } else { P_.hires.splice(P_.hires.indexOf(h), 1); log('Unpaid, your ' + HIRELINGS[h].n + ' leaves the party.', 'bad'); } } if (P_.hires.length) log('You pay your hirelings their weekly wage.', 'dim'); } }
 }
 let condTick = 0;
 function simulate(dt) {
@@ -2083,13 +2117,14 @@ function edgeTravel(nx, ny) {
   if (anyHostileNear(6)) { log('You cannot leave while enemies are upon you!', 'bad'); return; }
   const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = GATE[opp];
   const tx = clamp(g[0], 1, 78), ty = clamp(g[1], 1, 78);
-  advanceTime(240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
+  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
   enterMap(nb.id, tx, ty);
 }
 function afterStep() {
   const P_ = G.party, m = G.map, i = P_.y * m.w + P_.x;
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
+  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
   if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You scoop up ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
@@ -2119,13 +2154,13 @@ function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
 function tryEnterDungeon(id) {
   const d = DUNGEONS[id];
   if (d.req && d.req.item && !countItem(d.req.item)) { msgBox(d.name, d.req.msg); return; }
-  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); });
+  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];
   if (o.gold) { P_.gold += o.gold; msg.push(o.gold + ' gold'); o.gold = 0; sfx('coin'); }
   const left = [];
-  for (const it of o.items || []) { if (giveItem(it)) { msg.push(itemName(it)); } else left.push(it); }
+  for (const it of o.items || []) { if (giveItem(it)) { msg.push(itemName(it)); if (!it.idf) hint('unid', 'Unidentified items hide their powers. Try Identify in the inventory (needs the skill) or pay any shopkeeper.'); if (ITEMS[it.id].kind === 'herb') hint('herb', 'Herbs brew into potions: carry an Empty Bottle and use the herb from the inventory.'); } else left.push(it); }
   o.items = left; if (!left.length) o.gone = true; else log('Your packs are full.', 'bad');
   if (msg.length) { log('Found: ' + msg.join(', ') + '.', 'gold'); sfx('pick'); }
 }
@@ -2139,6 +2174,7 @@ function useProp(x, y) {
   if (pd.harvest) {
     const it = mkItem(pd.harvest); const who = giveItem(it);
     if (!who) { log('Your packs are full.', 'bad'); return; }
+    hint('herb', 'Herbs brew into potions: carry an Empty Bottle and use the herb from the inventory (<kbd>I</kbd>).');
     m.p[i] = P.PICKED; G.mapState[m.id].pick.push(i); log(who.name + ' gathers ' + ITEMS[pd.harvest].name + '.', 'good'); sfx('pick');
     addParts(x, y, tileH(m, x, y), 8, '#71aa34', { sp: 18 });
   } else if (p === P.FOUNTAIN || p === P.WELL) {
@@ -2151,7 +2187,7 @@ function useProp(x, y) {
 }
 function objName(o) {
   if (o.npc) return NPCS[o.npc].name; if (o.k === 'chest') return o.open ? 'Opened chest' : (o.big ? 'Great chest' : 'Chest'); if (o.k === 'obelisk') return 'Waystone';
-  if (o.k === 'altar') return 'Altar'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
+  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
 }
 function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
@@ -2174,6 +2210,11 @@ function interact(o) {
   }
   if (o.k === 'chest') { openChest(o); return; }
   if (o.k === 'obelisk') { readWaystone(o); return; }
+  if (o.k === 'font') {
+    if (o.used) { log('The font is dry.', 'dim'); return; }
+    o.used = true; G.mapState[m.id].gone[o.id] = 1; for (const ch of P_.members) { if (ch.cond.dead) continue; cure(ch, ['weak', 'poison', 'fear', 'sleep']); healChar(ch, Math.ceil(maxHP(ch) * 0.6)); ch.sp = Math.min(maxSP(ch), ch.sp + Math.ceil(maxSP(ch) * 0.6)); }
+    log('Cold, clean water. The party is restored \u2014 and the font runs dry.', 'good'); sfx('heal'); addParts(o.x, o.y, tileH(m, o.x, o.y), 20, '#8aebf1', { rise: 26, g: -12, life: 0.9 }); uiDirty = true; return;
+  }
   if (o.k === 'altar') { prayAltar(o); return; }
   if (o.k === 'gate') {
     if (countItem(o.key)) { o.gone = true; G.mapState[m.id].gone[o.id] = 1; rebuildOcc(m); computeFlow(m); log('The key turns. The gate grinds open.', 'good'); sfx('door'); computeFOV(m, P_.x, P_.y, 9); }
@@ -2219,15 +2260,17 @@ function restParty(hours, free) {
   const P_ = G.party;
   if (anyHostileNear(12)) { log('You cannot rest with enemies near.', 'bad'); return false; }
   let fed = true;
-  if (!free) { if (P_.food >= 2) P_.food -= 2; else fed = false; }
+  const need = hired('cook') ? 1 : 2;
+  if (!free) { if (P_.food >= need) P_.food -= need; else fed = false; }
   advanceTime(hours * 60);
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
-    cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0;
+    cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
     delete ch.cond.poison;
     if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
+  if (fed && hired('cook')) addBuff('feast', 1440, 3);
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep badly. Buy food!', fed ? 'good' : 'bad');
   if (typeof autosave === 'function') autosave(); updateHUD(true); return true;
 }
@@ -2309,8 +2352,9 @@ function partyAttack(mo, fromClick) {
   const melee = inMelee(mo), vis = monVisible(mo);
   for (const i of readyOrder()) {
     const ch = P_.members[i];
-    if (melee && !ch.cond.fear) { doMelee(i, mo); return true; }
-    if (vis && weaponOf(ch, true) && (!melee || ch.cond.fear)) { doRanged(i, mo); return true; }
+    const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
+    if (melee && !ch.cond.fear && (blade || !bow)) { doMelee(i, mo); return true; }
+    if (vis && bow) { doRanged(i, mo); return true; }
     if (melee && ch.cond.fear && !weaponOf(ch, true)) continue;
   }
   if (!melee && readyOrder().length) {
@@ -2431,6 +2475,8 @@ function updateMonsters(dt) {
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
+        if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'boss')); sfx('bossdie'); RN.shake = 2; }
+        hint('fight', 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
         for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {
         mo.wt -= dt; if (mo.wt <= 0) { mo.wt = 2 + Math.random() * 5; const d = DIRS8[rnd(8)], nx = mo.x + d[0], ny = mo.y + d[1]; if (cheb(nx, ny, mo.home[0], mo.home[1]) <= 4 && monFreeStep(m, mo, nx, ny, md.fly) && !m.ev[ny * w + nx]) monStep(mo, nx, ny); }
@@ -2438,6 +2484,12 @@ function updateMonsters(dt) {
       }
     }
     // hunting
+    if (md.boss && !mo.enraged && mo.hp < md.hp * 0.5) {
+      mo.enraged = 1; mo.rec = 0; mo.para = 0; mo.sleep = 0; log(md.name + ' roars in fury!', 'bad'); banner(md.name, 'Enraged'); sfx('bossdie'); RN.shake = 3; addRing(mo.x, mo.y, tileH(m, mo.x, mo.y), '#e6482e', 2.5);
+      const dd = DUNGEONS[m.id], gid = dd && (dd.guard || dd.mons[0][0]); let n = 0; const want = md.lvl < 8 ? 0 : md.lvl < 20 ? 1 : 2;
+      if (gid) for (let d = 0; d < 8 && n < want; d++) { const nx = mo.x + DIRS8[d][0] * 2, ny = mo.y + DIRS8[d][1] * 2; if (inMap(m, nx, ny) && canStand(m, nx, ny) && !m.occ[ny * w + nx]) { const g = mkMon(gid, nx, ny); g.state = 'hunt'; g.alertT = 0.8; m.mons.push(g); m.occ[ny * w + nx] = m.mons.length; addParts(nx, ny, tileH(m, nx, ny), 12, '#8e478c', { sp: 30 }); n++; } }
+      if (n) log('Reinforcements answer the call!', 'bad');
+    }
     if (dP > md.sight * 2.4 && !md.boss) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
     const fleeing = mo.fear > 0 || (md.flee && mo.hp < md.hp * md.flee && !md.boss);
     const melee = inMelee(mo);
@@ -2490,8 +2542,8 @@ function monMelee(mo, md) {
   // lunge toward nearest hero sprite
   let nv = P_.vis[0], nd = 1e9; for (const v of P_.vis) { const d = dist(v.x, v.y, mo.x, mo.y); if (d < nd) { nd = d; nv = v; } }
   const a = aimVec({ x: mo.vx, y: mo.vy }, nv.x, nv.y); mo.atk = 0.3; mo.adx = a[0]; mo.ady = a[1]; mo.ranged = false; mo.face = facingFrom(nv.x - mo.x, nv.y - mo.y, mo.face);
-  mo.rec = md.rec * (0.85 + Math.random() * 0.3);
-  monResolve(mo, md, i, md.dmg, md.dtype, true);
+  mo.rec = md.rec * (0.85 + Math.random() * 0.3) * (mo.enraged ? 0.8 : 1);
+  monResolve(mo, md, i, md.dmg, md.dtype, true, mo.enraged ? 1.15 : 1);
 }
 function monResolve(mo, md, i, dmgDice, el, melee, mult) {
   const P_ = G.party, ch = P_.members[i], v = P_.vis[i];
@@ -2659,16 +2711,16 @@ function facingFrom(dx, dy, prev) {
 // pick tile under screen pixel (logical px)
 function pickTile(m, px, py) {
   const wx = px + RN.camX, wy = py + RN.camY;
-  let best = null;
-  for (let z = 40; z >= 0; z--) {
+  // scan from the front (high z) back: the first column whose top or exposed face covers the pixel wins
+  for (let z = 44; z >= -2; z--) {
     const yy = wy + z * 4 - 5, xx = wx - 8;
     const fx = (xx / 8 + yy / 4) / 2, fy = (yy / 4 - xx / 8) / 2;
     const x = Math.round(fx), y = Math.round(fy);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
     let top = m.h[i]; if (m.s[i]) top += (STRUCT[m.s[i]].n + 1) * 2;
-    if (top === z || (top > z && top - z <= 1 && !best)) { best = { x, y }; if (top === z) break; }
+    if (top >= z && z >= m.h[i] - 2) return { x, y };
   }
-  return best;
+  return null;
 }
 function addFloat(x, y, z, text, col, big) { FX.floats.push({ x, y, z, text, col: col || '#fff', t: 0, big: big ? 1 : 0, ox: (Math.random() - 0.5) * 8 }); }
 function addParts(x, y, z, n, col, opt) {
@@ -2702,8 +2754,9 @@ function drawWorld(dt) {
   for (const mo of m.mons) { if (mo.hp <= 0 && !mo.dieT) continue; if (indoor && !m.vis[Math.round(mo.vy) * w + Math.round(mo.vx)]) continue; put({ k: 'mon', o: mo, x: mo.vx, y: mo.vy }, mo.vx, mo.vy); }
   for (const o of m.objs) { if (o.gone) continue; if (indoor && !m.seen[o.y * w + o.x]) continue; put({ k: 'obj', o, x: o.x, y: o.y }, o.x, o.y); }
   const pd = lead.x + lead.y, pu = lead.x - lead.y;
-  const night = G.nightK || 0;
+  const night = G.nightK || 0; const lights = RN.lights || (RN.lights = []); lights.length = 0;
   const hov = RN.hover;
+  const tg = G.target && G.target.hp > 0 ? G.target : null, mkT = tg ? tg.y * w + tg.x : -1; const pth = P_.path, mkD = pth && pth.length ? pth[pth.length - 1][1] * w + pth[pth.length - 1][0] : -1; const mkP = G.pick && G.pick.type === 'tile' && hov ? hov.y * w + hov.x : -1;
   for (let d = dMin; d <= dMax; d++) {
     for (let u = uMin + ((uMin + d) & 1); u <= uMax; u += 2) {
       const x = (d + u) >> 1, y = (d - u) >> 1;
@@ -2719,7 +2772,7 @@ function drawWorld(dt) {
         const eR = !(x + 1 < w && mt[i + 1] === t), eL = !(y + 1 < m.d && mt[i + w] === t);
         const c = td.c + (eL && eR ? 0 : eL ? 1 : eR ? 2 : 3);
         const bob = Math.sin(time * 1.6 + x * 0.9 + y * 0.6) > 0.55 ? 1 : 0;
-        if (t === T.LAVA) { ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17); }
+        if (t === T.LAVA) { ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17); if ((x + y) % 3 === 0) lights.push(ax + 8, ay + 6, 26, 1); }
         else ctx.drawImage(tiles, c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17);
       } else if (td.bridge) {
         const wd = TILEDEF[T.WATER]; const under = (m.biome === 'swamp' || m.biome === 'shadow') ? TILEDEF[T.SWAMP] : m.biome === 'volcanic' ? null : wd;
@@ -2737,7 +2790,7 @@ function drawWorld(dt) {
       if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
       // hover / markers on surface
       if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);
-      const mk = RN.marks && RN.marks[i]; if (mk) ctx.drawImage(IMG.marks, (mk - 1 & 1) * 16, (mk - 1 >> 1) * 8, 16, 7, ax, ay + 1, 16, 7);
+      if (i === mkT) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkP) ctx.drawImage(IMG.marks, 16, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkD) ctx.drawImage(IMG.marks, 0, 0, 16, 7, ax, ay + 1, 16, 7);
       const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7);
       // structure
       const s = ms[i];
@@ -2749,12 +2802,12 @@ function drawWorld(dt) {
         if (fade) ctx.globalAlpha = 0.35;
         for (let b = 1; b <= n; b++) ctx.drawImage(tiles, wd.c * 16, wd.r * 17, 16, 17, ax, ay - b * 8, 16, 17);
         ctx.drawImage(tiles, rd.c * 16, rd.r * 17, 16, 17, ax, ay - (n + 1) * 8, 16, 17);
-        const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) nm = 'winlit' + nm.slice(3); ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
+        const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 3 : 12), ay - (dc[q][1] + 1) * 8 + 10, 14, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
         if (fade) ctx.globalAlpha = 1;
       }
       const p = mp[i];
       if (p) {
-        const pdf = PROPDEF[p]; const py = ay - 8 + (td.liq ? 2 : 0);
+        const pdf = PROPDEF[p]; const py = ay - 8 + (td.liq ? 2 : 0); if (pdf.light) lights.push(ax + 8, ay, 44, 0);
         if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, ax, py); }
         else {
           let fade = false;
@@ -2794,22 +2847,27 @@ function drawWorld(dt) {
     if (night > 0.02) {
       ctx.globalCompositeOperation = 'multiply'; const k = night;
       ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 70, k)) + ',' + Math.round(lerp(255, 84, k)) + ',' + Math.round(lerp(255, 150, k)) + ')'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = (sx, sy, r, a, col) => { const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
+      for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 1.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
+      glow(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, partyBuff('torch') ? 70 : 42, 0.2 * night, '255,220,170');
+      for (const pr of FX.projs) if (pr.glow) glow(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 16, 0.5 * night, '255,220,170');
       ctx.globalCompositeOperation = 'source-over';
     }
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
-    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = m.lit ? 0.5 : 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
+    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
     dx.globalCompositeOperation = 'destination-out';
     const hole = (sx, sy, r) => { const g = dx.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-    const lr = (partyBuff('torch') ? 110 : 70) + Math.sin(time * 5) * 2;
+    const lr = (partyBuff('torch') ? 120 : 76) + Math.sin(time * 5) * 2;
     hole(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, lr);
-    for (let d = dMin; d <= dMax; d++) for (let u = uMin + ((uMin + d) & 1); u <= uMax; u += 2) {
-      const x = (d + u) >> 1, y = (d - u) >> 1; if (x < 0 || y < 0 || x >= w || y >= m.d) continue; const i = y * w + x; const p = mp[i];
-      if ((p && PROPDEF[p].light && m.seen[i]) || (mt[i] === T.LAVA && m.seen[i] && ((x + y) % 3 === 0))) hole(u * 8 + 8 - camX, d * 4 - hgt[i] * 4 - camY, mt[i] === T.LAVA ? 26 : 44 + Math.sin(time * 7 + x) * 3);
-    }
+    for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 3);
     for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 22);
     ctx.drawImage(dc, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < lights.length; q += 4) { const sx = lights[q], sy = lights[q + 1], r = lights[q + 2] * 0.7; const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); const col = lights[q + 3] ? '255,80,20' : '255,150,60'; g.addColorStop(0, 'rgba(' + col + ',0.22)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = 'source-over';
   }
   if (RN.flash > 0) { ctx.globalAlpha = Math.min(0.6, RN.flash); ctx.fillStyle = RN.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; RN.flash -= dt * 2.5; }
   drawOverlay(dt, camX, camY);
@@ -2903,7 +2961,7 @@ function drawOverlay(dt, camX, camY) {
     o.font = '600 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
   };
   const m = G.map;
-  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
+  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name + ' \u00b7 lvl ' + MON[mo.id].lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
   if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', 24); }
   if (RN.hoverLabel) { const hl = RN.hoverLabel; label(hl.t, hl.x, hl.y, hl.z, '#fff275', 30); }
 }
@@ -2925,7 +2983,7 @@ function drawMinimap() {
     ctx.fillStyle = col; ctx.fillRect(sx, sy, 4, 2);
   }
   const dot = (x, y, col, s) => { const u = (x - px) - (y - py), v = (x - px) + (y - py); ctx.fillStyle = col; ctx.fillRect(Math.round(W / 2 + u * 2 + 2) - (s >> 1), Math.round(H / 2 + v + 1) - (s >> 1), s, s); };
-  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); }
+  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); else if (o.k === 'font' && !o.used) dot(o.x, o.y, '#8aebf1', 3); }
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);
@@ -2975,6 +3033,7 @@ function uiLog(text, cls) {
   d._t = performance.now(); setTimeout(() => { d.style.opacity = '0.0'; setTimeout(() => d.remove(), 1100); }, 9000);
   (G.logHist || (G.logHist = [])).push([text, cls]); if (G.logHist.length > 120) G.logHist.shift();
 }
+function uiHint(text) { const L = $('log'); const d = el('div', 'hint', '\u2726 ' + text); L.appendChild(d); while (L.children.length > 8) L.removeChild(L.firstChild); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 1100); }, 16000); (G.logHist || (G.logHist = [])).push(['\u2726 ' + text, 'hint']); }
 let bannerT = null;
 function banner(t, sub) { const b = $('banner'); b.querySelector('h2').textContent = t; b.querySelector('p').textContent = sub || ''; b.style.opacity = '1'; clearTimeout(bannerT); bannerT = setTimeout(() => { b.style.opacity = '0'; }, 2600); }
 function heroPortrait(ch) { const c = condWorst(ch); return portraitURL(ch.row, ch.tint, c === 'dead' || c === 'stone' || c === 'uncon' ? 'dead' : (c === 'poison' || c === 'disease') ? 'bad' : ''); }
@@ -2986,8 +3045,8 @@ function updateHUD(force) {
   $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
   let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
   const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
-  const bf = Object.keys(G.buffs); const bsig = bf.join(',');
-  if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="' + esc(BUFFS[k] || k) + '">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
+  const bf = Object.keys(G.buffs); const left = k => { const mn = Math.max(0, Math.round(G.buffs[k].until - G.time)); return mn >= 90 ? Math.round(mn / 60) + ' hours' : mn + ' minutes'; }; const bsig = bf.map(k => k + left(k)).join(',');
+  if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="<h5>' + esc(BUFFS[k] || k) + '</h5><p>' + left(k) + ' left</p>">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';
   P_.members.forEach((ch, i) => {
     const mh = maxHP(ch), ms = maxSP(ch), c = condWorst(ch), down = !canAct(ch);
@@ -3003,7 +3062,7 @@ function updateHUD(force) {
   const ph = $('pickhint'); if (G.pick) { ph.hidden = false; ph.textContent = G.pick.label + '  (Esc cancels)'; } else ph.hidden = true;
   drawMinimap();
 }
-function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'orb:air', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'sheet:0:4', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan' })[k] || 'orb:white'; }
+function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'ui:64:0', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'ui:64:8', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan' })[k] || 'orb:white'; }
 // ---- modal windows ----
 function uiBusy() { return WINS.length > 0 || G.mode !== 'play'; }
 function openWin(o) {
@@ -3188,7 +3247,7 @@ function openJournal() {
   let tab = 'active';
   const w = openWin({ title: 'Journal', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
   function render() {
-    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'active' || tab === 'done') {
       const want = tab === 'active' ? 1 : 2; let n = 0; h += '<div class="list">';
       for (const main of [1, 0]) for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== want || !!q.main !== !!main) continue; n++; const pr = want === 1 ? questProgress(id) : ''; const rdy = want === 1 && questReady(id);
@@ -3197,8 +3256,14 @@ function openJournal() {
     } else if (tab === 'notes') {
       h += '<h4>Waystones</h4>'; let any = false; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) { any = true; h += '<p class="verse" style="font-size:15px;margin:2px">' + WAYSTONE_LINES[i - 1] + '</p>'; } if (!any) h += '<p class="muted">None read yet.</p>';
       h += '<h4>Deeds</h4><div class="stat"><span>Foes slain</span><b>' + fmt(G.stats.kills) + '</b></div><div class="stat"><span>Steps walked</span><b>' + fmt(G.stats.steps) + '</b></div><div class="stat"><span>Days abroad</span><b>' + dayOf() + '</b></div><div class="stat"><span>Gold in the bank</span><b>' + fmt(G.party.bank) + '</b></div>';
+      if (G.party.hires && G.party.hires.length) h += '<h4>Hirelings</h4>' + G.party.hires.map(id => '<div class="stat"><span>' + HIRELINGS[id].n + '</span><span class="small muted">' + HIRELINGS[id].d + '</span></div>').join('');
       h += '<h4>Towns visited</h4><p>' + (Object.keys(G.visited).map(t => TOWN_INFO[t].name).join(', ') || 'None') + '</p>';
       if (G.bounty) h += '<h4>Bounty</h4><p>' + MON[G.bounty.mon].name + ' — ' + (G.bounty.done ? 'slain; claim ' + G.bounty.gold + ' gold at ' + TOWN_INFO[G.bounty.town].name : 'still at large') + '</p>';
+    } else if (tab === 'beasts') {
+      const ids = Object.keys(MON).filter(id => G.kills[id]).sort((a, b) => MON[a].lvl - MON[b].lvl);
+      if (!ids.length) h += '<p class="muted">Nothing slain yet. Right-click a creature in the field to size it up.</p>';
+      h += '<div class="list">' + ids.map(id => { const d = MON[id]; const res = Object.keys(d.res).filter(k => d.res[k]).map(k => RES_NAME[k] + (d.res[k] >= 200 ? ' immune' : d.res[k] > 0 ? ' ' + d.res[k] + '%' : ' weak')).join(', ');
+        return '<div class="li" style="cursor:default"><img class="icon" src="' + spriteURL(d.row, d.tint) + '" style="width:32px;height:34px"><div class="grow"><b>' + d.name + '</b> <span class="small muted">level ' + d.lvl + ' \u00b7 ' + d.hp + ' hp \u00b7 armor ' + d.ac + ' \u00b7 ' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</span>' + (res || d.fx ? '<br><span class="small">' + (res ? 'Resists: ' + res + '. ' : '') + (d.fx ? 'Touch: ' + ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[d.fx.eff] || CONDS[d.fx.eff].n.toLowerCase()) + '.' : '') + '</span>' : '') + '</div><span class="r">\u00d7' + G.kills[id] + '</span></div>'; }).join('') + '</div>';
     } else { h += '<div class="list small">' + (G.logHist || []).slice().reverse().map(l => '<div class="stat"><span>' + l[0] + '</span></div>').join('') + '</div>'; }
     w.set(h);
   }
@@ -3249,11 +3314,12 @@ function openMenu() {
     tab: v => { tab = v; render(); }, resume: () => w.close(),
     save: v => { saveGame(+v); render(); }, load: v => { const s = +v; confirmBox('Load this save? Unsaved progress will be lost.', () => { closeAllWins(); loadGame(s); }); },
     opt: v => { if (v === 'sfx') G.opts.sfx = G.opts.sfx ? 0 : 1; else if (v === 'music') { G.opts.music = G.opts.music ? 0 : 1; musicFor(G.map); } else if (v === 'diff') G.opts.diff = (G.opts.diff + 1) % 3; else if (v === 'autotb') G.opts.autoTB = G.opts.autoTB ? 0 : 1; else if (v === 'zin') { RN.userZoom++; resizeView(); } else if (v === 'zout') { RN.userZoom--; resizeView(); } saveOpts(); render(); },
+    unstuck: () => { if (anyHostileNear(10)) { log('Not while enemies are near.', 'bad'); sfx('locked'); return; } const t = G.party.lastTown || 'millhaven'; confirmBox('Give up on where you are and trudge back to <b>' + TOWN_INFO[t].name + '</b>? A day will pass.', () => { closeAllWins(); advanceTime(1440); const reg = TOWN_INFO[t].region, tw = REGIONS[reg].towns[0]; enterMap(reg, tw.x, tw.y + 2); log('A long walk later, you are back in ' + TOWN_INFO[t].name + '.', 'note'); }); },
     quit: () => confirmBox('Return to the title screen? Unsaved progress will be lost.', () => { closeAllWins(); showTitle(); }),
   } });
   function render() {
     let h = '';
-    if (tab === 'main') h = '<div class="list"><div class="li" data-a="resume">Resume</div><div class="li" data-a="tab" data-v="save">Save game</div><div class="li" data-a="tab" data-v="load">Load game</div><div class="li" data-a="tab" data-v="opts">Options</div><div class="li" data-a="tab" data-v="help">How to play</div><div class="li" data-a="quit">Quit to title</div></div>';
+    if (tab === 'main') h = '<div class="list"><div class="li" data-a="resume">Resume</div><div class="li" data-a="tab" data-v="save">Save game</div><div class="li" data-a="tab" data-v="load">Load game</div><div class="li" data-a="tab" data-v="opts">Options</div><div class="li" data-a="tab" data-v="help">How to play</div><div class="li" data-a="unstuck">Stuck? Walk back to town<span class="r small">costs a day</span></div><div class="li" data-a="quit">Quit to title</div></div>';
     else if (tab === 'save' || tab === 'load') { h = '<div class="list">'; for (let s = 0; s < 4; s++) { const info = saveInfo(s); if (tab === 'save' && s === 0) continue; h += '<div class="li' + (tab === 'load' && !info ? ' dis' : '') + '" ' + (tab === 'save' || info ? 'data-a="' + tab + '" data-v="' + s + '"' : '') + '><div class="grow"><b>' + (s === 0 ? 'Autosave' : 'Slot ' + s) + '</b><br><span class="small">' + (info ? esc(info) : 'empty') + '</span></div></div>'; } h += '</div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="tab" data-v="main">Back</button></div>'; }
     else if (tab === 'opts') h = '<div class="list"><div class="li" data-a="opt" data-v="sfx">Sound effects<span class="r">' + (G.opts.sfx ? 'On' : 'Off') + '</span></div><div class="li" data-a="opt" data-v="music">Music<span class="r">' + (G.opts.music ? 'On' : 'Off') + '</span></div><div class="li" data-a="opt" data-v="diff">Difficulty<span class="r">' + ['Gentle', 'Standard', 'Harsh'][G.opts.diff] + '</span></div><div class="li" data-a="opt" data-v="autotb">Enter turn-based when hit<span class="r">' + (G.opts.autoTB ? 'On' : 'Off') + '</span></div><div class="li" style="cursor:default">Zoom<span class="r"><button class="btn sm" data-a="opt" data-v="zout">−</button> <button class="btn sm" data-a="opt" data-v="zin">+</button></span></div></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="tab" data-v="main">Back</button></div>';
     else h = helpHTML() + '<div class="row" style="margin-top:8px"><button class="btn sm" data-a="tab" data-v="main">Back</button></div>';
@@ -3298,7 +3364,7 @@ function openBuilding(id) {
     if (b.kind === 'training') t.push(['train', 'Train']);
     if (KIND_SKILLS[b.kind] || b.kind === 'guild') t.push(['learn', 'Learn skills']);
     if (b.teach || b.teach2) t.push(['teach', 'Mastery']);
-    if (b.kind === 'tavern') t.push(['room', 'Room & board'], ['rumor', 'Rumours']);
+    if (b.kind === 'tavern') t.push(['room', 'Room & board'], ['rumor', 'Rumours'], ['hire', 'Hirelings']);
     if (b.kind === 'bank') t.push(['bank', 'Accounts']);
     if (b.routes) t.push(['travel', 'Travel']);
     if (b.kind === 'townhall') t.push(['bounty', 'Bounties']);
@@ -3341,6 +3407,13 @@ function openBuilding(id) {
       h += '<div class="list">'; P_.members.forEach((m, k) => { const can = canTrain(m), cost = trainCost(m), cap = b.cap && m.level >= b.cap; h += '<div class="li" style="cursor:default"><img class="icon" src="' + heroPortrait(m) + '" style="width:28px;height:28px"><div class="grow"><b>' + esc(m.name) + '</b> <span class="small muted">Level ' + m.level + ' · ' + (cap ? 'beyond what this yard can teach' : can ? 'ready for level ' + (m.level + 1) : fmt(xpForLevel(m.level + 1) - m.xp) + ' experience to go') + '</span></div><span class="r">' + (can && !cap ? fmt(cost) : '') + '</span><button class="btn sm gold" data-a="train" data-v="' + k + '"' + (!can || cap || P_.gold < cost ? ' disabled' : '') + '>Train</button></div>'; });
       h += '</div><p class="small muted">Each level brings hit points, spell points and skill points.' + (b.cap ? ' This yard trains up to level ' + b.cap + '.' : '') + '</p>';
     } else if (tab === 'room') { const rc = roomCost(b), fc = foodCost(b); h += '<div class="list"><div class="li" data-a="room"><div class="grow"><b>A room for the night</b> <span class="small muted">Sleep until dawn, fully restored. You will wake here if the party falls.</span></div><span class="r">' + rc + '</span></div><div class="li" data-a="food"><div class="grow"><b>Trail rations</b> <span class="small muted">Fill your packs to 14 food (you have ' + P_.food + ').</span></div><span class="r">' + (P_.food >= 14 ? '—' : (14 - P_.food) * fc) + '</span></div><div class="li" data-a="feast"><div class="grow"><b>A proper feast</b> <span class="small muted">Well Fed: +3 to every attribute for a day.</span></div><span class="r">' + rc * 4 + '</span></div></div>'; }
+    else if (tab === 'hire') {
+      const ids = Object.keys(HIRELINGS), R = mulberry32(hashStr(b.id)), offer = shuffle(ids.slice(), R).slice(0, 4); const mine = P_.hires || [];
+      h += '<p class="small muted" style="margin:0 0 6px">Up to two hirelings may travel with you. Each asks a fee now and a fifth of it every week.</p><div class="list">';
+      for (const id of mine) { const H = HIRELINGS[id]; h += '<div class="li" style="cursor:default"><img class="icon" src="' + spriteURL(H.row, [{ only: [185, 260], set: H.hue, s: 0.8 }]) + '" style="width:32px;height:34px"><div class="grow"><b>' + H.n + '</b> <span class="small ok">with you</span><br><span class="small">' + H.d + '</span></div><button class="btn sm" data-a="fire" data-v="' + id + '">Dismiss</button></div>'; }
+      for (const id of offer) { if (mine.includes(id)) continue; const H = HIRELINGS[id]; h += '<div class="li" style="cursor:default"><img class="icon" src="' + spriteURL(H.row, [{ only: [185, 260], set: H.hue, s: 0.8 }]) + '" style="width:32px;height:34px"><div class="grow"><b>' + H.n + '</b><br><span class="small">' + H.d + '</span></div><span class="r">' + H.fee + '</span><button class="btn sm gold" data-a="hire" data-v="' + id + '"' + (mine.length >= 2 || P_.gold < H.fee ? ' disabled' : '') + '>Hire</button></div>'; }
+      h += '</div>';
+    }
     else if (tab === 'rumor') h += '<div class="list"><div class="li" data-a="rumor"><div class="grow"><b>Buy a round and listen</b></div><span class="r">5</span></div></div>';
     else if (tab === 'bank') h += '<p>On account: <b>' + fmt(P_.bank) + ' gold</b>. In hand: <b>' + fmt(P_.gold) + '</b>.</p><div class="row"><span>Deposit</span>' + [100, 1000, 'all'].map(v => '<button class="btn sm" data-a="dep" data-v="' + v + '">' + v + '</button>').join('') + '</div><div class="row" style="margin-top:6px"><span>Withdraw</span>' + [100, 1000, 'all'].map(v => '<button class="btn sm" data-a="wd" data-v="' + v + '">' + v + '</button>').join('') + '</div><p class="small muted">Gold in the bank is safe even if the whole party is struck down.</p>';
     else if (tab === 'travel') { h += '<div class="list">' + b.routes.map((r, k) => '<div class="li' + (P_.gold < r[1] ? ' dis' : '') + '" data-a="travel" data-v="' + k + '"><div class="grow"><b>' + TOWN_INFO[r[0]].name + '</b> <span class="small muted">' + REGIONS[TOWN_INFO[r[0]].region].name + ' · ' + r[2] + ' days · danger level ' + REGIONS[TOWN_INFO[r[0]].region].lvl + '+</span></div><span class="r">' + r[1] + '</span></div>').join('') + '</div>'; }
@@ -3368,9 +3441,11 @@ function openBuilding(id) {
     room: () => { if (!pay(roomCost())) return; const h = hourOf(); const hrs = h < 6 ? 6 - h : 30 - h; restParty(Math.max(1, Math.round(hrs)), true); P_.lastTown = b.town; say('Up with the sun! You slept like the dead — well, not like the dead.'); render(); },
     food: () => { const n = 14 - P_.food; if (n <= 0) return; const afford = Math.min(n, Math.floor(P_.gold / foodCost())); if (afford <= 0) { sfx('locked'); return; } pay(afford * foodCost()); P_.food += afford; say('That should keep you a week.'); render(); },
     feast: () => { if (!pay(roomCost() * 4)) return; addBuff('feast', 1440, 3); P_.food = Math.max(P_.food, 6); say('Eat! Eat! You’re skin and bone.'); render(); },
+    hire: v => { const H = HIRELINGS[v]; P_.hires = P_.hires || []; if (P_.hires.length >= 2 || P_.hires.includes(v) || !pay(H.fee)) return; P_.hires.push(v); P_.wageWeek = Math.floor(dayOf() / 7); say('The ' + H.n + ' shoulders a pack and falls in behind you.'); render(); },
+    fire: v => { const i = (P_.hires || []).indexOf(v); if (i >= 0) P_.hires.splice(i, 1); say('No hard feelings.'); render(); },
     rumor: () => { if (!pay(5)) return; const r = pick(b.rumors || ['r_tb']); say('“' + RUMORS[r] + '”'); render(); },
     dep: v => { const n = v === 'all' ? P_.gold : Math.min(P_.gold, +v); P_.gold -= n; P_.bank += n; sfx('coin'); render(); }, wd: v => { const n = v === 'all' ? P_.bank : Math.min(P_.bank, +v); P_.bank -= n; P_.gold += n; sfx('coin'); render(); },
-    travel: v => { const r = b.routes[+v]; if (!pay(r[1])) return; const reg = TOWN_INFO[r[0]].region, tw = REGIONS[reg].towns[0]; closeAllWins(); advanceTime(r[2] * 1440); for (const m of P_.members) if (!isDown(m) && !m.cond.poison && !m.cond.disease) { m.hp = maxHP(m); m.sp = maxSP(m); } log('After ' + r[2] + ' days on the road you reach ' + TOWN_INFO[r[0]].name + '.', 'note'); enterMap(reg, tw.x, tw.y + 2); },
+    travel: v => { const r = b.routes[+v]; if (!pay(r[1])) return; const reg = TOWN_INFO[r[0]].region, tw = REGIONS[reg].towns[0]; closeAllWins(); advanceTime(Math.max(1, hired('guide') ? Math.ceil(r[2] / 2) : r[2]) * 1440); for (const m of P_.members) if (!isDown(m) && !m.cond.poison && !m.cond.disease) { m.hp = maxHP(m); m.sp = maxSP(m); } log('After ' + r[2] + ' days on the road you reach ' + TOWN_INFO[r[0]].name + '.', 'note'); enterMap(reg, tw.x, tw.y + 2); },
     claim: () => { const bo = G.bounty; if (bo.done && !bo.claimed) { bo.claimed = 1; P_.gold += bo.gold; giveXP(bo.gold, 'bounty'); sfx('coin'); say('Well hunted.'); render(); } },
   });
   w.o.onShow = render; render(); sfx('door');
@@ -3501,7 +3576,7 @@ function newGame(defs) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
-  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven' };
+  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.</p>', () => { autosave(); });
@@ -3601,7 +3676,7 @@ function serialize() {
   saveMapState();
   const P_ = G.party;
   const members = P_.members.map(c => { const o = Object.assign({}, c); delete o._mods; return o; });
-  return { v: 1, party: { members, gold: P_.gold, food: P_.food, bank: P_.bank, x: P_.x, y: P_.y, sel: P_.sel, map: P_.map, lastTown: P_.lastTown }, time: G.time, flags: G.flags, quests: G.quests, kills: G.kills, mapState: G.mapState, buffs: G.buffs, visited: G.visited, shops: G.shops, bounty: G.bounty, stats: G.stats, tb: G.tb,
+  return { v: 1, party: { members, gold: P_.gold, food: P_.food, bank: P_.bank, x: P_.x, y: P_.y, sel: P_.sel, map: P_.map, lastTown: P_.lastTown, hires: P_.hires || [], wageWeek: P_.wageWeek }, time: G.time, flags: G.flags, quests: G.quests, kills: G.kills, mapState: G.mapState, buffs: G.buffs, visited: G.visited, shops: G.shops, bounty: G.bounty, stats: G.stats, tb: G.tb,
     info: P_.members.map(c => c.name + ' ' + c.level).join(', ') + ' — ' + G.map.name + ', day ' + (dayOf() + 1), stamp: Date.now() };
 }
 function saveGame(slot, quiet) {
@@ -3619,7 +3694,7 @@ function loadData(d) {
   closeAllWins(); G.map = null; G.pick = null; G.target = null;
   G.time = d.time; G.flags = d.flags || {}; G.quests = d.quests || {}; G.kills = d.kills || {}; G.mapState = d.mapState || {}; G.buffs = d.buffs || {}; G.visited = d.visited || {}; G.shops = d.shops || {}; G.bounty = d.bounty || null; G.stats = d.stats || { kills: 0, steps: 0 }; G.tb = !!d.tb; G.logHist = [];
   const p = d.party; for (const c of p.members) { c._mods = null; if (!c.inv) c.inv = new Array(INV_SIZE).fill(null); while (c.inv.length < INV_SIZE) c.inv.push(null); c.inv = c.inv.map(it => it && ITEMS[it.id] ? it : null); for (const s in c.eq) if (!c.eq[s] || !ITEMS[c.eq[s].id]) delete c.eq[s]; }
-  G.party = { members: p.members, gold: p.gold, food: p.food, bank: p.bank || 0, x: p.x, y: p.y, sel: p.sel || 0, map: p.map, trail: [], vis: null, mv: null, path: null, lastTown: p.lastTown || 'millhaven' };
+  G.party = { members: p.members, gold: p.gold, food: p.food, bank: p.bank || 0, x: p.x, y: p.y, sel: p.sel || 0, map: p.map, trail: [], vis: null, mv: null, path: null, lastTown: p.lastTown || 'millhaven', hires: p.hires || [], wageWeek: p.wageWeek };
   G.waterWalk = !!G.buffs.tidewalk;
   startPlay(); updateSky(); enterMap(p.map, p.x, p.y, { noSave: 1, quiet: 0 });
   log('Game loaded.', 'good'); return true;
@@ -3768,6 +3843,7 @@ loadAssets(() => {
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
 });
 window.__T = { REGIONS, DUNGEONS, BUILDINGS, NPCS, QUESTS, ITEMS, MON, SPELLS, RUMORS, TOWN_INFO, GATE, getMap, canStand, findPath, genItem, itemName, itemLines, itemValue, iconURL, charSheet, enterMap, castSpell, partyAttack, openBuilding, openDialog, openChar, openChest, closeAllWins, simulate, WINS, MAPS, startQuest, completeQuest, questReady, giveItem, mkItem, levelUp, restParty, partyStep, walkTo, RN, FX, saveGame, loadGame, serialize, loadData, damageMonster, mkMon, rebuildOcc, computeFlow, animTick, openJournal, openMap, openMenu, openRest, openSpellbook, interact, setTB, tbWaiting, maxHP, maxSP, armorClass, SPELL_LIST, CLASSES, newGame, showEnding, addBuff, giveXP, skillCap, SKILLS, heldKeys };
+window.__T.tileScreen = (x, y) => { const m = G.map, z = tileH(m, x, y); const r = RN.cv.getBoundingClientRect(); return [r.left + (wpx(x, y) - RN.cx) * RN.zoom, r.top + (wpy(x, y, z) - RN.cy) * RN.zoom]; };
 
 })();
 </script>

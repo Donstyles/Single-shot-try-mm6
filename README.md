@@ -60,7 +60,10 @@ The scripts in `test/` drive the built page in headless Chromium (they need Play
 - `crawl.js` — opens every building, tab, dialogue and window, completes every quest, casts every spell,
   round-trips a save.
 - `flow.js` — travel, dungeon entry and exit, chests, defeat, training, save and continue, turn-based pause.
-- `bot.js <map> <level>` — an auto-player that clears a dungeon, used for balance.
+- `story.js` — plays the whole main quest and all twelve promotions through the real dialogue, chest and
+  quest code.
+- `mouse.js` — click-driven play: buildings, people, fountains, herbs, inspecting and attacking.
+- `bot.js <map> <level>` — an auto-player that clears a dungeon or region, used for balance.
 
 ## Source layout
 
