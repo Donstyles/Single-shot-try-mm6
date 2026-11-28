@@ -101,6 +101,7 @@ function drawWorld(dt) {
         }
         ctx.drawImage(tiles, c * 16, (td.r + odd) * 17, 16, 17, ax, ay - odd * 4, 16, 17);
       }
+      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.19; ctx.fillStyle = "#191923"; ctx.fillRect(ax, ay - (h & 1) * 4, 16, 17); ctx.globalAlpha = 1; } }
       if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
       // hover / markers on surface
       if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);

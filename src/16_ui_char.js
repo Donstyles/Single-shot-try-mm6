@@ -42,6 +42,7 @@ function openChar(i, tab) {
       const d = ITEMS[it.id]; h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + '<p class="muted">Value ' + fmt(itemValue(it)) + ' gold</p><div class="row" style="margin-top:4px">';
       if (sel.src === 'eq') h += '<button class="btn sm" data-a="unequip">Take off</button>';
       else {
+        if (d.slot) { const cur = c.eq[slotFor(c, it)]; if (cur) { const cd = ITEMS[cur.id]; h += '<span class="small muted" style="flex-basis:100%">Wearing: ' + esc(itemName(cur)) + (cd.dmg ? ' (' + diceStr(cd.dmg) + ')' : cd.ac ? ' (armor +' + cd.ac + ')' : '') + '</span>'; } }
         if (d.slot) { const why = canEquip(c, it); h += '<button class="btn sm gold" data-a="equip"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Equip</button>'; }
         if (d.kind === 'potion') h += '<button class="btn sm gold" data-a="use">Drink</button><button class="btn sm" data-a="mix">Mix…</button>';
         if (d.kind === 'scroll') h += '<button class="btn sm gold" data-a="use">Read</button>';
