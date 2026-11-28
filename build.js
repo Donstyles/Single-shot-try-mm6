@@ -13,8 +13,9 @@ const head = '<title>Embercrown</title>\n' +
   '<style>\n' + css + '\n</style>\n';
 const frag = head + body + '\n<script>\n' + js + '\n</script>\n';
 if (!fs.existsSync('dist')) fs.mkdirSync('dist');
-fs.writeFileSync('dist/artifact.html', frag);
-fs.writeFileSync('index.html', '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+const OUT = process.env.OUT || 'index.html';
+if (!process.env.OUT) fs.writeFileSync('dist/artifact.html', frag);
+fs.writeFileSync(OUT, '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n' + head +
   '</head>\n<body>\n' + body + '\n<script>\n' + js + '\n</script>\n</body>\n</html>\n');
 console.log('built', (frag.length / 1024 | 0) + 'KB', srcs.length + ' files');

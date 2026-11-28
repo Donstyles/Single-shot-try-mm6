@@ -191,17 +191,17 @@ function genRegion(def) {
 
 // ---------- dungeons ----------
 const THEME = {
-  cave: { floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
-  crypt: { floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
-  tomb: { floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
-  ice: { floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
-  lava: { floor: T.STONE, floor2: T.DIRT, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
+  cave: { organic: 1, floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
+  crypt: { pillars: 1, floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
+  tomb: { pillars: 1, floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
+  ice: { organic: 1, floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
+  lava: { organic: 1, floor: T.STONE, floor2: T.DIRT, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
   sewer: { floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.SWAMP, decor: [P.BARREL, P.CRATE, P.WEB, P.BONES, P.MUSHROOM], amb: '#060c0a', pools: 0.7 },
-  mine: { floor: T.DIRT, floor2: T.WOOD, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
-  keep: { floor: T.SLAB2, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.WATER, decor: [P.BANNER, P.TORCH, P.STATUE, P.BARREL, P.CRATE], amb: '#0a0a10', carpet: 1 },
-  bog: { floor: T.DIRT, floor2: T.GRASS, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
-  citadel: { floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
-  temple: { floor: T.BSAND, floor2: T.SLAB1, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.TORCH, P.REEDS, P.BARREL, P.LILY], amb: '#06100e', pools: 0.8 },
+  mine: { organic: 1, floor: T.DIRT, floor2: T.WOOD, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
+  keep: { pillars: 1, floor: T.SLAB2, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.WATER, decor: [P.BANNER, P.TORCH, P.STATUE, P.BARREL, P.CRATE], amb: '#0a0a10', carpet: 1 },
+  bog: { organic: 1, floor: T.DIRT, floor2: T.GRASS, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
+  citadel: { pillars: 1, floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
+  temple: { pillars: 1, floor: T.BSAND, floor2: T.SLAB1, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.TORCH, P.REEDS, P.BARREL, P.LILY], amb: '#06100e', pools: 0.8 },
 };
 function genDungeon(def) {
   const W = def.w || 46, H = def.h || 46, m = newMap(def.id, W, H); m.outdoor = false; m.name = def.name; m.signs = []; m.fix = new Uint8Array(W * H);
@@ -216,7 +216,10 @@ function genDungeon(def) {
   }
   const BH = 2;
   const floor = (x, y) => { const i = y * W + x; if (m.t[i]) return; m.t[i] = hash2(x, y, def.seed | 0) < 0.22 ? th.floor2 : th.floor; if (th.carpet) m.t[i] = th.floor; m.h[i] = BH; m.v[i] = (hash2(x, y, 3) * 256) | 0; };
-  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) floor(x, y);
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+    if (th.organic && r.w >= 5 && r.h >= 5) { const ex = (x + 0.5 - r.x - r.w / 2) / (r.w / 2), ey = (y + 0.5 - r.y - r.h / 2) / (r.h / 2); if (ex * ex + ey * ey > 1.02 + (hash2(x, y, (def.seed | 0) + 9) - 0.5) * 0.5 && x !== r.cx && y !== r.cy) continue; }
+    floor(x, y);
+  }
   const corridor = (a, b) => {
     let x = a.cx, y = a.cy; const hx = R() < 0.5;
     const step = () => { floor(x, y); m.fix[y * W + x] = 5; if (def.wide) { floor(x + 1, y); floor(x, y + 1); } };
@@ -233,6 +236,8 @@ function genDungeon(def) {
   for (let k = 0; k < (def.loops == null ? 2 : def.loops); k++) { const a = order[ri(0, order.length - 1)], b = order[ri(0, order.length - 1)]; if (a !== b) corridor(a, b); }
   { let best = null, d0 = 1e9; for (const r of order) { if (r === start && order.length > 2) continue; const d = Math.abs(r.cx - boss.cx) + Math.abs(r.cy - boss.cy); if (d < d0) { d0 = d; best = r; } } corridor(best, boss); }
   if (th.carpet) for (const r of rooms) for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) m.t[y * W + x] = th.floor2;
+  // pillars in the larger built rooms
+  if (th.pillars) for (const r of rooms) { if (r.w < 7 || r.h < 7) continue; for (const [px, py] of [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]]) { const i = py * W + px; if (m.fix[i] || px === r.cx || py === r.cy) continue; m.t[i] = 0; m.pil = (m.pil || []).concat(i); } }
   // walls
   const wallq = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

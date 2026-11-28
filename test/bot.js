@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   let errs = 0;
   p.on('console', m => { if (m.type() === 'error') { errs++; console.log('ERR', m.text().slice(0, 400)); } }); p.on('pageerror', e => { errs++; console.log('PAGEERR', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')); });
-  await p.goto('file://' + process.cwd() + '/index.html'); await p.waitForTimeout(500);
+  await p.goto('file://' + process.cwd() + '/' + (process.env.GAME || 'index.html')); await p.waitForTimeout(500);
   await p.click('[data-t="new"]'); await p.click('[data-c="go"]'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
   const [map, lvl, secs] = [process.argv[2] || 'warren', +(process.argv[3] || 1), +(process.argv[4] || 240)];
   const out = await p.evaluate(([map, lvl, secs]) => {

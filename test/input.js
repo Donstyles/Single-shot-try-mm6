@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   const S = process.argv[2];
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   p.on('console', m => { if (m.type() === 'error') console.log('ERR', m.text().slice(0, 300)); }); p.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | ')));
-  await p.goto('file://' + process.cwd() + '/index.html'); await p.waitForTimeout(500);
+  await p.goto('file://' + process.cwd() + '/' + (process.env.GAME || 'index.html')); await p.waitForTimeout(500);
   await p.click('[data-t="new"]'); await p.click('[data-c="go"]'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   const pos = () => p.evaluate(() => [G.party.x, G.party.y, __T.WINS.length, G.mode]);
   console.log('start', await pos());

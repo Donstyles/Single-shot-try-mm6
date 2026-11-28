@@ -40,6 +40,7 @@ function uiLog(text, cls) {
   d._t = performance.now(); setTimeout(() => { d.style.opacity = '0.0'; setTimeout(() => d.remove(), 1100); }, 9000);
   (G.logHist || (G.logHist = [])).push([text, cls]); if (G.logHist.length > 120) G.logHist.shift();
 }
+function uiHint(text) { const L = $('log'); const d = el('div', 'hint', '\u2726 ' + text); L.appendChild(d); while (L.children.length > 8) L.removeChild(L.firstChild); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 1100); }, 16000); (G.logHist || (G.logHist = [])).push(['\u2726 ' + text, 'hint']); }
 let bannerT = null;
 function banner(t, sub) { const b = $('banner'); b.querySelector('h2').textContent = t; b.querySelector('p').textContent = sub || ''; b.style.opacity = '1'; clearTimeout(bannerT); bannerT = setTimeout(() => { b.style.opacity = '0'; }, 2600); }
 function heroPortrait(ch) { const c = condWorst(ch); return portraitURL(ch.row, ch.tint, c === 'dead' || c === 'stone' || c === 'uncon' ? 'dead' : (c === 'poison' || c === 'disease') ? 'bad' : ''); }

@@ -3,6 +3,7 @@ var G = { mode: 'title', party: null, map: null, time: 480, flags: {}, quests: {
 window.G = G;
 const MAPS = {};
 const PARTY_SPEED = 6.5;
+function hint(key, text) { if (!G.flags) return; if (G.flags['h_' + key]) return; G.flags['h_' + key] = 1; if (typeof uiHint === 'function') uiHint(text); }
 function log(text, cls) { if (typeof uiLog === 'function') uiLog(text, cls); }
 function partyBuff(id) { return G.buffs[id] ? G.buffs[id] : null; }
 function addBuff(id, minutes, pow) { G.buffs[id] = { until: G.time + minutes, pow: pow || 0 }; G.waterWalk = !!G.buffs.tidewalk; }
@@ -101,6 +102,7 @@ function advanceTime(minutes) {
   for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); }
   G.waterWalk = !!G.buffs.tidewalk;
   updateSky();
+  const P_ = G.party; if (P_ && P_.hires && P_.hires.length) { const wk = Math.floor(dayOf() / 7); if (P_.wageWeek == null) P_.wageWeek = wk; while (P_.wageWeek < wk && P_.hires.length) { P_.wageWeek++; for (const h of P_.hires.slice()) { const w = Math.round(HIRELINGS[h].fee / 5); if (P_.gold >= w) { P_.gold -= w; } else { P_.hires.splice(P_.hires.indexOf(h), 1); log('Unpaid, your ' + HIRELINGS[h].n + ' leaves the party.', 'bad'); } } if (P_.hires.length) log('You pay your hirelings their weekly wage.', 'dim'); } }
 }
 let condTick = 0;
 function simulate(dt) {
@@ -175,13 +177,14 @@ function edgeTravel(nx, ny) {
   if (anyHostileNear(6)) { log('You cannot leave while enemies are upon you!', 'bad'); return; }
   const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = GATE[opp];
   const tx = clamp(g[0], 1, 78), ty = clamp(g[1], 1, 78);
-  advanceTime(240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
+  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
   enterMap(nb.id, tx, ty);
 }
 function afterStep() {
   const P_ = G.party, m = G.map, i = P_.y * m.w + P_.x;
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
+  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
   if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You scoop up ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
@@ -211,13 +214,13 @@ function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
 function tryEnterDungeon(id) {
   const d = DUNGEONS[id];
   if (d.req && d.req.item && !countItem(d.req.item)) { msgBox(d.name, d.req.msg); return; }
-  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); });
+  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];
   if (o.gold) { P_.gold += o.gold; msg.push(o.gold + ' gold'); o.gold = 0; sfx('coin'); }
   const left = [];
-  for (const it of o.items || []) { if (giveItem(it)) { msg.push(itemName(it)); } else left.push(it); }
+  for (const it of o.items || []) { if (giveItem(it)) { msg.push(itemName(it)); if (!it.idf) hint('unid', 'Unidentified items hide their powers. Try Identify in the inventory (needs the skill) or pay any shopkeeper.'); if (ITEMS[it.id].kind === 'herb') hint('herb', 'Herbs brew into potions: carry an Empty Bottle and use the herb from the inventory.'); } else left.push(it); }
   o.items = left; if (!left.length) o.gone = true; else log('Your packs are full.', 'bad');
   if (msg.length) { log('Found: ' + msg.join(', ') + '.', 'gold'); sfx('pick'); }
 }
@@ -231,6 +234,7 @@ function useProp(x, y) {
   if (pd.harvest) {
     const it = mkItem(pd.harvest); const who = giveItem(it);
     if (!who) { log('Your packs are full.', 'bad'); return; }
+    hint('herb', 'Herbs brew into potions: carry an Empty Bottle and use the herb from the inventory (<kbd>I</kbd>).');
     m.p[i] = P.PICKED; G.mapState[m.id].pick.push(i); log(who.name + ' gathers ' + ITEMS[pd.harvest].name + '.', 'good'); sfx('pick');
     addParts(x, y, tileH(m, x, y), 8, '#71aa34', { sp: 18 });
   } else if (p === P.FOUNTAIN || p === P.WELL) {
@@ -311,15 +315,17 @@ function restParty(hours, free) {
   const P_ = G.party;
   if (anyHostileNear(12)) { log('You cannot rest with enemies near.', 'bad'); return false; }
   let fed = true;
-  if (!free) { if (P_.food >= 2) P_.food -= 2; else fed = false; }
+  const need = hired('cook') ? 1 : 2;
+  if (!free) { if (P_.food >= need) P_.food -= need; else fed = false; }
   advanceTime(hours * 60);
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
-    cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0;
+    cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
     delete ch.cond.poison;
     if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
+  if (fed && hired('cook')) addBuff('feast', 1440, 3);
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep badly. Buy food!', fed ? 'good' : 'bad');
   if (typeof autosave === 'function') autosave(); updateHUD(true); return true;
 }

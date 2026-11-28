@@ -22,8 +22,9 @@ function partyAttack(mo, fromClick) {
   const melee = inMelee(mo), vis = monVisible(mo);
   for (const i of readyOrder()) {
     const ch = P_.members[i];
-    if (melee && !ch.cond.fear) { doMelee(i, mo); return true; }
-    if (vis && weaponOf(ch, true) && (!melee || ch.cond.fear)) { doRanged(i, mo); return true; }
+    const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
+    if (melee && !ch.cond.fear && (blade || !bow)) { doMelee(i, mo); return true; }
+    if (vis && bow) { doRanged(i, mo); return true; }
     if (melee && ch.cond.fear && !weaponOf(ch, true)) continue;
   }
   if (!melee && readyOrder().length) {
@@ -144,6 +145,7 @@ function updateMonsters(dt) {
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
+        hint('fight', 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
         for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {
         mo.wt -= dt; if (mo.wt <= 0) { mo.wt = 2 + Math.random() * 5; const d = DIRS8[rnd(8)], nx = mo.x + d[0], ny = mo.y + d[1]; if (cheb(nx, ny, mo.home[0], mo.home[1]) <= 4 && monFreeStep(m, mo, nx, ny, md.fly) && !m.ev[ny * w + nx]) monStep(mo, nx, ny); }

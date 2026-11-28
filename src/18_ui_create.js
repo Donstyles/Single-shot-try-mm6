@@ -55,7 +55,7 @@ function newGame(defs) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
-  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven' };
+  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.</p>', () => { autosave(); });

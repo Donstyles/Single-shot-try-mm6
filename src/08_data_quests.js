@@ -173,3 +173,14 @@ const RUMORS = {
   r_forge: 'The Forge Tyrant bathes in lava. Do not fight him on his own floor.', r_gate: 'Azgaroth’s gaze unmans the bravest. Clear Mind, and plenty of it.', r_dark: 'The Conclave teaches Dark magic. Bring gold and a promotion.', r_fireres: 'Fire Ward. Cast it twice.', r_gloam: 'South of here, nothing lives that should.',
   r_citadel: 'The Citadel is south-east. It will not open without the crown.', r_pale: 'The Pale Regent drains the magic from your veins. Strike fast.', r_crown: 'Crownwright Dorn in Highspire is the last of his line.',
 };
+
+const HIRELINGS = {
+  scholar: { n: 'Scholar', d: 'The party earns 10% more experience.', fee: 300, row: 6, hue: 260 },
+  factor: { n: 'Factor', d: 'Haggles for you: prices as if your Merchant skill were 4 higher.', fee: 300, row: 4, hue: 130 },
+  surgeon: { n: 'Field Surgeon', d: 'Cures poison, disease and weakness every time you rest.', fee: 400, row: 2, hue: 0 },
+  scout: { n: 'Scout', d: 'Sharp eyes: +4 Perception for spotting traps and finding loot.', fee: 300, row: 4, hue: 90 },
+  armsmaster: { n: 'Armsmaster', d: 'Drills the party: +3 to hit for everyone.', fee: 500, row: 0, hue: 20 },
+  cook: { n: 'Camp Cook', d: 'Resting eats 1 food instead of 2, and you wake Well Fed.', fee: 250, row: 2, hue: 40 },
+  guide: { n: 'Guide', d: 'Knows the short roads: travel between regions and by coach takes half the time.', fee: 200, row: 4, hue: 40 },
+  chaplain: { n: 'Chaplain', d: 'Prayers at dawn: +10 to every resistance.', fee: 500, row: 6, hue: 50 },
+};

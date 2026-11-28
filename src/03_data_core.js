@@ -61,7 +61,7 @@ const CLASSES = {
     stats: { mig: 14, int: 8, per: 13, end: 13, acc: 12, spd: 11, lck: 9 }, fixed: ['sword', 'spirit'], opts: ['shield', 'leather', 'mace', 'body', 'bodybuilding', 'chain', 'meditation'], pick: ['shield', 'leather'],
     tint: [{ only: [185, 235], set: 46, s: 1.2, l: 1.15 }], d: 'A holy warrior: nearly a Knight in arms, with the healing and blessings of clerical magic.' },
   ranger: { name: 'Ranger', ranks: ['Ranger', 'Pathfinder', 'Stormbow'], row: 4, hp: [30, 5, 6, 8], sp: [4, 1, 2, 3], spStat: 'int',
-    stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['leather', 'perception'],
+    stats: { mig: 12, int: 12, per: 8, end: 11, acc: 16, spd: 14, lck: 10 }, fixed: ['bow', 'fire'], opts: ['dagger', 'leather', 'air', 'perception', 'sword', 'disarm', 'learning'], pick: ['dagger', 'leather'],
     tint: null, d: 'Deadly with the bow, quick with locks and traps, and schooled in elemental magic.' },
   cleric: { name: 'Cleric', ranks: ['Cleric', 'Prelate', 'Hierophant'], row: 2, hp: [27, 4, 5, 7], sp: [10, 3, 4, 5], spStat: 'per',
     stats: { mig: 11, int: 8, per: 17, end: 12, acc: 11, spd: 11, lck: 11 }, fixed: ['mace', 'body'], opts: ['spirit', 'mind', 'shield', 'leather', 'meditation', 'merchant', 'bow'], pick: ['spirit', 'leather'],

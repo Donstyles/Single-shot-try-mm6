@@ -68,8 +68,9 @@ function drawWorld(dt) {
   for (const mo of m.mons) { if (mo.hp <= 0 && !mo.dieT) continue; if (indoor && !m.vis[Math.round(mo.vy) * w + Math.round(mo.vx)]) continue; put({ k: 'mon', o: mo, x: mo.vx, y: mo.vy }, mo.vx, mo.vy); }
   for (const o of m.objs) { if (o.gone) continue; if (indoor && !m.seen[o.y * w + o.x]) continue; put({ k: 'obj', o, x: o.x, y: o.y }, o.x, o.y); }
   const pd = lead.x + lead.y, pu = lead.x - lead.y;
-  const night = G.nightK || 0;
+  const night = G.nightK || 0; const lights = RN.lights || (RN.lights = []); lights.length = 0;
   const hov = RN.hover;
+  const tg = G.target && G.target.hp > 0 ? G.target : null, mkT = tg ? tg.y * w + tg.x : -1; const pth = P_.path, mkD = pth && pth.length ? pth[pth.length - 1][1] * w + pth[pth.length - 1][0] : -1; const mkP = G.pick && G.pick.type === 'tile' && hov ? hov.y * w + hov.x : -1;
   for (let d = dMin; d <= dMax; d++) {
     for (let u = uMin + ((uMin + d) & 1); u <= uMax; u += 2) {
       const x = (d + u) >> 1, y = (d - u) >> 1;
@@ -85,7 +86,7 @@ function drawWorld(dt) {
         const eR = !(x + 1 < w && mt[i + 1] === t), eL = !(y + 1 < m.d && mt[i + w] === t);
         const c = td.c + (eL && eR ? 0 : eL ? 1 : eR ? 2 : 3);
         const bob = Math.sin(time * 1.6 + x * 0.9 + y * 0.6) > 0.55 ? 1 : 0;
-        if (t === T.LAVA) { ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17); }
+        if (t === T.LAVA) { ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17); if ((x + y) % 3 === 0) lights.push(ax + 8, ay + 6, 26, 1); }
         else ctx.drawImage(tiles, c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17);
       } else if (td.bridge) {
         const wd = TILEDEF[T.WATER]; const under = (m.biome === 'swamp' || m.biome === 'shadow') ? TILEDEF[T.SWAMP] : m.biome === 'volcanic' ? null : wd;
@@ -103,7 +104,7 @@ function drawWorld(dt) {
       if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
       // hover / markers on surface
       if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);
-      const mk = RN.marks && RN.marks[i]; if (mk) ctx.drawImage(IMG.marks, (mk - 1 & 1) * 16, (mk - 1 >> 1) * 8, 16, 7, ax, ay + 1, 16, 7);
+      if (i === mkT) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkP) ctx.drawImage(IMG.marks, 16, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkD) ctx.drawImage(IMG.marks, 0, 0, 16, 7, ax, ay + 1, 16, 7);
       const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7);
       // structure
       const s = ms[i];
@@ -115,12 +116,12 @@ function drawWorld(dt) {
         if (fade) ctx.globalAlpha = 0.35;
         for (let b = 1; b <= n; b++) ctx.drawImage(tiles, wd.c * 16, wd.r * 17, 16, 17, ax, ay - b * 8, 16, 17);
         ctx.drawImage(tiles, rd.c * 16, rd.r * 17, 16, 17, ax, ay - (n + 1) * 8, 16, 17);
-        const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) nm = 'winlit' + nm.slice(3); ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
+        const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 3 : 12), ay - (dc[q][1] + 1) * 8 + 10, 14, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
         if (fade) ctx.globalAlpha = 1;
       }
       const p = mp[i];
       if (p) {
-        const pdf = PROPDEF[p]; const py = ay - 8 + (td.liq ? 2 : 0);
+        const pdf = PROPDEF[p]; const py = ay - 8 + (td.liq ? 2 : 0); if (pdf.light) lights.push(ax + 8, ay, 44, 0);
         if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, ax, py); }
         else {
           let fade = false;
@@ -160,22 +161,27 @@ function drawWorld(dt) {
     if (night > 0.02) {
       ctx.globalCompositeOperation = 'multiply'; const k = night;
       ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 70, k)) + ',' + Math.round(lerp(255, 84, k)) + ',' + Math.round(lerp(255, 150, k)) + ')'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = (sx, sy, r, a, col) => { const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
+      for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 1.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
+      glow(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, partyBuff('torch') ? 70 : 42, 0.2 * night, '255,220,170');
+      for (const pr of FX.projs) if (pr.glow) glow(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 16, 0.5 * night, '255,220,170');
       ctx.globalCompositeOperation = 'source-over';
     }
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
-    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = m.lit ? 0.5 : 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
+    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
     dx.globalCompositeOperation = 'destination-out';
     const hole = (sx, sy, r) => { const g = dx.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-    const lr = (partyBuff('torch') ? 110 : 70) + Math.sin(time * 5) * 2;
+    const lr = (partyBuff('torch') ? 120 : 76) + Math.sin(time * 5) * 2;
     hole(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, lr);
-    for (let d = dMin; d <= dMax; d++) for (let u = uMin + ((uMin + d) & 1); u <= uMax; u += 2) {
-      const x = (d + u) >> 1, y = (d - u) >> 1; if (x < 0 || y < 0 || x >= w || y >= m.d) continue; const i = y * w + x; const p = mp[i];
-      if ((p && PROPDEF[p].light && m.seen[i]) || (mt[i] === T.LAVA && m.seen[i] && ((x + y) % 3 === 0))) hole(u * 8 + 8 - camX, d * 4 - hgt[i] * 4 - camY, mt[i] === T.LAVA ? 26 : 44 + Math.sin(time * 7 + x) * 3);
-    }
+    for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 3);
     for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 22);
     ctx.drawImage(dc, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < lights.length; q += 4) { const sx = lights[q], sy = lights[q + 1], r = lights[q + 2] * 0.7; const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); const col = lights[q + 3] ? '255,80,20' : '255,150,60'; g.addColorStop(0, 'rgba(' + col + ',0.22)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = 'source-over';
   }
   if (RN.flash > 0) { ctx.globalAlpha = Math.min(0.6, RN.flash); ctx.fillStyle = RN.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; RN.flash -= dt * 2.5; }
   drawOverlay(dt, camX, camY);
@@ -269,7 +275,7 @@ function drawOverlay(dt, camX, camY) {
     o.font = '600 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
   };
   const m = G.map;
-  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
+  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name + ' \u00b7 lvl ' + MON[mo.id].lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
   if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', 24); }
   if (RN.hoverLabel) { const hl = RN.hoverLabel; label(hl.t, hl.x, hl.y, hl.z, '#fff275', 30); }
 }

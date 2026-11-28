@@ -74,7 +74,7 @@ function resistOf(ch, el) {
   const m = itemMods(ch); let v = (m['r' + el] || 0) + (m.rall || 0) + Math.max(0, statBonus(effStat(ch, 'lck'))) * 2;
   const b = G.buffs['r' + el]; if (b) v += 10 + b.pow; if (G.buffs.rall) v += G.buffs.rall.pow;
   const body = ch.eq.body && ITEMS[ch.eq.body.id]; if (body && body.skill === 'leather' && skm(ch, 'leather') >= 3) v += sk(ch, 'leather');
-  v += (ch.res && ch.res[el]) || 0;
+  v += (ch.res && ch.res[el]) || 0; if (hired('chaplain')) v += 10;
   return v;
 }
 function weaponOf(ch, ranged) { const it = ranged ? ch.eq.bow : ch.eq.main; return it && !it.brk ? it : null; }
@@ -82,6 +82,7 @@ function attackBonus(ch, ranged) {
   const it = weaponOf(ch, ranged); let v = statBonus(effStat(ch, 'acc'));
   if (it) { const d = ITEMS[it.id]; v += sk(ch, d.skill) + (d.tier || 0) * 2; }
   if (G.buffs.bless) v += 5 + G.buffs.bless.pow;
+  if (hired('armsmaster')) v += 3;
   return v;
 }
 function damageSpec(ch, ranged) { // {dice, bonus}
@@ -137,7 +138,7 @@ function damageChar(ch, n, el, src) {
   if (ch.hp <= 0) {
     const mh = maxHP(ch);
     if (ch.hp <= -Math.max(12, mh * 0.5)) { setCond(ch, 'dead'); log(ch.name + ' has died!', 'bad'); sfx('death'); }
-    else if (wasUp) { ch.cond.uncon = 1e9; log(ch.name + ' falls unconscious!', 'bad'); sfx('down'); }
+    else if (wasUp) { ch.cond.uncon = 1e9; log(ch.name + ' falls unconscious!', 'bad'); sfx('down'); hint('down', 'A fallen hero wakes with any healing: a Mend spell, a Red Potion, a temple, or a night\u2019s rest.'); }
   }
   return dmg;
 }
@@ -162,15 +163,17 @@ function canEquip(ch, it) {
   return null;
 }
 function autoEquip(ch, it) { if (canEquip(ch, it)) return false; const s = slotFor(ch, it); if (ch.eq[s]) return false; ch.eq[s] = it; dirty(ch); return true; }
-function totalXPBonus(ch) { const l = ch.skills.learning; return 1 + (l ? (9 + l.l * l.m * 3) / 100 : 0); }
+function totalXPBonus(ch) { const l = ch.skills.learning; return 1 + (l ? (9 + l.l * l.m * 3) / 100 : 0) + (hired('scholar') ? 0.1 : 0); }
 function giveXP(n, note) {
   for (const ch of G.party.members) if (!ch.cond.dead && !ch.cond.stone) ch.xp += Math.round(n * totalXPBonus(ch));
+  if (G.party.members.some(canTrain)) hint('train', 'Someone has enough experience for a new level. Visit a training yard in town to claim it.');
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
 function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
-function bestSkill(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
+function bestSkill(id) { let b = 0, who = null; const bonus = (id === 'merchant' && hired('factor')) || (id === 'perception' && hired('scout')) ? 4 : 0; if (bonus) { const r = bestSkillRaw(id); return { v: r.v + bonus, who: r.who }; } return bestSkillRaw(id); }
+function bestSkillRaw(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
 function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return selling ? 0.35 + k * 0.6 : 1.6 - k; }
 function buyPrice(it) { return Math.max(1, Math.round(itemValue(it) * priceMult(false))); }
 function sellPrice(it) { let v = itemValue(it) * priceMult(true); if (!it.idf) v *= 0.4; if (it.brk) v *= 0.3; if (ITEMS[it.id].kind === 'quest') return 0; return Math.max(1, Math.round(v)); }
@@ -195,5 +198,6 @@ function canRankUp(ch, id, rank) {
   if (rank === 3 && ch.promo < 1) return 'Needs a promotion first.';
   return null;
 }
+function hired(id) { const h = G.party && G.party.hires; return !!h && h.includes(id); }
 function partyAlive() { return G.party.members.some(canAct); }
 function partyHasClass(cls, tier) { return G.party.members.some(c => c.cls === cls && c.promo === tier); }

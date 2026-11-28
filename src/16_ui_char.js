@@ -135,6 +135,7 @@ function openJournal() {
     } else if (tab === 'notes') {
       h += '<h4>Waystones</h4>'; let any = false; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) { any = true; h += '<p class="verse" style="font-size:15px;margin:2px">' + WAYSTONE_LINES[i - 1] + '</p>'; } if (!any) h += '<p class="muted">None read yet.</p>';
       h += '<h4>Deeds</h4><div class="stat"><span>Foes slain</span><b>' + fmt(G.stats.kills) + '</b></div><div class="stat"><span>Steps walked</span><b>' + fmt(G.stats.steps) + '</b></div><div class="stat"><span>Days abroad</span><b>' + dayOf() + '</b></div><div class="stat"><span>Gold in the bank</span><b>' + fmt(G.party.bank) + '</b></div>';
+      if (G.party.hires && G.party.hires.length) h += '<h4>Hirelings</h4>' + G.party.hires.map(id => '<div class="stat"><span>' + HIRELINGS[id].n + '</span><span class="small muted">' + HIRELINGS[id].d + '</span></div>').join('');
       h += '<h4>Towns visited</h4><p>' + (Object.keys(G.visited).map(t => TOWN_INFO[t].name).join(', ') || 'None') + '</p>';
       if (G.bounty) h += '<h4>Bounty</h4><p>' + MON[G.bounty.mon].name + ' — ' + (G.bounty.done ? 'slain; claim ' + G.bounty.gold + ' gold at ' + TOWN_INFO[G.bounty.town].name : 'still at large') + '</p>';
     } else { h += '<div class="list small">' + (G.logHist || []).slice().reverse().map(l => '<div class="stat"><span>' + l[0] + '</span></div>').join('') + '</div>'; }
