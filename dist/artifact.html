@@ -111,6 +111,7 @@ kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid 
 
 b,strong{font-weight:400;color:inherit;text-shadow:.6px 0 0 currentColor}
 .stat b{text-shadow:none}
+.pc>div{min-width:0}
 
 </style>
 <div id="app">
@@ -1010,7 +1011,7 @@ defMon('imp3', 'Pit Fiend', 20, 36, { tint: tH(-60, 1, 0.75), dmgM: 1.2, hpM: 1.
 // --- bosses ---
 const BOSS = { boss: 1, scale: 2, drop: 100, flee: 0, sight: 10 };
 const defBoss = (id, name, row, lvl, o) => defMon(id, name, row, lvl, Object.assign({}, BOSS, { hpM: 4, xpM: 6, dmgM: 1.15 }, o));
-defBoss('boss_grukk', 'Grukk Skullsplitter', 12, 5, { fam: 'goblin', hpM: 3, dmgM: 1 });
+defBoss('boss_grukk', 'Grukk Skullsplitter', 12, 5, { fam: 'goblin', hpM: 4, dmgM: 1.1 });
 defBoss('boss_brood', 'The Broodmother', 24, 6, { fx: { eff: 'poison', ch: 40 }, fam: 'spider', hpM: 3.5 });
 defBoss('boss_marta', 'Red Marta', 22, 10, { tint: tH(120), ranged: { col: '#e6482e', range: 7 }, fam: 'outlaw' });
 defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'cold', ch: 40, col: '#8aebf1', range: 7, m: 1.2 }, res: { magic: 50, poison: 200 }, fam: 'undead' });

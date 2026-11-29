@@ -62,6 +62,8 @@ The scripts in `test/` drive the built page in headless Chromium (they need Play
 - `flow.js` — travel, dungeon entry and exit, chests, defeat, training, save and continue, turn-based pause.
 - `story.js` — plays the whole main quest and all twelve promotions through the real dialogue, chest and
   quest code.
+- `regress.js` — the hard bugs found in playtesting (monster missiles landing, turn-based mid-fight, gates
+  blocking sight, double-click equip, click-to-travel).
 - `mouse.js` — click-driven play: buildings, people, fountains, herbs, inspecting and attacking.
 - `bot.js <map> <level>` — an auto-player that clears a dungeon or region, used for balance.
 

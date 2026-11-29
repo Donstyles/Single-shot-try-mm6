@@ -108,3 +108,4 @@ kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid 
 
 b,strong{font-weight:400;color:inherit;text-shadow:.6px 0 0 currentColor}
 .stat b{text-shadow:none}
+.pc>div{min-width:0}
