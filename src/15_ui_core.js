@@ -26,7 +26,8 @@ function initUI() {
 function hudAction(a) {
   if (G.mode !== 'play') return; sfx('click');
   if (a === 'journal') openJournal(); else if (a === 'map') openMap(); else if (a === 'book' || a === 'cast') openSpellbook(G.party.sel); else if (a === 'rest') openRest(); else if (a === 'menu') openMenu();
-  else if (a === 'attack') partyAttack(null); else if (a === 'quick') { selectNextReady(); quickCast(G.party.sel); } else if (a === 'tb') setTB(!G.tb);
+  else if (a === 'use') interactNearby(); else if (a === 'target') cycleTarget();
+  else if (a === 'attack') { if (!partyAttack(null) && G.tb && !nearestTarget()) passTurn(); } else if (a === 'quick') { selectNextReady(); quickCast(G.party.sel); } else if (a === 'tb') setTB(!G.tb);
 }
 function clickPortrait(i) {
   const P_ = G.party; if (G.mode !== 'play') return;

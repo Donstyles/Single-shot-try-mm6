@@ -4,9 +4,11 @@ function showTitle() {
   G.mode = 'title'; $('hud').hidden = true; closeAllWins(); const t = $('title'); t.hidden = false;
   const has = [0, 1, 2, 3].some(s => saveInfo(s));
   t.innerHTML = '<div style="text-align:center;max-width:720px"><canvas id="titlecv" width="140" height="44"></canvas><h1 class="logo">EMBERCROWN</h1><p class="tag">A realm without a king. Four wanderers. One broken crown.</p><div class="tmenu">' +
-    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button></div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old style. Saves live in this browser.</p></div>';
+    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button>' + mobileTitleNote() + '</div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old style. Saves live in this browser.</p></div>';
   t.onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return; audioInit(); sfx('click'); const a = b.dataset.t;
+    if (a === 'fs') { goFullscreen(true); return; }
+    if (IS_TOUCH && (a === 'new' || a === 'continue') && canFullscreen() && !isStandalone()) goFullscreen(true);
     if (a === 'new') { if (saveInfo(0)) confirmBox('Starting a new game will overwrite the autosave (' + esc(saveInfo(0)) + '). Your numbered slots are kept. Continue?', showCreate); else showCreate(); }
     else if (a === 'continue') { let best = -1, bt = -1; for (let s = 0; s < 4; s++) { const st = saveStamp(s); if (st > bt) { bt = st; best = s; } } if (best >= 0) loadGame(best); }
     else if (a === 'load') { const w = openWin({ title: 'Load game', cls: 'small', acts: { load: v => { w.close(); loadGame(+v); } }, body: '<div class="list">' + [0, 1, 2, 3].map(s => { const i = saveInfo(s); return i ? '<div class="li" data-a="load" data-v="' + s + '"><div class="grow"><b>' + (s ? 'Slot ' + s : 'Autosave') + '</b><br><span class="small">' + esc(i) + '</span></div></div>' : ''; }).join('') + '</div>' }); }
@@ -60,7 +62,7 @@ function newGame(defs) {
   G.party = { members, gold: 300, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
-  msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.</p>', () => { autosave(); });
+  msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the ground to walk, or use the stick. Tap a door to go in. The Menu button has a guide to the controls.' : 'Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.') + '</p>', () => { autosave(); });
 }
 function startPlay() { G.mode = 'play'; $('title').hidden = true; $('title').innerHTML = ''; $('hud').hidden = false; $('log').innerHTML = ''; resizeView(); uiDirty = true; }
 function showEnding() {

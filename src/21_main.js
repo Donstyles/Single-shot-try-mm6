@@ -94,11 +94,12 @@ function heldKeys() {
   const P_ = G.party; if (G.pick) return;
   let sx = 0, sy = 0;
   if (KEYS.w || KEYS.ArrowUp) sy -= 1; if (KEYS.s || KEYS.ArrowDown) sy += 1; if (KEYS.a || KEYS.ArrowLeft) sx -= 1; if (KEYS.d || KEYS.ArrowRight) sx += 1;
+  const jd = joyDir(); if (jd) { sx = jd[0]; sy = jd[1]; }
   if (sx || sy) {
     movingByKeys = 0.25; P_.path = null; P_.goal = null;
     if (!P_.mv && (!G.tb || tbWaiting())) { const dx = sign(sx + sy), dy = sign(sy - sx); partyStep(dx, dy); }
   }
-  if ((KEYS[' '] || KEYS.f) && readyOrder().length) { if (nearestTarget()) partyAttack(null); }
+  if ((KEYS[' '] || KEYS.f || HOLD_ATK) && readyOrder().length) { if (nearestTarget()) partyAttack(null); }
 }
 let movingByKeys = 0;
 let frameErrs = 0;
@@ -129,11 +130,7 @@ function boot(hot) {
   window.addEventListener('keydown', onKey); window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; delete KEYS[k]; });
   window.addEventListener('blur', () => { KEYS = {}; });
   const view = $('view');
-  view.addEventListener('pointermove', e => { const p = screenToLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.in = true; });
-  view.addEventListener('pointerleave', () => { mouse.in = false; });
-  view.addEventListener('pointerdown', e => { const p = screenToLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.in = true; updateHover(); if (G.mode === 'play') worldClick(e.button === 2); if (e.pointerType === 'touch') mouse.in = false; });
-  view.addEventListener('contextmenu', e => e.preventDefault());
-  view.addEventListener('wheel', e => { if (G.mode !== 'play' || uiBusy()) return; RN.userZoom += e.deltaY < 0 ? 1 : -1; RN.userZoom = clamp(RN.userZoom, -3, 4); resizeView(); e.preventDefault(); }, { passive: false });
+  initPointer(view); initMobile();
   document.addEventListener('visibilitychange', () => { if (document.hidden) { KEYS = {}; autosave(); } });
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(() => (G.mode === 'play' && G.map ? { save: serialize() } : {})); } catch (e) { /* optional */ } }
   if (hot && hot.save) { try { loadData(hot.save); } catch (e) { showTitle(); } } else showTitle();

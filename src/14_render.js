@@ -3,7 +3,8 @@ const RN = { cv: null, ctx: null, ov: null, octx: null, W: 0, H: 0, zoom: 3, cam
 const FX = { parts: [], floats: [], projs: [], rings: [] };
 function resizeView() {
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
-  let z = clamp(Math.round(Math.min(cw / 350, ch / 196)), 2, 8) + RN.userZoom; z = clamp(z, 1, 10);
+  // fingers need bigger tiles than a mouse does
+  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 290, ch / 130) : Math.min(cw / 350, ch / 196)), 2, 8) + RN.userZoom; z = clamp(z, 1, 10);
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;

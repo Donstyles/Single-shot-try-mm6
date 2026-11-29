@@ -36,6 +36,23 @@ install needed. Saves are kept in the browser's local storage.
 | Next target, inspect a monster | `Tab`, right-click |
 | Zoom, menu | `+` / `-` or mouse wheel, `Esc` |
 
+## Phones and tablets
+
+The game detects touch and switches to a thumb layout: a movement stick bottom-left, an action pad bottom-right
+(Attack, Quick, Cast, Use, Target, Turns), the party between them. Tap the ground to walk, tap a door, person or
+monster to use or attack it, hold **Attack** to keep fighting, long-press a monster to inspect it or anything
+else for its description, pinch to zoom.
+
+- **iPhone, landscape, from the home screen:** serve this folder over https (GitHub Pages works), open it in
+  Safari, then Share -> Add to Home Screen. Launched from the icon it runs without browser bars; the HUD keeps
+  clear of the notch and the home indicator.
+- **Android, fullscreen:** tap **Fullscreen** on the title screen (starting or continuing a game also enters
+  fullscreen and asks for landscape), or install it from Chrome's menu, which uses `manifest.webmanifest`
+  (fullscreen, landscape).
+- `sw.js` caches the game so an installed copy plays offline. `icons/` holds the home-screen icons.
+
+Opening `index.html` straight from disk still works; only the install and offline features need a web server.
+
 ## Art
 
 All terrain, characters and interface pieces come from the five sprite sheets in `assets/`. Extra monsters are
@@ -48,8 +65,8 @@ the same palette from pixel maps in `src/01_assets.js`.
 node build.js
 ```
 
-`build.js` concatenates `src/*.js` and `src/style.css`, embeds the PNGs, and writes `index.html` (standalone)
-and `dist/artifact.html` (page fragment). There are no dependencies.
+`build.js` concatenates `src/*.js` and `src/style.css`, embeds the PNGs, and writes `index.html` (standalone),
+`dist/artifact.html` (page fragment), `manifest.webmanifest` and `sw.js`. There are no dependencies.
 
 ## Tests
 
@@ -64,6 +81,8 @@ The scripts in `test/` drive the built page in headless Chromium (they need Play
   quest code.
 - `regress.js` — the hard bugs found in playtesting (monster missiles landing, turn-based mid-fight, gates
   blocking sight, double-click equip, click-to-travel).
+- `mobile.js`, `mobile2.js` — emulated iPhone and Android phones (with simulated notch insets) and a tablet:
+  HUD overlap, windows fitting, stick, taps and holding Attack.
 - `mouse.js` — click-driven play: buildings, people, fountains, herbs, inspecting and attacking.
 - `bot.js <map> <level>` — an auto-player that clears a dungeon or region, used for balance.
 
@@ -78,3 +97,4 @@ The scripts in `test/` drive the built page in headless Chromium (they need Play
 | `14_render` | isometric renderer, lighting, minimap |
 | `15` – `18` | HUD, windows, towns, title and party creation |
 | `19` – `21` | audio, saves, input and main loop |
+| `22_touch` | touch stick and action pad, tap / long-press / pinch, fullscreen, home-screen app behaviour |

@@ -1,4 +1,5 @@
 // ===== Utilities =====
+let IS_TOUCH = false; // set by 22_touch.js when the device is driven by fingers
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const sign = v => v > 0 ? 1 : v < 0 ? -1 : 0;
