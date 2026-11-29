@@ -7,7 +7,7 @@ function showTitle() {
     (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button></div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old style. Saves live in this browser.</p></div>';
   t.onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return; audioInit(); sfx('click'); const a = b.dataset.t;
-    if (a === 'new') showCreate();
+    if (a === 'new') { if (saveInfo(0)) confirmBox('Starting a new game will overwrite the autosave (' + esc(saveInfo(0)) + '). Your numbered slots are kept. Continue?', showCreate); else showCreate(); }
     else if (a === 'continue') { let best = -1, bt = -1; for (let s = 0; s < 4; s++) { const st = saveStamp(s); if (st > bt) { bt = st; best = s; } } if (best >= 0) loadGame(best); }
     else if (a === 'load') { const w = openWin({ title: 'Load game', cls: 'small', acts: { load: v => { w.close(); loadGame(+v); } }, body: '<div class="list">' + [0, 1, 2, 3].map(s => { const i = saveInfo(s); return i ? '<div class="li" data-a="load" data-v="' + s + '"><div class="grow"><b>' + (s ? 'Slot ' + s : 'Autosave') + '</b><br><span class="small">' + esc(i) + '</span></div></div>' : ''; }).join('') + '</div>' }); }
     else if (a === 'help') openWin({ title: 'How to play', cls: 'mid', body: helpHTML() });
@@ -23,21 +23,23 @@ function drawTitle(dt) {
 const DEFAULT_PARTY = [['knight', 'Aldric'], ['ranger', 'Kestrel'], ['cleric', 'Brenna'], ['sorcerer', 'Nyx']];
 function showCreate() {
   const t = $('title'); let cur = 0;
-  const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 10, add: {}, picks: CLASSES[cls].pick.slice(), tint: 0 }));
-  const setCls = (p, cls) => { p.cls = cls; p.add = {}; p.pts = 10; p.picks = CLASSES[cls].pick.slice(); };
+  // sensible default spread of the ten free points for each class; the player can move them
+  const SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
+  const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 0, add: Object.assign({}, SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 }));
+  const setCls = (p, cls) => { p.cls = cls; p.add = Object.assign({}, SPREAD[cls]); p.pts = 0; p.picks = CLASSES[cls].pick.slice(); };
   function tintOf(p) { return p.tint ? HERO_TINTS[p.tint] : CLASSES[p.cls].tint; }
   function render() {
     const p = pc[cur], C = CLASSES[p.cls];
     let h = '<div class="win panel" style="width:min(940px,100%);max-height:100%"><header><h3>Gather your party</h3><button class="btn sm" data-c="back">Back</button></header><div class="body"><div class="cgrid">';
     pc.forEach((q, k) => { const QC = CLASSES[q.cls]; h += '<div class="ccard panel' + (k === cur ? ' sel' : '') + '" data-c="sel" data-v="' + k + '"><div class="row" style="flex-wrap:nowrap"><img class="bigspr" style="width:64px;height:68px" src="' + spriteURL(QC.row, tintOf(q)) + '" alt=""><div class="grow"><b>' + esc(q.name || '?') + '</b><br><span class="small">' + QC.name + '</span></div></div></div>'; });
-    h += '</div><div class="two" style="margin-top:10px"><div><h4>Who</h4><div class="row"><input id="cname" maxlength="12" value="' + esc(p.name) + '" aria-label="Name" style="font-family:var(--font);font-size:16px;flex:1;min-width:0;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:3px 6px"><button class="btn sm" data-c="rname" data-tip="Random name">↻</button><button class="btn sm" data-c="tint" data-tip="Change colours">Colours</button></div>';
+    h += '</div><div class="two" style="margin-top:10px"><div><h4>Who</h4><div class="row"><input id="cname" maxlength="10" value="' + esc(p.name) + '" aria-label="Name" style="font-family:var(--font);font-size:16px;flex:1;min-width:0;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:3px 6px"><button class="btn sm" data-c="rname" data-tip="Random name">↻</button><button class="btn sm" data-c="tint" data-tip="Change colours">Colours</button></div>';
     h += '<h4>Class</h4><div>' + CLS_ORDER.map(c => '<span class="chip' + (c === p.cls ? ' on' : '') + '" data-c="cls" data-v="' + c + '">' + CLASSES[c].name + '</span>').join('') + '</div><p class="small" style="margin:6px 0">' + C.d + '</p><p class="small muted" style="margin:0">Hit points ' + C.hp[0] + ' +' + C.hp[1] + '/level' + (C.sp ? ' · Spell points ' + C.sp[0] + ' +' + C.sp[1] + '/level' : ' · No magic') + '<br>Promotes to ' + C.ranks[1] + ', then ' + C.ranks[2] + '.</p>';
     h += '<h4>Starting skills <span class="small muted">(pick 2)</span></h4><div>' + C.fixed.map(s => '<span class="chip fix" data-tip="' + esc(SKILLS[s].d) + '">' + SKILLS[s].n + '</span>').join('') + C.opts.map(s => '<span class="chip' + (p.picks.includes(s) ? ' on' : '') + '" data-c="skill" data-v="' + s + '" data-tip="' + esc(SKILLS[s].d) + '">' + SKILLS[s].n + '</span>').join('') + '</div></div>';
-    h += '<div><h4>Attributes <span class="small muted">(' + p.pts + ' points left)</span></h4>';
+    h += '<div><h4>Attributes <span class="small ' + (p.pts ? 'no' : 'muted') + '">(' + p.pts + ' points left \u2014 use \u2212 to free some)</span></h4>';
     for (const s of STATS) { const v = C.stats[s] + (p.add[s] || 0); h += '<div class="stat" data-tip="' + esc(STAT_DESC[s]) + '"><span>' + STAT_NAME[s] + '</span><span class="pips"><button class="btn sm" data-c="minus" data-v="' + s + '"' + ((p.add[s] || 0) <= -3 ? ' disabled' : '') + '>−</button><b style="min-width:26px;text-align:center">' + v + '</b><button class="btn sm" data-c="plus" data-v="' + s + '"' + (p.pts <= 0 ? ' disabled' : '') + '>+</button></span></div>'; }
     h += '<p class="small muted">A balanced party has someone to take blows, someone to heal, and someone to cast. The default four will see you through.</p></div></div></div><div class="row" style="justify-content:flex-end;margin-top:8px;border-top:2px solid var(--ink2);padding-top:8px"><button class="btn gold" data-c="go" style="min-width:200px;min-height:40px;font-size:17px">Begin the adventure</button></div></div>';
     t.innerHTML = h;
-    const inp = $('cname'); inp.oninput = () => { p.name = inp.value.slice(0, 12); const b = t.querySelectorAll('.ccard b')[cur]; if (b) b.textContent = p.name || '?'; };
+    const inp = $('cname'); inp.oninput = () => { p.name = inp.value.slice(0, 10); const b = t.querySelectorAll('.ccard b')[cur]; if (b) b.textContent = p.name || '?'; };
   }
   t.onclick = e => {
     const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const a = b.dataset.c, v = b.dataset.v, p = pc[cur]; sfx('click');
@@ -46,7 +48,7 @@ function showCreate() {
     else if (a === 'tint') p.tint = (p.tint + 1) % HERO_TINTS.length;
     else if (a === 'skill') { const i = p.picks.indexOf(v); if (i >= 0) p.picks.splice(i, 1); else { if (p.picks.length >= 2) p.picks.shift(); p.picks.push(v); } }
     else if (a === 'plus') { if (p.pts > 0) { p.add[v] = (p.add[v] || 0) + 1; p.pts--; } } else if (a === 'minus') { if ((p.add[v] || 0) > -3) { p.add[v] = (p.add[v] || 0) - 1; p.pts++; } }
-    else if (a === 'go') { for (const q of pc) { if (!q.name.trim()) q.name = pick(HERO_NAMES); while (q.picks.length < 2) q.picks.push(CLASSES[q.cls].opts.find(s => !q.picks.includes(s))); } newGame(pc.map(q => ({ cls: q.cls, name: q.name.trim(), add: q.add, picks: q.picks, tint: tintOf(q) }))); return; }
+    else if (a === 'go') { const left = pc.filter(q => q.pts > 0); if (left.length && !t._ok) { confirmBox(left.map(q => esc(q.name || '?')).join(', ') + ' still ' + (left.length > 1 ? 'have' : 'has') + ' attribute points to spend. Begin anyway?', () => { t._ok = 1; t.querySelector('[data-c="go"]').click(); }); return; } t._ok = 0; for (const q of pc) { if (!q.name.trim()) q.name = pick(HERO_NAMES); while (q.picks.length < 2) q.picks.push(CLASSES[q.cls].opts.find(s => !q.picks.includes(s))); } newGame(pc.map(q => ({ cls: q.cls, name: q.name.trim(), add: q.add, picks: q.picks, tint: tintOf(q) }))); return; }
     render();
   };
   render();
@@ -55,7 +57,7 @@ function newGame(defs) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
-  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
+  G.party = { members, gold: 300, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.</p>', () => { autosave(); });

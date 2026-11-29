@@ -3,6 +3,7 @@ var G = { mode: 'title', party: null, map: null, time: 480, flags: {}, quests: {
 window.G = G;
 const MAPS = {};
 const PARTY_SPEED = 6.5;
+const DIR_NAME = { N: 'north-east', S: 'south-west', W: 'north-west', E: 'south-east' }; // screen-relative: north is up
 function hint(key, text) { if (!G.flags) return; if (G.flags['h_' + key]) return; G.flags['h_' + key] = 1; if (typeof uiHint === 'function') uiHint(text); }
 function log(text, cls) { if (typeof uiLog === 'function') uiLog(text, cls); }
 function partyBuff(id) { return G.buffs[id] ? G.buffs[id] : null; }
@@ -107,7 +108,7 @@ function advanceTime(minutes) {
 }
 let condTick = 0;
 function simulate(dt) {
-  advanceTime(dt * 2);
+  advanceTime(dt);
   const P_ = G.party, m = G.map;
   // party movement
   if (P_.mv) {
@@ -137,7 +138,7 @@ function simulate(dt) {
 }
 function tbWaiting() { // in turn-based mode: is the sim paused waiting for the player?
   if (!G.tb) return false; const P_ = G.party;
-  if (P_.mv || FX.projs.length) return false;
+  if (P_.mv || FX.projs.some(p => p.t < 3)) return false;
   return P_.members.some(ch => canAct(ch) && ch.rec <= 0);
 }
 function anyHostileNear(r) { const P_ = G.party; return G.map.mons.some(mo => mo.hp > 0 && mo.state === 'hunt' && cheb(mo.x, mo.y, P_.x, P_.y) <= (r || 12)); }
@@ -155,8 +156,10 @@ function partyStep(dx, dy) {
     if (dx && dy) { if (stepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (stepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
     else {
       // harvest / use prop by bumping
-      if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) useProp(nx, ny); }
-      return false;
+      if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { useProp(nx, ny); return false; } }
+      const alt = dx === 0 ? [[-1, dy], [1, dy]] : [[dx, -1], [dx, 1]]; let ok = null;
+      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (stepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
+      if (!ok) return false; dx = ok[0]; dy = ok[1]; nx = P_.x + dx; ny = P_.y + dy;
     }
   }
   if (m.occ[ny * m.w + nx] > 0 || m.occ[ny * m.w + nx] === -2) return false;
@@ -178,14 +181,14 @@ function edgeTravel(nx, ny) {
   if (anyHostileNear(6)) { log('You cannot leave while enemies are upon you!', 'bad'); return; }
   const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = GATE[opp];
   const tx = clamp(g[0], 1, 78), ty = clamp(g[1], 1, 78);
-  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
+  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + DIR_NAME[dir] + ' into ' + nb.name + '.', 'note');
   enterMap(nb.id, tx, ty);
 }
 function afterStep() {
   const P_ = G.party, m = G.map, i = P_.y * m.w + P_.x;
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
-  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
+  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
   if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You scoop up ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
@@ -201,6 +204,7 @@ function afterStep() {
     else if (ev.type === 'exit') { const d = DUNGEONS[m.id]; confirmBox('Leave ' + m.name + '?', () => { enterMap(d.out.map, d.out.x, d.out.y); }); }
     else if (ev.type === 'trap' && !ev.done) springTrap(ev, i);
   }
+  if (m.outdoor && P_.path && !P_.path.length && !P_.goal && !WINS.length) { const d = P_.y === 0 ? 'N' : P_.y === m.d - 1 ? 'S' : P_.x === 0 ? 'W' : P_.x === m.w - 1 ? 'E' : null; const nb = d && regionNeighbor(REGIONS[m.id], d); if (nb) confirmBox('Travel on into <b>' + nb.name + '</b>?<br><small>Danger level ' + nb.lvl + '+</small>', () => edgeTravel(d === 'W' ? -1 : d === 'E' ? m.w : P_.x, d === 'N' ? -1 : d === 'S' ? m.d : P_.y)); }
   if (P_.goal && P_.path && !P_.path.length) { const g = P_.goal; P_.goal = null; P_.path = null; if (g.o) interact(g.o); else if (g.prop) useProp(g.prop[0], g.prop[1]); else if (g.mon) partyAttack(g.mon); }
 }
 function springTrap(ev, idx) {

@@ -31,7 +31,7 @@ function pickTile(m, px, py) {
     const fx = (xx / 8 + yy / 4) / 2, fy = (yy / 4 - xx / 8) / 2;
     const x = Math.round(fx), y = Math.round(fy);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
-    let top = m.h[i]; if (m.s[i]) top += (STRUCT[m.s[i]].n + 1) * 2;
+    let top = m.h[i]; if (m.s[i]) top += (m.low && m.low[i]) ? 1 : (STRUCT[m.s[i]].n + 1) * 2;
     if (top >= z && z >= m.h[i] - 2) return { x, y };
   }
   return null;
@@ -111,6 +111,7 @@ function drawWorld(dt) {
       const s = ms[i];
       if (s) {
         const sd = STRUCT[s], n = sd.n; const wd = TILEDEF[sd.wall], rd = TILEDEF[sd.roof];
+        if (m.low && m.low[i]) { ctx.drawImage(tiles, rd.c * 16, (rd.r + 1) * 17, 16, 17, ax, ay - 8, 16, 17); } else {
         const k = d - pd; let fade = false;
         if (k > 0 && k < 2 * n + 5 && Math.abs(u - pu) <= 2) fade = true;
         if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y < 2 * n + 4 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
@@ -119,6 +120,7 @@ function drawWorld(dt) {
         ctx.drawImage(tiles, rd.c * 16, rd.r * 17, 16, 17, ax, ay - (n + 1) * 8, 16, 17);
         const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 3 : 12), ay - (dc[q][1] + 1) * 8 + 10, 14, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
         if (fade) ctx.globalAlpha = 1;
+        }
       }
       const p = mp[i];
       if (p) {
@@ -161,7 +163,7 @@ function drawWorld(dt) {
   if (m.outdoor) {
     if (night > 0.02) {
       ctx.globalCompositeOperation = 'multiply'; const k = night;
-      ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 70, k)) + ',' + Math.round(lerp(255, 84, k)) + ',' + Math.round(lerp(255, 150, k)) + ')'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 104, k)) + ',' + Math.round(lerp(255, 116, k)) + ',' + Math.round(lerp(255, 178, k)) + ')'; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       const glow = (sx, sy, r, a, col) => { const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
       for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 1.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
@@ -172,10 +174,10 @@ function drawWorld(dt) {
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
-    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
+    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.9; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
     dx.globalCompositeOperation = 'destination-out';
     const hole = (sx, sy, r) => { const g = dx.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-    const lr = (partyBuff('torch') ? 120 : 76) + Math.sin(time * 5) * 2;
+    const lr = (partyBuff('torch') ? 165 : 108) + Math.sin(time * 5) * 2;
     hole(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, lr);
     for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 3);
     for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 22);
@@ -266,14 +268,14 @@ function drawOverlay(dt, camX, camY) {
   o.textAlign = 'center';
   for (const f of FX.floats) {
     const k = f.t / 1.1, sx = (wpx(f.x, f.y) - camX + f.ox) * z, sy = (wpy(f.x, f.y, f.z) - camY - 14 - k * 16) * z;
-    const size = Math.round((f.big ? 9 : 7) * z * 0.72);
-    o.font = '700 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.globalAlpha = clamp(2 - k * 2, 0, 1);
+    const size = Math.round((f.big ? 10 : 8) * z * 0.8);
+    o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.globalAlpha = clamp(2 - k * 2, 0, 1);
     o.lineWidth = Math.max(2, z * 0.8); o.strokeStyle = '#18141c'; o.strokeText(f.text, sx, sy); o.fillStyle = f.col; o.fillText(f.text, sx, sy);
   }
   o.globalAlpha = 1;
   const label = (txt, x, y, zz, col, dy) => {
-    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 22)) * z; const size = Math.max(11, Math.round(6 * z * 0.7));
-    o.font = '600 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
+    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 22)) * z; const size = Math.max(14, Math.round(7 * z * 0.75));
+    o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
   };
   const m = G.map;
   if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name + ' \u00b7 lvl ' + MON[mo.id].lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
@@ -302,5 +304,5 @@ function drawMinimap() {
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);
-  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W - 8, 11); ctx.fillText('W', 8, 11); ctx.fillText('S', 8, H - 4); ctx.fillText('E', W - 8, H - 4);
+  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W / 2, 10); ctx.fillText('S', W / 2, H - 3); ctx.fillText('W', 7, H / 2 + 4); ctx.fillText('E', W - 7, H / 2 + 4);
 }

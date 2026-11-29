@@ -3,8 +3,8 @@ function usePotion(ch, it) {
   const d = ITEMS[it.id], p = it.p || 10; if (ch.cond.dead || ch.cond.stone && it.id !== 'pot_white') { log(ch.name + ' cannot drink.', 'bad'); return false; }
   switch (it.id) {
     case 'pot_red': healChar(ch, p * 3); break; case 'pot_blue': ch.sp = Math.min(maxSP(ch), ch.sp + p * 2); break;
-    case 'pot_yellow': cure(ch, ['weak', 'fear', 'sleep']); addBuff('quick', 90, 1); break; case 'pot_orange': cure(ch, ['poison', 'disease']); break;
-    case 'pot_green': addBuff('rall', 120, p); break; case 'pot_purple': healChar(ch, p * 2); ch.sp = Math.min(maxSP(ch), ch.sp + Math.round(p * 1.5)); break;
+    case 'pot_yellow': cure(ch, ['weak', 'fear', 'sleep']); addBuff('quick', 240, 1); break; case 'pot_orange': cure(ch, ['poison', 'disease']); break;
+    case 'pot_green': addBuff('rall', 360, p); break; case 'pot_purple': healChar(ch, p * 2); ch.sp = Math.min(maxSP(ch), ch.sp + Math.round(p * 1.5)); break;
     case 'pot_white': cure(ch, ['weak', 'poison', 'disease', 'curse', 'sleep', 'fear', 'para', 'stone']); if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } break;
     default: if (d.stat) { ch.stats[d.stat] += 5; dirty(ch); log(ch.name + ' gains +5 ' + STAT_NAME[d.stat] + ' forever.', 'good'); sfx('levelup'); return true; }
   }
@@ -18,9 +18,9 @@ function brewHerb(ch, it) {
 function tryIdentify(it) { const b = bestSkill('identify'); if (b.v * 2 + 1 >= itemLevel(it)) { it.idf = 1; log((b.who ? b.who.name : 'You') + ' identif' + (b.who ? 'ies' : 'y') + ': ' + itemName(it) + '.', 'good'); sfx('spot'); return true; } log('No one is skilled enough to identify this. Try a shop.', 'bad'); return false; }
 function tryRepair(it) { const b = bestSkill('repair'); if (b.v * 2 + 1 >= itemLevel(it)) { it.brk = 0; log((b.who ? b.who.name : 'You') + ' repairs the ' + itemName(it, true) + '.', 'good'); sfx('click'); return true; } log('No one is skilled enough to repair this. Try a smith.', 'bad'); return false; }
 function openChar(i, tab) {
-  let who = i == null ? G.party.sel : i, cur = tab || 'inv', sel = null, mix = null, school = null;
+  let who = i == null ? G.party.sel : i, cur = tab || 'inv', sel = null, mix = null, school = null, lastClick = { k: '', t: 0 }, selT = 0;
   const P_ = G.party;
-  const w = openWin({ title: '', acts: {}, onClose: () => { if (G.pick && G.pick.type === 'item') cancelPick(); } });
+  const w = openWin({ title: '', acts: {}, key: tab === 'spells' ? 'b' : 'i', onClose: () => { if (G.pick && G.pick.type === 'item') cancelPick(); } });
   const ch = () => P_.members[who];
   const selItem = () => !sel ? null : sel.src === 'inv' ? ch().inv[sel.k] : ch().eq[sel.k];
   function render() {
@@ -43,7 +43,7 @@ function openChar(i, tab) {
       if (sel.src === 'eq') h += '<button class="btn sm" data-a="unequip">Take off</button>';
       else {
         if (d.slot) { const cur = c.eq[slotFor(c, it)]; if (cur) { const cd = ITEMS[cur.id]; h += '<span class="small muted" style="flex-basis:100%">Wearing: ' + esc(itemName(cur)) + (cd.dmg ? ' (' + diceStr(cd.dmg) + ')' : cd.ac ? ' (armor +' + cd.ac + ')' : '') + '</span>'; } }
-        if (d.slot) { const why = canEquip(c, it); h += '<button class="btn sm gold" data-a="equip"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Equip</button>'; }
+        if (d.slot) { const why = canEquip(c, it); h += '<button class="btn sm gold" data-a="equip"' + (why ? ' disabled' : '') + '>Equip</button>' + (why ? '<span class="small no">' + esc(why) + '</span>' : ''); }
         if (d.kind === 'potion') h += '<button class="btn sm gold" data-a="use">Drink</button><button class="btn sm" data-a="mix">Mix…</button>';
         if (d.kind === 'scroll') h += '<button class="btn sm gold" data-a="use">Read</button>';
         if (d.kind === 'book') { const why = canLearnSpell(c, SPELLS[d.spell]); h += '<button class="btn sm gold" data-a="use"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Learn</button>'; }
@@ -72,23 +72,25 @@ function openChar(i, tab) {
     return '<div class="two"><div>' + a + '</div><div>' + b + '</div></div>';
   }
   function skillsHTML(c) {
-    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. Expert needs skill 4, Master skill 8 and a promotion — seek out teachers.</p><div class="two">';
+    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. Expert needs skill 4, Master skill 8 and a promotion. Point at a skill to see who teaches its next rank; new skills are sold by shops and guilds.</p><div class="two">';
     const cats = Object.keys(SKILL_CATS); const half = [[cats[0], cats[1]], [cats[2], cats[3]]];
-    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[skillCap(c.cls, id)] + '</p>"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
+    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; const cap = skillCap(c.cls, id); const tw = s.m < cap ? teachWhere(id, s.m + 1) : null; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[cap] + '</p>' + (tw ? '<p><b>' + MASTERY[s.m + 1] + ' is taught by ' + esc(tw) + '.</b></p>' : '') + '"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
     return h + '</div>';
   }
   Object.assign(w.acts, {
     who: v => { who = +v; sel = null; mix = null; if (G.pick && G.pick.type === 'item') G.pick.who = who; render(); },
     tab: v => { cur = v; render(); },
     inv: v => {
-      const k = +v, it = ch().inv[k];
+      const k = +v, it = ch().inv[k]; const now = performance.now(); const dbl = lastClick.k === 'i' + k && now - lastClick.t < 450; lastClick = { k: 'i' + k, t: now };
+      if (dbl && it && !(G.pick && G.pick.type === 'item') && mix == null) { sel = { src: 'inv', k }; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb'].includes(d.kind)) w.acts.use(); return; }
       if (G.pick && G.pick.type === 'item' && it) { const p = G.pick; G.pick = null; w.close(); p.cb(it); return; }
       if (mix != null && it && k !== mix) { const a = ch().inv[mix]; const key = [a.id, it.id].sort().join('+'); const res = POT_MIX[key]; if (!res) { log('Those do not mix into anything useful.', 'bad'); } else { ch().inv[mix] = null; ch().inv[k] = mkItem(res, { p: Math.round(((a.p || 10) + (it.p || 10)) / 2) + 4 }); ch().inv[Math.max(0, ch().inv.indexOf(null))] = mkItem('bottle'); log('Mixed a ' + ITEMS[res].name + '.', 'good'); sfx('drink'); } mix = null; sel = { src: 'inv', k }; render(); return; }
-      if (!it && sel && sel.src === 'inv' && ch().inv[sel.k]) { ch().inv[k] = ch().inv[sel.k]; ch().inv[sel.k] = null; sel = { src: 'inv', k }; render(); return; }
+      if (!it && sel && sel.src === 'inv' && ch().inv[sel.k] && now - selT > 500) { ch().inv[k] = ch().inv[sel.k]; ch().inv[sel.k] = null; sel = { src: 'inv', k }; render(); return; }
+      selT = now;
       sel = it ? { src: 'inv', k } : null; render();
     },
-    inv2: v => { sel = { src: 'inv', k: +v }; const it = selItem(); if (!it) return; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb'].includes(d.kind)) w.acts.use(); },
-    eq: v => { sel = ch().eq[v] ? { src: 'eq', k: v } : null; render(); }, eq2: v => { sel = { src: 'eq', k: v }; w.acts.unequip(); },
+    inv2: () => {},
+    eq: v => { const now = performance.now(); const dbl = lastClick.k === 'e' + v && now - lastClick.t < 450; lastClick = { k: 'e' + v, t: now }; sel = ch().eq[v] ? { src: 'eq', k: v } : null; if (dbl && sel) { w.acts.unequip(); return; } render(); }, eq2: () => {},
     equip: () => { const c = ch(), it = selItem(); if (!it || sel.src !== 'inv') return; const why = canEquip(c, it); if (why) { log(why, 'bad'); sfx('locked'); return; } const s = slotFor(c, it); const old = c.eq[s]; c.eq[s] = it; c.inv[sel.k] = old || null; dirty(c); c.hp = Math.min(c.hp, maxHP(c)); c.sp = Math.min(c.sp, maxSP(c)); sfx('equip'); sel = null; render(); },
     unequip: () => { const c = ch(); if (!sel || sel.src !== 'eq') return; const it = c.eq[sel.k]; if (!putInv(c, it)) { log('No room in the pack.', 'bad'); return; } delete c.eq[sel.k]; dirty(c); c.hp = Math.min(c.hp, maxHP(c)); c.sp = Math.min(c.sp, maxSP(c)); sfx('equip'); sel = null; render(); },
     use: () => {
@@ -125,13 +127,13 @@ function openSpellbook(i) { const c = G.party.members[i]; if (!CLASSES[c.cls].sp
 // ---- journal ----
 function openJournal() {
   let tab = 'active';
-  const w = openWin({ title: 'Journal', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
+  const w = openWin({ title: 'Journal', cls: 'mid', key: 'j', acts: { tab: v => { tab = v; render(); } } });
   function render() {
     let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'active' || tab === 'done') {
       const want = tab === 'active' ? 1 : 2; let n = 0; h += '<div class="list">';
       for (const main of [1, 0]) for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== want || !!q.main !== !!main) continue; n++; const pr = want === 1 ? questProgress(id) : ''; const rdy = want === 1 && questReady(id);
-        h += '<div class="li" style="cursor:default;align-items:flex-start"><div class="grow"><b class="' + (q.main ? 'q' : '') + '">' + q.name + '</b>' + (q.main ? ' <span class="small q">main quest</span>' : q.promoQ ? ' <span class="small ok">promotion</span>' : '') + '<br><span class="small">' + q.log + '</span>' + (rdy ? '<br><span class="small ok">Done — return to ' + NPCS[q.turnin || q.giver].name + '.</span>' : '') + '</div>' + (pr ? '<span class="r">' + pr + '</span>' : '') + '</div>'; }
+        h += '<div class="li" style="cursor:default;align-items:flex-start"><div class="grow"><b class="' + (q.main ? 'q' : '') + '">' + q.name + '</b>' + (q.main ? ' <span class="small q">main quest</span>' : q.promoQ ? ' <span class="small ok">promotion</span>' : '') + '<br><span class="small">' + q.log + '</span>' + (rdy && !q.deliver ? '<br><span class="small ok">Done — return to ' + NPCS[q.turnin || q.giver].name + '.</span>' : '') + '</div>' + (pr ? '<span class="r">' + pr + '</span>' : '') + '</div>'; }
       if (!n) h += '<p class="muted">' + (want === 1 ? 'No quests yet. Talk to people in town — look for a gold mark over their heads.' : 'Nothing completed yet.') + '</p>'; h += '</div>';
     } else if (tab === 'notes') {
       h += '<h4>Waystones</h4>'; let any = false; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) { any = true; h += '<p class="verse" style="font-size:15px;margin:2px">' + WAYSTONE_LINES[i - 1] + '</p>'; } if (!any) h += '<p class="muted">None read yet.</p>';
@@ -152,28 +154,30 @@ function openJournal() {
 // ---- map ----
 function openMap() {
   let tab = 'area';
-  const w = openWin({ title: 'Map', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
+  const w = openWin({ title: 'Map', cls: 'mid', key: 'm', acts: { tab: v => { tab = v; render(); } } });
   function render() {
     const m = G.map; let h = '<div class="tabs"><button class="btn sm' + (tab === 'area' ? ' on' : '') + '" data-a="tab" data-v="area">' + esc(m.name) + '</button><button class="btn sm' + (tab === 'world' ? ' on' : '') + '" data-a="tab" data-v="world">The Realm</button></div>';
-    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up-right.</p>';
+    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up.</p>';
     else {
-      h += '<div style="position:relative;height:330px;background:#18141c;border:2px solid var(--ink);overflow:hidden">';
+      h += '<div style="position:relative;height:340px;background:#18141c;border:2px solid var(--ink);overflow:hidden;font-size:15px;line-height:1">';
       const cur = m.outdoor ? m.id : DUNGEONS[m.id].out.map;
-      for (const id in REGIONS) { const r = REGIONS[id]; const seen = !!G.mapState[id]; const x = 50 + (r.wx - r.wy) * 21, y = 12 + (r.wx + r.wy) * 19;
-        h += '<div style="position:absolute;left:' + x + '%;top:' + y + '%;transform:translate(-50%,0);width:150px;text-align:center;padding:4px;border:2px solid ' + (id === cur ? 'var(--gold2)' : '#4a3f58') + ';background:' + (seen ? '#342c40' : '#221d2b') + ';color:' + (seen ? 'var(--parch3)' : '#8a8090') + '"><b>' + r.name + '</b><br><span class="small">' + (seen ? (r.towns && r.towns[0] ? r.towns[0].name : '') : 'unexplored') + ' · lvl ' + r.lvl + '+</span></div>'; }
-      h += '</div><p class="small muted">Walk off the edge of a region along its road to reach the next. Stables and docks sell faster passage.</p>';
+      for (const id in REGIONS) { const r = REGIONS[id]; const seen = !!G.mapState[id]; const x = 50 + (r.wx - r.wy) * 17, y = 3 + (r.wx + r.wy) * 20.5;
+        h += '<div style="position:absolute;left:' + x + '%;top:' + y + '%;transform:translate(-50%,0);width:31%;max-width:170px;text-align:center;padding:3px 2px;border:2px solid ' + (id === cur ? 'var(--gold2)' : '#4a3f58') + ';background:' + (seen ? '#342c40' : '#221d2b') + ';color:' + (seen ? 'var(--parch3)' : '#8a8090') + '">' + r.name + '<br><span style="font-size:13px">' + (seen ? (r.towns && r.towns[0] ? r.towns[0].name : '') : 'unexplored') + ' \u00b7 ' + r.lvl + '+</span></div>'; }
+      h += '</div><p class="small muted">Each land joins its neighbours along the diagonal roads. Walk off the edge of the map where a road leaves it, or pay a stable or dock for faster passage.</p>';
     }
     w.set(h);
     if (tab === 'area') {
-      const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * 3; c.height = H * 3; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      const SC = m.w <= 60 ? 6 : 4; const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * SC; c.height = H * SC; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
       const o = mkCanvas(W, H), ox = o.getContext('2d');
       for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
-      x.drawImage(o, 0, 0, W * 3, H * 3);
-      const pt = (xx, yy) => [(xx - yy + m.d) * 3, ((xx + yy) / 2) * 3 + 1];
-      x.font = '600 12px "Pixelify Sans", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';
+      x.drawImage(o, 0, 0, W * SC, H * SC);
+      const pt = (xx, yy) => [(xx - yy + m.d) * SC, ((xx + yy) / 2) * SC + 1];
+      x.font = '400 ' + (SC * 5) + 'px "Jersey 15", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';
       const lab = (t, xx, yy, col) => { const p = pt(xx, yy); x.strokeText(t, p[0], p[1] - 6); x.fillStyle = col; x.fillText(t, p[0], p[1] - 6); };
       for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; const p = pt(ob.x, ob.y); x.fillStyle = ob.npc ? '#8aebf1' : ob.k === 'chest' && !ob.open ? '#f4b41b' : ob.k === 'obelisk' ? '#ffffff' : null; if (x.fillStyle && (ob.npc || ob.k === 'chest' || ob.k === 'obelisk')) x.fillRect(p[0] - 2, p[1] - 2, 4, 4); }
+      for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; if (ob.k === 'obelisk') lab('Waystone', ob.x, ob.y, '#ffffff'); else if (ob.k === 'altar') lab('Altar', ob.x, ob.y, '#fff275'); else if (ob.k === 'stairs') lab('Way out', ob.x, ob.y, '#ffffff'); else if (ob.k === 'font' && !ob.used) lab('Font', ob.x, ob.y, '#8aebf1'); }
       for (const t of m.towns || []) if (m.seen[t.y * m.w + t.x]) lab(t.name, t.x, t.y - 8, '#ffd776');
+      if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && m.seen[GATE[d][1] * m.w + GATE[d][0]]) lab('to ' + regionNeighbor(REGIONS[m.id], d).name, clamp(GATE[d][0], 6, 73), clamp(GATE[d][1], 6, 73), '#b9c8ff');
       for (const k in m.ev) { const e = m.ev[k]; if (e.type === 'enter' && m.seen[k]) lab(DUNGEONS[e.id].name, k % m.w, (k / m.w) | 0, '#ff9a8a'); }
       const p = pt(G.party.x, G.party.y); x.fillStyle = '#18141c'; x.fillRect(p[0] - 4, p[1] - 4, 8, 8); x.fillStyle = '#fff'; x.fillRect(p[0] - 3, p[1] - 3, 6, 6);
     }
@@ -208,5 +212,5 @@ function openMenu() {
   render();
 }
 function helpHTML() {
-  return '<div class="small" style="line-height:1.45"><p><b>Move</b> — click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight</b> — <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based</b> — <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party</b> — <kbd>1</kbd>–<kbd>4</kbd> select a hero; press again for their sheet. <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you, <kbd>+</kbd>/<kbd>−</kbd> zoom.</p><p><b>Grow</b> — earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive</b> — temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p></div>';
+  return '<div class="small" style="line-height:1.45"><p><b>Move</b> — click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight</b> — <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based</b> — <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party</b> — <kbd>1</kbd>–<kbd>4</kbd> select a hero (click the portrait again for the sheet). <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you, <kbd>+</kbd>/<kbd>−</kbd> zoom.</p><p><b>Grow</b> — earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive</b> — temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p></div>';
 }

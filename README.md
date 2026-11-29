@@ -19,7 +19,7 @@ install needed. Saves are kept in the browser's local storage.
   taverns, banks, stables and docks, town halls with monthly bounties.
 - **31 quests**: a main story in six acts, twelve promotion quests and side quests.
 - Enchanted and unidentified loot, sixteen artifacts, potion brewing and mixing, traps and locked gates,
-  waystones, altars, tavern hirelings, a bestiary, day and night, food and rest, monster respawn, four save
+  waystones, altars, tavern hirelings, a bestiary, day and night, food and rest, monster respawn, three save
   slots plus autosave.
 
 ## Controls
@@ -30,7 +30,7 @@ install needed. Saves are kept in the browser's local storage.
 | Attack | `Space` or `F` (hold), or click a monster |
 | Quick spell / spellbook | `Q` / `C` |
 | Turn-based on/off | `Enter` (`P` passes the turn) |
-| Select hero / open sheet | `1`–`4` (press again to open) |
+| Select hero / open sheet | `1`–`4`, then `I` or click the portrait again |
 | Use what is next to you | `E`, or walk into it |
 | Inventory, journal, map, rest | `I`, `J`, `M`, `R` |
 | Next target, inspect a monster | `Tab`, right-click |

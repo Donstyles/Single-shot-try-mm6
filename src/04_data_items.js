@@ -17,11 +17,12 @@ const ATYPES = {
 const TIER_VAL = [1, 4, 12, 32, 75, 160];
 for (const k in WTYPES) for (let t = 0; t < 6; t++) {
   const w = WTYPES[k];
-  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + w.n, kind: w.kind || 'weapon', slot: w.slot || 'main', skill: k, tier: t, dmg: [w.dmg[0], w.dmg[1] + (t >> 1), (w.dmg[2] || 0) + t * 2 + (t > 3 ? t - 3 : 0)], rec: w.rec, val: w.val * TIER_VAL[t], icon: w.icon + ':' + t };
+  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + w.n, kind: w.kind || 'weapon', slot: w.slot || 'main', skill: k, tier: t, dmg: [w.dmg[0], w.dmg[1] + t, (w.dmg[2] || 0) + t * 3], rec: w.rec, val: w.val * TIER_VAL[t], icon: w.icon + ':' + t };
 }
 for (const k in ATYPES) for (let t = 0; t < 6; t++) {
   const a = ATYPES[k];
-  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + a.n, kind: 'armor', slot: a.slot, skill: a.skill, tier: t, ac: a.ac[0] + a.ac[1] * t, val: a.val * TIER_VAL[t], icon: a.icon + ':' + t, pen: a.pen || 0 };
+  const soft = k === 'leather' || k === 'cloak' || k === 'boots';
+  ITEMS[k + t] = { name: (soft ? ['Plain', 'Fine', 'Frostweave', 'Duskweave', 'Wyrmhide', 'Emberthread'][t] : TIER_NAMES[t]) + ' ' + a.n, kind: 'armor', slot: a.slot, skill: a.skill, tier: t, ac: a.ac[0] + a.ac[1] * t, val: a.val * TIER_VAL[t], icon: a.icon + ':' + t, pen: a.pen || 0 };
 }
 const RING_GEMS = ['Copper', 'Garnet', 'Moonstone', 'Amethyst', 'Emerald', 'Ruby'];
 for (let t = 0; t < 6; t++) {
@@ -124,9 +125,9 @@ function itemLines(it) { // description lines for tooltips
   if (d.kind === 'weapon' || d.kind === 'bow') { L.push('Damage ' + diceStr(d.dmg) + (d.kind === 'bow' ? ' (ranged)' : '')); L.push('Skill: ' + SKILLS[d.skill].n + ' · Recovery ' + d.rec.toFixed(1) + 's'); }
   if (d.ac) L.push('Armor +' + d.ac + (d.skill ? ' · Skill: ' + SKILLS[d.skill].n : ''));
   if (!it.idf) { L.push('<i>Not identified. Its properties are unknown.</i>'); return L; }
-  if (it.e) { const en = ENCH[it.e]; if (en.mod) L.push('<b>' + modText(en.mod, it.p) + '</b>'); else if (en.elem) L.push('<b>+1d' + (it.p + 2) + ' ' + RES_NAME[en.elem] + ' damage</b>'); else if (en.dmgp) L.push('<b>+' + it.p + ' damage</b>'); else L.push('<b>' + en.d + '</b>'); }
+  if (it.e) { const en = ENCH[it.e]; if (en.mod) L.push('<b>' + modText(en.mod, it.p) + '</b>'); else if (en.elem) L.push('<b>+1d' + (3 + (it.p >> 1)) + ' ' + RES_NAME[en.elem] + ' damage</b>'); else if (en.dmgp) L.push('<b>+' + it.p + ' damage</b>'); else L.push('<b>' + en.d + '</b>'); }
   if (d.mods) for (const k in d.mods) L.push('<b>' + modText(k, d.mods[k]) + '</b>');
-  if (d.wspec) { const en = ENCH[d.wspec]; L.push('<b>' + (en.elem ? '+1d' + (d.wp + 2) + ' ' + RES_NAME[en.elem] + ' damage' : en.dmgp ? '+' + d.wp + ' damage' : en.d) + '</b>'); }
+  if (d.wspec) { const en = ENCH[d.wspec]; L.push('<b>' + (en.elem ? '+1d' + (3 + (d.wp >> 1)) + ' ' + RES_NAME[en.elem] + ' damage' : en.dmgp ? '+' + d.wp + ' damage' : en.d) + '</b>'); }
   if (d.kind === 'potion' && it.p) L.push('Potency ' + it.p);
   if (d.d) L.push('<i>' + d.d + '</i>');
   return L;

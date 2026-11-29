@@ -15,7 +15,7 @@ function saveGame(slot, quiet) {
   if (!quiet) { log(ok ? 'Game saved.' : 'Could not save — browser storage is unavailable.', ok ? 'good' : 'bad'); if (ok) sfx('pick'); }
   return ok;
 }
-function autosave() { if (G.mode === 'play' && G.party && partyAlive()) saveGame(0, true); }
+function autosave() { if (G.mode === 'play' && G.party && G.map && partyAlive() && !anyHostileNear(10)) saveGame(0, true); }
 function readSave(slot) { const s = lsGet(SAVE_KEY + slot); if (!s) return null; try { const d = JSON.parse(s); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
 function saveInfo(slot) { const d = readSave(slot); return d ? d.info : null; }
 function saveStamp(slot) { const d = readSave(slot); return d ? d.stamp : -1; }

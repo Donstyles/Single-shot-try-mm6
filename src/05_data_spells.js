@@ -87,7 +87,7 @@ D('deathcall', 'dark', 6, 'Death’s Call', 18, 'enemy', { kind: 'special', sp: 
 D('blackflame', 'dark', 7, 'Black Flame', 24, 'enemy', { kind: 'burst', elem: 'dark', base: 20, die: 13, rad: 2.2 }, 'A bloom of lightless fire. 20 + 1d13 per skill.');
 D('eclipse', 'dark', 8, 'Eclipse', 36, 'none', { kind: 'all', elem: 'dark', base: 40, die: 10, selfDmg: 0.1 }, 'The sun goes out. 40 + 1d10 per skill to every foe in sight, at a cost in blood.');
 for (const s of SPELL_LIST) {
-  ITEMS['book_' + s.id] = { name: 'Book of ' + s.name, kind: 'book', spell: s.id, val: Math.round(60 * s.lv * s.lv * (s.school === 'light' || s.school === 'dark' ? 2 : 1)), icon: 'book:' + s.school, d: 'Teaches ' + s.name + ' (' + SCHOOL_NAME[s.school] + ' Magic, ' + MASTERY[s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3] + ').' };
+  ITEMS['book_' + s.id] = { name: 'Book of ' + s.name, kind: 'book', spell: s.id, val: Math.round((30 * s.lv * s.lv + 20) * (s.school === 'light' || s.school === 'dark' ? 2 : 1)), icon: 'book:' + s.school, d: 'Teaches ' + s.name + ' (' + SCHOOL_NAME[s.school] + ' Magic, ' + MASTERY[s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3] + ').' };
   if (!s.noScroll) ITEMS['scroll_' + s.id] = { name: 'Scroll of ' + s.name, kind: 'scroll', spell: s.id, val: 25 * s.lv * (s.lv > 4 ? 2 : 1), icon: 'scroll', d: 'Casts ' + s.name + ' once. Anyone can read it.' };
 }
 const spellRank = s => s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3;

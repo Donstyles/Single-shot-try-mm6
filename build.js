@@ -9,7 +9,7 @@ const js = '(function(){\n"use strict";\nconst ASSET_DATA=' + JSON.stringify(ass
 const css = fs.readFileSync('src/style.css', 'utf8');
 const body = fs.readFileSync('src/body.html', 'utf8');
 const head = '<title>Embercrown</title>\n' +
-  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap">\n' +
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@700&family=VT323&display=swap">\n' +
   '<style>\n' + css + '\n</style>\n';
 const frag = head + body + '\n<script>\n' + js + '\n</script>\n';
 if (!fs.existsSync('dist')) fs.mkdirSync('dist');

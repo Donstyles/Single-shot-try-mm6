@@ -50,7 +50,7 @@ const STRUCT = [
 function newMap(id, w, h) {
   const n = w * h;
   return { id, w, d: h, t: new Uint8Array(n), h: new Int8Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
-    seen: new Uint8Array(n), vis: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
+    seen: new Uint8Array(n), vis: new Uint8Array(n), lb: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
 }
 const inMap = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.d;
 function canStand(m, x, y) {
@@ -76,7 +76,8 @@ function stepOK(m, x0, y0, x1, y1, fly) {
 function occAt(m, x, y) { return m.occ[y * m.w + x]; }
 function rebuildOcc(m) {
   m.occ.fill(0);
-  for (const o of m.objs) if (o.block && !o.gone) m.occ[o.y * m.w + o.x] = -2;
+  if (!m.lb) m.lb = new Uint8Array(m.w * m.d); m.lb.fill(0);
+  for (const o of m.objs) if (o.block && !o.gone) { m.occ[o.y * m.w + o.x] = -2; if (o.k === 'gate') m.lb[o.y * m.w + o.x] = 1; }
   for (let i = 0; i < m.mons.length; i++) { const mo = m.mons[i]; if (mo.hp > 0) m.occ[mo.y * m.w + mo.x] = i + 1; }
   if (G.party && G.map === m) for (const t of G.party.trail) m.occ[t.y * m.w + t.x] = -1;
 }
@@ -121,7 +122,7 @@ function los(m, x0, y0, x1, y1) {
     const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
     if (x === x1 && y === y1) return true;
     const i = y * m.w + x;
-    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax) return false;
+    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
   }
 }
 // multi-source BFS distance field from the party (for monster pursuit)
@@ -159,7 +160,7 @@ function computeFOV(m, px, py, rad) {
     for (let k = 0; k < rad * 2; k++) {
       const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
       if (!inMap(m, x, y)) return; if ((x - px) * (x - px) + (y - py) * (y - py) > rad * rad) return;
-      mark(x, y); const i = y * w + x; if (m.s[i] || m.t[i] === 0) return;
+      mark(x, y); const i = y * w + x; if (m.s[i] || m.t[i] === 0 || (m.lb && m.lb[i])) return;
       if (x === tx && y === ty) return;
     }
   };

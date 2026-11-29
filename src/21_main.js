@@ -25,7 +25,8 @@ function updateHover() {
     const z = tileH(m, o.x, o.y), sx = wpx(o.x, o.y) - camX, sy = wpy(o.x, o.y, z) - camY;
     if (px >= sx - 7 && px <= sx + 7 && py >= sy - 13 && py <= sy + 3) { RN.hoverObj = o; return; }
   }
-  const t = pickTile(m, px, py);
+  let t = pickTile(m, px, py);
+  if (t && !m.outdoor && m.s[t.y * m.w + t.x]) { for (const [ox, oy] of [[-1, -1], [-1, 0], [0, -1], [1, 1], [1, 0], [0, 1]]) { const nx = t.x + ox, ny = t.y + oy; if (inMap(m, nx, ny) && m.seen[ny * m.w + nx] && canStand(m, nx, ny)) { t = { x: nx, y: ny }; break; } } }
   if (t) {
     const i = t.y * m.w + t.x; if (!m.outdoor && !m.seen[i]) return;
     RN.hover = t; const p = m.p[i], ev = m.ev[i];
@@ -58,7 +59,7 @@ function interactNearby() {
   const ev = m.ev[P_.y * m.w + P_.x]; if (ev) { if (ev.type === 'bld') openBuilding(ev.id); else if (ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev.type === 'exit') afterStep(); return; }
   log('Nothing here to use.', 'dim');
 }
-function cycleTarget() { const list = G.map.mons.filter(monVisible).sort((a, b) => dist(a.x, a.y, G.party.x, G.party.y) - dist(b.x, b.y, G.party.x, G.party.y)); if (!list.length) return; const i = list.indexOf(G.target); G.target = list[(i + 1) % list.length]; }
+function cycleTarget() { const list = G.map.mons.filter(monVisible).sort((a, b) => dist(a.x, a.y, G.party.x, G.party.y) - dist(b.x, b.y, G.party.x, G.party.y)); if (!list.length) return; const i = G.target ? list.indexOf(G.target) : -1; G.target = list[(i + 1) % list.length]; log('Target: ' + MON[G.target.id].name + '.', 'dim'); }
 function passTurn() { let any = false; for (const ch of G.party.members) if (canAct(ch) && ch.rec <= 0) { ch.rec = 0.7; any = true; } if (any) uiDirty = true; }
 function onKey(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -70,7 +71,7 @@ function onKey(e) {
     if (k === 'Escape') { if (w.o.esc && w.acts[w.o.esc]) w.acts[w.o.esc](); else if (!w.o.noClose) w.close(); e.preventDefault(); }
     else if (k === 'Enter' && w.o.enter) { if (w.o.enter === '_close') w.close(); else if (w.acts[w.o.enter]) w.acts[w.o.enter](); e.preventDefault(); }
     else if (k >= '1' && k <= '4' && w.acts.who) { w.acts.who(String(+k - 1)); }
-    else if ((k === 'i' || k === 'j' || k === 'm' || k === 'b') && !w.o.noClose && G.mode === 'play' && !G.pick) { w.close(); }
+    else if ((k === 'i' || k === 'j' || k === 'm' || k === 'b' || k === 'c') && !w.o.noClose && G.mode === 'play' && !G.pick) { const same = w.o.key === k || (w.o.key === 'b' && k === 'c'); closeAllWins(); uiDirty = true; if (!same) { if (k === 'i') openChar(G.party.sel, 'inv'); else if (k === 'j') openJournal(); else if (k === 'm') openMap(); else openSpellbook(G.party.sel); } }
     return;
   }
   if (G.mode !== 'play') return;
@@ -78,11 +79,11 @@ function onKey(e) {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'].includes(k)) e.preventDefault();
   KEYS[k] = true;
   if (e.repeat) return;
-  if (k >= '1' && k <= '4') { const i = +k - 1; if (G.pick && G.pick.type === 'ally') { const p = G.pick; cancelPick(); p.cb(i); } else if (P_.sel === i) openChar(i); else { P_.sel = i; uiDirty = true; } }
+  if (k >= '1' && k <= '4') { const i = +k - 1; if (G.pick && G.pick.type === 'ally') { const p = G.pick; cancelPick(); p.cb(i); } else { P_.sel = i; uiDirty = true; } }
   else if (k === 'Escape') { if (G.pick) cancelPick(); else if (P_.path) P_.path = null; else openMenu(); }
   else if (k === 'Enter') setTB(!G.tb);
   else if (k === 'q') { selectNextReady(); quickCast(P_.sel); }
-  else if (k === 'c' || k === 'b') openSpellbook(P_.sel);
+  else if (k === 'c' || k === 'b') openSpellbook(CLASSES[P_.members[P_.sel].cls].sp ? P_.sel : (P_.lastCaster != null ? P_.lastCaster : P_.sel));
   else if (k === 'i') openChar(P_.sel, 'inv'); else if (k === 'j') openJournal(); else if (k === 'm') openMap(); else if (k === 'r') openRest();
   else if (k === 'e') interactNearby(); else if (k === 'Tab') cycleTarget();
   else if (k === '=' || k === '+') { RN.userZoom++; resizeView(); } else if (k === '-') { RN.userZoom--; resizeView(); }
@@ -100,20 +101,26 @@ function heldKeys() {
   if ((KEYS[' '] || KEYS.f) && readyOrder().length) { if (nearestTarget()) partyAttack(null); }
 }
 let movingByKeys = 0;
+let frameErrs = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
-  if (G.mode === 'title') drawTitle(dt);
-  else if (G.map && G.party && G.party.vis) {
-    if (movingByKeys > 0) movingByKeys -= dt;
-    if (G.mode === 'play' && !uiBusy()) {
-      heldKeys();
-      if (G.tb) { if (!tbWaiting()) simulate(dt * 1.6); else { selectNextReady(); followPath(); } } else simulate(dt);
-      if (!G.tb) followPath(); else if (!tbWaiting()) { /* sim running */ }
-      const g = G.party.goal; if (g && g.mon && !G.party.mv) { if (g.mon.hp <= 0) { G.party.goal = null; G.party.path = null; } else if (inMelee(g.mon)) { G.party.goal = null; G.party.path = null; partyAttack(g.mon); } }
-    }
-    animTick(dt); updateFX(dt); updateHover(); drawWorld(dt); updateHUD();
-  }
   requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  try {
+    if (G.mode === 'title') drawTitle(dt);
+    else if (G.map && G.party && G.party.vis) {
+      if (movingByKeys > 0) movingByKeys -= dt;
+      if (G.mode === 'play' && !uiBusy()) {
+        heldKeys();
+        if (G.tb) { if (!tbWaiting()) simulate(dt * 1.6); else { selectNextReady(); followPath(); } } else { simulate(dt); followPath(); }
+        const g = G.party.goal; if (g && g.mon && !G.party.mv) { if (g.mon.hp <= 0) { G.party.goal = null; G.party.path = null; } else if (inMelee(g.mon)) { G.party.goal = null; G.party.path = null; partyAttack(g.mon); } }
+      }
+      animTick(dt); updateFX(dt); updateHover(); drawWorld(dt); updateHUD();
+    }
+  } catch (e) {
+    // never let one bad frame stop the game: drop transient effects and carry on
+    if (frameErrs++ < 5) console.error(e);
+    FX.projs = []; FX.parts = []; FX.rings = []; FX.floats = []; RN.ctx.globalAlpha = 1; RN.ctx.globalCompositeOperation = 'source-over';
+  }
 }
 function boot(hot) {
   RN.cv = $('world'); RN.ctx = RN.cv.getContext('2d'); RN.ov = $('overlay'); RN.octx = RN.ov.getContext('2d');

@@ -25,9 +25,10 @@ function regionNeighbor(def, dir) {
 }
 function setDecal(m, x, y, name, lvl) { const i = y * m.w + x; (m.decals[i] || (m.decals[i] = [])).push([name, lvl || 0]); }
 // building footprint 3x3 behind door mat at (dx,dy); face 'y' => door on +y face (footprint y-3..y-1), 'x' => +x face
-function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal) {
-  const fx0 = face === 'y' ? dx - 1 : dx - 3, fy0 = face === 'y' ? dy - 3 : dy - 1;
-  for (let y = fy0; y < fy0 + 3; y++) for (let x = fx0; x < fx0 + 3; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = STRUCT[sid].wall; m.fix[i] = 1; }
+function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
+  bw = bw || 3; bd = bd || 3;
+  const fx0 = face === 'y' ? dx - (bw >> 1) : dx - bd, fy0 = face === 'y' ? dy - bd : dy - (bw >> 1); const fw = face === 'y' ? bw : bd, fh = face === 'y' ? bd : bw;
+  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = STRUCT[sid].wall; m.fix[i] = 1; }
   const n = STRUCT[sid].n, top = Math.max(0, n - 1);
   if (face === 'y') {
     setDecal(m, dx, dy - 1, (decal || 'door') + 'l', 0);
@@ -92,7 +93,8 @@ function genRegion(def) {
     blds.forEach((bid, k) => {
       const b = BUILDINGS[bid]; const sl = TOWN_SLOTS[k]; if (!sl) return;
       const dx = cx + sl[0], dy = cy + sl[1];
-      stampBuilding(m, dx, dy, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind]);
+      if (b.kind === 'castle') { stampBuilding(m, dx, dy, 'y', 5, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind], null, 5, 4); for (const [ox, oy] of [[-2, -4], [2, -4], [-2, -1], [2, -1]]) m.s[(dy + oy) * S + dx + ox] = 11; setDecal(m, dx - 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winr', 3); }
+      else stampBuilding(m, dx, dy, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind]);
       b.map = def.id; b.x = dx; b.y = dy;
       const row = sl[1] + 1; if (!used.includes(row)) used.push(row);
     });
@@ -194,7 +196,7 @@ function genRegion(def) {
       acc += pct; if (r < acc) { m.p[i] = pid; break; }
     }
   }
-  // keep road shoulders clear of blocking props near gates
+  m.safe = new Uint8Array(S * S); for (const t of m.towns || []) for (let y = t.y - t.r; y <= t.y + t.r; y++) for (let x = t.x - t.r; x <= t.x + t.r; x++) if (inMap(m, x, y)) m.safe[y * S + x] = 1;
   m.anchors = anchors;
   return m;
 }
@@ -202,6 +204,7 @@ function genRegion(def) {
 // ---------- dungeons ----------
 const THEME = {
   cave: { organic: 1, floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
+  grotto: { organic: 1, floor: T.SAND, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.BARREL, P.CRATE, P.REEDS, P.BONES], amb: '#060c12', pools: 0.9 },
   crypt: { pillars: 1, floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
   tomb: { pillars: 1, floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
   ice: { organic: 1, floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
@@ -256,6 +259,9 @@ function genDungeon(def) {
     if (adj) wallq.push(i);
   }
   for (const i of wallq) { m.t[i] = th.wall; m.s[i] = th.struct; m.h[i] = BH; }
+  // walls standing in front of floor (from the camera) are drawn low so they do not hide it
+  m.low = new Uint8Array(W * H);
+  for (const i of wallq) { const x = i % W, y = (i / W) | 0; for (const [ox, oy] of [[-1, 0], [0, -1], [-1, -1]]) { const nx = x + ox, ny = y + oy; if (inMap(m, nx, ny)) { const j = ny * W + nx; if (m.t[j] && !m.s[j]) { m.low[i] = 1; break; } } } }
   m.rooms = rooms; m.startRoom = start; m.bossRoom = boss;
   m.start = [start.cx, start.cy];
   const si = start.cy * W + start.cx; m.ev[si] = { type: 'exit' }; m.fix[si] = 1;

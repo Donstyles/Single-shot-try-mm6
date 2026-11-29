@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
         const cl = P_.members.findIndex(c => c.spells.curepoison && c.sp >= 4 && c.rec <= 0 && c.hp > 0); const sick = P_.members.findIndex(c => c.cond.poison && c.hp > 0 && c.hp < T.maxHP(c) * 0.6); if (cl >= 0 && sick >= 0) T.castSpell(cl, 'curepoison', { ally: sick });
       } else if (!P_.mv && (!P_.path || !P_.path.length)) {
         // rest if hurt, else walk to the nearest living monster or unopened chest
-        if (P_.members.some(c => c.hp < T.maxHP(c) * 0.6 || (T.maxSP(c) && c.sp < T.maxSP(c) * 0.3))) { P_.food = 10; T.restParty(8); }
+        if (P_.members.some(c => c.hp < T.maxHP(c) * 0.75 || (T.maxSP(c) && c.sp < T.maxSP(c) * 0.5) || c.cond.uncon)) { P_.food = 10; T.restParty(8); for (const c of P_.members) { delete c.cond.curse; delete c.cond.disease; } }
         const alive = m.mons.filter(o => o.hp > 0); if (!alive.length) break;
         const tgt = alive.sort((a, b) => Math.hypot(a.x - P_.x, a.y - P_.y) - Math.hypot(b.x - P_.x, b.y - P_.y))[stuck % alive.length];
         if (!T.walkTo(tgt.x, tgt.y, { mon: tgt })) { stuck++; const gt = m.objs.find(o => o.k === 'gate' && !o.gone); if (gt) { T.giveItem(T.mkItem(gt.key)); T.walkTo(gt.x, gt.y, { o: gt }); } }

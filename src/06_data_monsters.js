@@ -55,10 +55,10 @@ defMon('mage2', 'Warlock', 6, 20, { tint: [{ only: [185, 260], set: 330, s: 0.9,
 defMon('mage3', 'Voidcaller', 6, 33, { tint: [{ only: [185, 260], set: 280, s: 0.7, l: 0.5 }], cast: { elem: 'dark', ch: 80, col: '#8e478c', range: 8, m: 1.4 }, hpM: 0.8, fx: { eff: 'curse', ch: 15 }, keep: 4, fam: 'mage' });
 // --- undead & fiends ---
 defMon('skel1', 'Bone Acolyte', 18, 7, { undead: 1, res: { magic: 50, poison: 200, cold: 40 }, fam: 'undead' });
-defMon('skel2', 'Grave Priest', 18, 15, { tint: tH(120, 0.8), undead: 1, cast: { elem: 'dark', ch: 55, col: '#8e478c', range: 7, m: 1.2 }, fx: { eff: 'curse', ch: 15 }, res: { magic: 50, poison: 200, cold: 40 }, keep: 3, fam: 'undead' });
+defMon('skel2', 'Grave Priest', 18, 15, { tint: tH(120, 0.8), undead: 1, cast: { elem: 'dark', ch: 55, col: '#8e478c', range: 7, m: 1.2 }, fx: { eff: 'curse', ch: 8 }, res: { magic: 50, poison: 200, cold: 40 }, keep: 3, fam: 'undead' });
 defMon('skel3', 'Lich', 18, 32, { tint: tH(-110, 1.3), undead: 1, cast: { elem: 'cold', ch: 70, col: '#8aebf1', range: 8, m: 1.4, aoe: 1 }, fx: { eff: 'para', ch: 12 }, res: { magic: 60, poison: 200, cold: 100 }, keep: 4, fam: 'undead' });
-defMon('ghost1', 'Wisp', 30, 8, { fly: 1, ghost: 1, undead: 1, dtype: 'cold', res: { phys: 60, poison: 200, cold: 80 }, spd: 2.2, gold: [0, 0], drop: 6, fam: 'undead' });
-defMon('ghost2', 'Specter', 30, 15, { tint: tH(60), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'fear', ch: 25 }, res: { phys: 60, poison: 200, magic: 40 }, spd: 2.4, gold: [0, 0], drop: 8, fam: 'undead' });
+defMon('ghost1', 'Wisp', 30, 8, { fly: 1, ghost: 1, undead: 1, dtype: 'cold', res: { phys: 45, poison: 200, cold: 80 }, spd: 2.2, gold: [0, 0], drop: 6, fam: 'undead' });
+defMon('ghost2', 'Specter', 30, 15, { tint: tH(60), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'fear', ch: 12 }, res: { phys: 50, poison: 200, magic: 40 }, spd: 2.4, gold: [0, 0], drop: 8, fam: 'undead' });
 defMon('ghost3', 'Banshee', 30, 30, { tint: tH(140, 0.6, 1.25), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'drain', ch: 40 }, res: { phys: 70, poison: 200, magic: 50 }, spd: 2.8, gold: [0, 0], drop: 10, fam: 'undead' });
 defMon('ghost4', 'Frost Wraith', 30, 21, { tint: tH(-20, 0.5, 1.35), fly: 1, ghost: 1, undead: 1, dtype: 'cold', fx: { eff: 'para', ch: 10 }, res: { phys: 60, poison: 200, cold: 200, fire: -50 }, spd: 2.5, gold: [0, 0], drop: 8, fam: 'undead' });
 defMon('shade1', 'Shade', 16, 13, { ac: 34, hpM: 0.8, dtype: 'dark', res: { phys: 30, dark: 100 }, spd: 3, fam: 'shade' });
@@ -77,7 +77,7 @@ defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'co
 defBoss('boss_brack', 'Captain Brack', 0, 13, { tint: [{ only: [185, 260], set: 150, s: 0.6, l: 0.7 }], fam: 'outlaw' });
 defBoss('boss_tide', 'The Drowned Hierophant', 30, 16, { tint: tH(-30, 1.2), fly: 1, ghost: 1, undead: 1, cast: { elem: 'cold', ch: 60, col: '#8aebf1', range: 8, m: 1.3, aoe: 1 }, res: { phys: 50, poison: 200, cold: 200 }, fam: 'undead' });
 defBoss('boss_gutter', 'The Gutter Prince', 6, 14, { tint: [{ only: [185, 260], set: 100, s: 0.5, l: 0.6 }], fx: { eff: 'poison', ch: 35 }, spd: 3.4, rec: 1.5, fam: 'outlaw' });
-defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 30 }, res: { poison: 200, magic: 40 }, fam: 'cult' });
+defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 12 }, res: { poison: 200, magic: 40 }, fam: 'cult' });
 defBoss('boss_maw', 'The Amber Maw', 26, 18, { scale: 3, spd: 1.8, res: { phys: 50 }, fx: { eff: 'break', ch: 15 }, hpM: 6, fam: 'ooze' });
 defBoss('boss_khepra', 'Sand King Khepra', 18, 22, { tint: tH(-150, 1.3, 1.1), undead: 1, cast: { elem: 'fire', ch: 45, col: '#f4b41b', range: 8, m: 1.3 }, fx: { eff: 'curse', ch: 25 }, res: { magic: 50, poison: 200, fire: 60 }, fam: 'undead' });
 defBoss('boss_prophet', 'The Cinder Prophet', 2, 24, { tint: [{ only: [185, 260], set: 40, s: 1.4, l: 1.2 }], cast: { elem: 'fire', ch: 70, col: '#f4b41b', range: 8, m: 1.4, aoe: 1 }, res: { fire: 200 }, fam: 'cult' });

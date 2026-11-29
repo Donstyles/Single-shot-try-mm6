@@ -1,5 +1,5 @@
 <title>Embercrown</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@700&family=VT323&display=swap">
 <style>
 /* Embercrown — one dark world, parchment windows cut from the supplied UI kit.
    Layout: full-bleed pixel canvas; HUD pinned to the edges; modal windows centred. */
@@ -7,10 +7,10 @@
   color-scheme:dark;
   --night:#14121c; --night2:#221d2b; --night3:#342c40; --ink:#35262b; --ink2:#6e5848; --parch:#dbcb9b; --parch2:#c9b680; --parch3:#efe4c0;
   --gold:#d9ac3b; --gold2:#ffd776; --silver:#c1d1e0; --hp:#c8402f; --sp:#3f86c0; --good:#3f8f24; --bad:#c0392b; --quest:#8e478c;
-  --font:'Pixelify Sans','VT323',ui-monospace,'Courier New',monospace;
+  --font:'Jersey 15','VT323',ui-monospace,'Courier New',monospace; --display:'Pixelify Sans','Jersey 15',ui-monospace,monospace;
   --img-parch:none; --img-silver:none; --img-gold:none; --img-goldframe:none; --img-btn:none; --img-btng:none;
 }
-html,body{height:100%;margin:0;background:var(--night);color:var(--parch3);overflow:hidden;font-family:var(--font);font-size:16px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{height:100%;margin:0;background:var(--night);color:var(--parch3);overflow:hidden;font-family:var(--font);font-size:19px;line-height:1.15;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 #app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--night)}
@@ -18,7 +18,7 @@ html,body{height:100%;margin:0;background:var(--night);color:var(--parch3);overf
 #world{position:absolute;left:0;top:0;image-rendering:pixelated}
 #overlay{position:absolute;left:0;top:0;pointer-events:none}
 img.icon{image-rendering:pixelated;vertical-align:middle;display:inline-block}
-button{font-family:var(--font);font-size:15px;cursor:pointer;color:var(--ink)}
+button{font-family:var(--font);font-size:18px;cursor:pointer;color:var(--ink)}
 button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);outline-offset:1px}
 /* 9-slice pieces */
 .panel{border:15px solid var(--parch2);border-image:var(--img-parch) 5 fill / 15px stretch;image-rendering:pixelated;color:var(--ink);background:none}
@@ -26,14 +26,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .btn{border:9px solid var(--silver);border-image:var(--img-silver) 5 fill / 9px stretch;image-rendering:pixelated;padding:1px 8px;min-height:34px;color:var(--ink);background:none;font-weight:600;line-height:1.1;display:inline-flex;align-items:center;gap:6px;justify-content:center}
 .btn:hover:not(:disabled){filter:brightness(1.08)} .btn:active:not(:disabled){transform:translateY(1px)}
 .btn.gold{border-image-source:var(--img-gold)} .btn:disabled{filter:grayscale(1) brightness(.8);cursor:default;opacity:.7}
-.btn.sm{min-height:28px;font-size:13px;padding:0 5px;border-width:6px;border-image-width:6px}
+.btn.sm{min-height:28px;font-size:16px;padding:0 5px;border-width:6px;border-image-width:6px}
 .btn.on{border-image-source:var(--img-gold)}
 /* HUD */
 #hud{position:absolute;inset:0;pointer-events:none;padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 #hud>*{pointer-events:auto}
 .hudbox{background:rgba(20,18,28,.82);border:2px solid #4a3f58;color:var(--parch3);padding:4px 8px}
 #topleft{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;max-width:46vw}
-#loc{font-weight:700;font-size:17px;color:var(--gold2)} #clock{font-size:13px;opacity:.9}
+#loc{font-size:21px;color:var(--gold2)} #clock{font-size:15px;opacity:.9}
 #purse{display:flex;gap:12px;font-weight:600;align-items:center} #purse span{display:inline-flex;align-items:center;gap:4px}
 #buffs{display:flex;gap:3px;flex-wrap:wrap;max-width:260px} .buff{width:26px;height:26px;background:var(--night2);border:2px solid var(--gold);display:grid;place-items:center}
 #topright{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
@@ -44,18 +44,18 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .pc.sel{border-image-source:var(--img-gold)} .pc.pickable{animation:pulse .7s infinite alternate}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.25)}}
 .pc .por{width:52px;height:52px;image-rendering:pixelated;background:#8fb0c8;border:2px solid var(--ink)}
-.pc .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.pc .nm{font-size:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
 .pc .gem{width:10px;height:10px;border:2px solid var(--ink);flex:none;background:#3f8f24} .pc .gem.wait{background:#e0b020} .pc .gem.down{background:#c0392b}
-.bar{height:9px;background:#3a2c30;border:2px solid var(--ink);position:relative;margin-top:2px} .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--hp)} .bar.sp i{background:var(--sp)}
-.bar b{position:absolute;inset:-3px 0 0 0;font-size:9px;line-height:11px;color:#fff;text-align:center;text-shadow:0 1px 0 #000;font-weight:600}
-.pc .cnd{position:absolute;left:14px;top:-2px;font-size:10px;padding:0 3px;color:#fff;font-weight:700;border:1px solid var(--ink)}
-.pc .lvup{position:absolute;right:12px;top:-4px;background:var(--gold2);color:var(--ink);font-size:10px;font-weight:700;padding:0 3px;border:1px solid var(--ink)}
-#log{position:absolute;left:8px;bottom:8px;width:min(330px,30vw);display:flex;flex-direction:column;justify-content:flex-end;gap:1px;pointer-events:none;font-size:13px;line-height:1.15;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
-#log div{transition:opacity 1s} #log .bad{color:#ff8a78} #log .good{color:#b6e36a} #log .gold{color:var(--gold2)} #log .quest{color:#e9a6f0;font-weight:700} #log .dim{color:#b8b0b8} #log .xp{color:#9fd8ff} #log .kill{color:#e8dcc0} #log .spell{color:#b9c8ff} #log .note{color:#fff275} #log .hint{color:#fff;background:rgba(60,40,90,.85);padding:3px 6px;border-left:3px solid var(--gold2);text-shadow:none;margin:2px 0}
+.bar{height:11px;background:#3a2c30;border:2px solid var(--ink);position:relative;margin-top:2px} .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--hp)} .bar.sp i{background:var(--sp)}
+.bar b{position:absolute;inset:-3px 0 0 0;font-size:12px;line-height:11px;color:#fff;text-align:center;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
+.pc .cnd{position:absolute;left:14px;top:-4px;font-size:13px;padding:0 3px;color:#fff;border:1px solid var(--ink)}
+.pc .lvup{position:absolute;right:12px;top:-5px;background:var(--gold2);color:var(--ink);font-size:13px;padding:0 3px;border:1px solid var(--ink)}
+#log{position:absolute;left:8px;bottom:8px;width:min(330px,30vw);display:flex;flex-direction:column;justify-content:flex-end;gap:1px;pointer-events:none;font-size:16px;line-height:1.1;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+#log div{transition:opacity 1s} #log .bad{color:#ff8a78} #log .good{color:#b6e36a} #log .gold{color:var(--gold2)} #log .quest{color:#e9a6f0;font-weight:700} #log .dim{color:#b8b0b8} #log .xp{color:#9fd8ff} #log .kill{color:#e8dcc0} #log .spell{color:#b9c8ff} #log .note{color:#fff275} #log .hurt{color:#ffb0a0} #log .hint{color:#fff;background:rgba(60,40,90,.85);padding:3px 6px;border-left:3px solid var(--gold2);text-shadow:none;margin:2px 0}
 #actions{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(2,auto);gap:4px;justify-items:stretch}
-#actions .btn{min-width:86px} #tbflag{grid-column:1/3;text-align:center;font-weight:700;color:var(--gold2);font-size:13px}
+#actions .btn{min-width:86px} #tbflag{grid-column:1/3;text-align:center;color:var(--gold2);font-size:16px}
 #banner{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}
-#banner h2{margin:0;font-size:34px;color:var(--gold2);letter-spacing:1px} #banner p{margin:2px 0 0;font-size:15px}
+#banner h2{margin:0;font-size:34px;font-family:var(--display);color:var(--gold2);letter-spacing:1px} #banner p{margin:2px 0 0;font-size:18px}
 #pickhint{position:absolute;left:50%;top:60px;transform:translateX(-50%);font-weight:700;color:var(--gold2);white-space:nowrap}
 #tbbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-weight:700;color:var(--ink);padding:0 10px;white-space:nowrap}
 /* modal windows */
@@ -63,51 +63,54 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .win{width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;position:relative}
 .win.small{width:min(460px,100%)} .win.mid{width:min(680px,100%)}
 .win>header{display:flex;align-items:center;gap:8px;padding:0 2px 6px;border-bottom:2px solid var(--ink2);margin-bottom:8px;flex-wrap:wrap}
-.win>header h3{margin:0;font-size:21px;flex:1;min-width:120px;font-weight:700} .win>header .sub{font-size:13px;color:var(--ink2);font-weight:400}
+.win>header h3{margin:0;font-size:26px;flex:1;min-width:120px;font-weight:400} .win>header .sub{font-size:16px;color:var(--ink2);font-weight:400}
 .win .body{overflow:auto;min-height:0;flex:1;scrollbar-color:var(--ink2) var(--parch2)}
 .tabs{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:8px} .tabs .btn{min-height:30px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .col{display:flex;flex-direction:column;gap:6px} .grow{flex:1;min-width:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px} @media (max-width:640px){.two{grid-template-columns:1fr}}
 .list{display:flex;flex-direction:column;gap:3px}
 .li{display:flex;align-items:center;gap:8px;padding:3px 6px;background:rgba(255,255,255,.22);border:2px solid transparent;cursor:pointer;min-height:34px}
-.li:hover{background:rgba(255,255,255,.4)} .li.sel{border-color:var(--ink);background:rgba(255,255,255,.5)} .li.dis{opacity:.55} .li .r{margin-left:auto;font-weight:700;white-space:nowrap}
-.muted{color:var(--ink2)} .small{font-size:13px} .ok{color:var(--good)} .no{color:var(--bad)} .q{color:var(--quest)} h4{margin:8px 0 4px;font-size:15px;border-bottom:1px solid var(--ink2)}
+.li:hover{background:rgba(255,255,255,.4)} .li.sel{border-color:var(--ink);background:rgba(255,255,255,.5)} .li.dis{opacity:.55} .li .r{margin-left:auto;white-space:nowrap}
+.muted{color:var(--ink2)} .small{font-size:16px} .ok{color:var(--good)} .no{color:var(--bad)} .q{color:var(--quest)} h4{margin:8px 0 4px;font-size:19px;font-weight:400;border-bottom:1px solid var(--ink2)}
 .slots{display:grid;grid-template-columns:repeat(6,46px);gap:3px}
 .slot{width:46px;height:46px;background:rgba(60,40,40,.16);border:2px solid var(--ink2);display:grid;place-items:center;position:relative;cursor:pointer}
 .slot:hover{background:rgba(255,255,255,.35)} .slot.sel{border-color:var(--bad);background:rgba(255,255,255,.55)} .slot.unid::after{content:'?';position:absolute;right:2px;top:-2px;font-weight:700;color:var(--quest);font-size:14px} .slot.brk{background:rgba(192,57,43,.3)}
-.slot .lbl{position:absolute;left:0;right:0;bottom:-1px;font-size:9px;text-align:center;color:var(--ink2);pointer-events:none}
+.slot .lbl{position:absolute;left:0;right:0;bottom:-1px;font-size:11px;text-align:center;color:var(--ink2);pointer-events:none}
 .eqgrid{display:grid;grid-template-columns:repeat(4,46px);gap:3px 3px}
 .stat{display:flex;justify-content:space-between;gap:8px;padding:1px 4px;border-bottom:1px dotted rgba(60,40,40,.3)} .stat b{font-weight:700}
-.detail{min-height:96px;background:rgba(255,255,255,.25);padding:6px 8px;border:2px solid var(--ink2)} .detail h5{margin:0 0 2px;font-size:16px} .detail p{margin:2px 0;font-size:13px}
+.detail{height:176px;overflow:auto;background:rgba(255,255,255,.25);padding:6px 8px;border:2px solid var(--ink2)} .detail h5{margin:0 0 2px;font-size:20px;font-weight:400} .detail p{margin:2px 0;font-size:16px}
 .bigspr{image-rendering:pixelated;width:96px;height:102px;flex:none} .speech{background:rgba(255,255,255,.3);border:2px solid var(--ink2);padding:8px 10px;line-height:1.3;min-height:70px}
-.verse{font-style:italic;font-size:18px;text-align:center}
+.verse{font-size:22px;text-align:center}
 .charsel{display:flex;gap:3px} .charsel .btn{min-width:34px;padding:0 4px}
-#tip{position:absolute;z-index:40;pointer-events:none;max-width:280px;background:var(--night);border:2px solid var(--gold);color:var(--parch3);padding:5px 8px;font-size:13px;line-height:1.25}
-#tip h5{margin:0 0 2px;font-size:15px;color:var(--gold2)} #tip p{margin:1px 0} #tip i{color:#c8bfa8} #tip b{color:#b6e36a;font-weight:600}
+#tip{position:absolute;z-index:40;pointer-events:none;max-width:280px;background:var(--night);border:2px solid var(--gold);color:var(--parch3);padding:5px 8px;font-size:16px;line-height:1.15}
+#tip h5{margin:0 0 2px;font-size:19px;font-weight:400;color:var(--gold2)} #tip p{margin:1px 0} #tip i{color:#c8bfa8} #tip b{color:#b6e36a;font-weight:600}
 /* title & creation */
 #title{position:absolute;inset:0;display:grid;place-items:center;z-index:30;background:radial-gradient(ellipse at 50% 30%,#3a2a48 0%,#1b1624 55%,#0e0c14 100%);padding:16px;overflow:auto}
-#title .logo{font-size:clamp(40px,9vw,92px);font-weight:700;color:var(--gold2);letter-spacing:2px;text-shadow:0 4px 0 #7a4a18,0 8px 0 #2a1a10;margin:0;line-height:1}
-#title .tag{color:#d8c8e8;margin:8px 0 22px;font-size:17px;text-align:center}
+#title .logo{font-size:clamp(40px,9vw,92px);font-weight:700;font-family:var(--display);color:var(--gold2);letter-spacing:2px;text-shadow:0 4px 0 #7a4a18,0 8px 0 #2a1a10;margin:0;line-height:1}
+#title .tag{color:#d8c8e8;margin:8px 0 22px;font-size:21px;text-align:center}
 #titlecv{image-rendering:pixelated;width:min(560px,90vw);height:auto;display:block;margin:0 auto 16px}
-.tmenu{display:flex;flex-direction:column;gap:8px;align-items:center} .tmenu .btn{min-width:220px;min-height:42px;font-size:18px}
+.tmenu{display:flex;flex-direction:column;gap:8px;align-items:center} .tmenu .btn{min-width:220px;min-height:42px;font-size:22px}
 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} @media (max-width:760px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ccard{padding:0 2px;display:flex;flex-direction:column;gap:4px;cursor:pointer} .ccard.sel{border-image-source:var(--img-gold)}
 .ccard input{font-family:var(--font);font-size:16px;width:100%;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:2px 4px}
 .pips{display:flex;gap:3px;align-items:center;justify-content:space-between} .pips .btn{min-width:28px}
-.chip{display:inline-flex;align-items:center;padding:1px 6px;border:2px solid var(--ink2);background:rgba(255,255,255,.3);cursor:pointer;font-size:13px;margin:1px} .chip.on{background:var(--gold2);border-color:var(--ink);font-weight:700} .chip.fix{background:var(--parch2);cursor:default;font-weight:700}
-kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid #6a5a78;font-family:var(--font);font-size:13px}
-#track{max-width:300px;cursor:pointer;font-size:14px;line-height:1.2} #track b{color:var(--gold2)} #track .small{font-size:12px;color:#d8d0c0}
+.chip{display:inline-flex;align-items:center;padding:1px 6px;border:2px solid var(--ink2);background:rgba(255,255,255,.3);cursor:pointer;font-size:17px;margin:1px} .chip.on{background:var(--gold2);border-color:var(--ink);font-weight:700} .chip.fix{background:var(--parch2);cursor:default;font-weight:700}
+kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid #6a5a78;font-family:var(--font);font-size:.9em}
+#track{max-width:320px;cursor:pointer;font-size:17px;line-height:1.1} #track b{color:var(--gold2);font-weight:400} #track .small{font-size:15px;color:#d8d0c0}
 @media (max-width:1239px){ #party{left:8px;transform:none} #log{bottom:96px} }
 @media (max-width:820px){
-  .pc{width:86px;grid-template-columns:1fr;gap:1px;justify-items:stretch} .pc .por{width:36px;height:36px;justify-self:center} .pc .nm{font-size:11px;justify-content:center} #log{bottom:118px;width:60vw;font-size:12px}
-  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:14px} #party{gap:2px;left:50%;transform:translateX(-50%)} #track{max-width:52vw;font-size:12px}
+  .pc{width:86px;grid-template-columns:1fr;gap:1px;justify-items:stretch} .pc .por{width:36px;height:36px;justify-self:center} .pc .nm{font-size:14px;justify-content:center} #log{bottom:118px;width:60vw;font-size:14px}
+  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:17px} #banner{top:26%} #party{gap:2px;left:50%;transform:translateX(-50%)} #track{max-width:52vw;font-size:14px}
   .slots{grid-template-columns:repeat(6,40px)} .slot{width:40px;height:40px} .eqgrid{grid-template-columns:repeat(4,40px)}
 }
 @media (max-height:520px) and (min-width:600px){
-  .pc{width:112px;grid-template-columns:34px 1fr;gap:4px} .pc .por{width:34px;height:34px} .pc .nm{font-size:12px} #party{left:8px;transform:none;gap:3px} #log{bottom:74px;width:40vw}
+  .pc{width:112px;grid-template-columns:34px 1fr;gap:4px} .pc .por{width:34px;height:34px} .pc .nm{font-size:14px} #party{left:8px;transform:none;gap:3px} #log{bottom:74px;width:40vw}
   #minimap{width:132px;height:82px} #actions{bottom:8px;grid-template-columns:repeat(2,auto)} #actions .btn{min-width:70px;min-height:30px} #tbflag{grid-column:1/3} #track{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pc.pickable{animation:none} #banner{transition:none}}
+
+b,strong{font-weight:400;color:inherit;text-shadow:.6px 0 0 currentColor}
+.stat b{text-shadow:none}
 
 </style>
 <div id="app">
@@ -475,7 +478,7 @@ const STRUCT = [
 function newMap(id, w, h) {
   const n = w * h;
   return { id, w, d: h, t: new Uint8Array(n), h: new Int8Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
-    seen: new Uint8Array(n), vis: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
+    seen: new Uint8Array(n), vis: new Uint8Array(n), lb: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
 }
 const inMap = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.d;
 function canStand(m, x, y) {
@@ -501,7 +504,8 @@ function stepOK(m, x0, y0, x1, y1, fly) {
 function occAt(m, x, y) { return m.occ[y * m.w + x]; }
 function rebuildOcc(m) {
   m.occ.fill(0);
-  for (const o of m.objs) if (o.block && !o.gone) m.occ[o.y * m.w + o.x] = -2;
+  if (!m.lb) m.lb = new Uint8Array(m.w * m.d); m.lb.fill(0);
+  for (const o of m.objs) if (o.block && !o.gone) { m.occ[o.y * m.w + o.x] = -2; if (o.k === 'gate') m.lb[o.y * m.w + o.x] = 1; }
   for (let i = 0; i < m.mons.length; i++) { const mo = m.mons[i]; if (mo.hp > 0) m.occ[mo.y * m.w + mo.x] = i + 1; }
   if (G.party && G.map === m) for (const t of G.party.trail) m.occ[t.y * m.w + t.x] = -1;
 }
@@ -546,7 +550,7 @@ function los(m, x0, y0, x1, y1) {
     const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
     if (x === x1 && y === y1) return true;
     const i = y * m.w + x;
-    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax) return false;
+    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
   }
 }
 // multi-source BFS distance field from the party (for monster pursuit)
@@ -584,7 +588,7 @@ function computeFOV(m, px, py, rad) {
     for (let k = 0; k < rad * 2; k++) {
       const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
       if (!inMap(m, x, y)) return; if ((x - px) * (x - px) + (y - py) * (y - py) > rad * rad) return;
-      mark(x, y); const i = y * w + x; if (m.s[i] || m.t[i] === 0) return;
+      mark(x, y); const i = y * w + x; if (m.s[i] || m.t[i] === 0 || (m.lb && m.lb[i])) return;
       if (x === tx && y === ty) return;
     }
   };
@@ -712,11 +716,12 @@ const ATYPES = {
 const TIER_VAL = [1, 4, 12, 32, 75, 160];
 for (const k in WTYPES) for (let t = 0; t < 6; t++) {
   const w = WTYPES[k];
-  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + w.n, kind: w.kind || 'weapon', slot: w.slot || 'main', skill: k, tier: t, dmg: [w.dmg[0], w.dmg[1] + (t >> 1), (w.dmg[2] || 0) + t * 2 + (t > 3 ? t - 3 : 0)], rec: w.rec, val: w.val * TIER_VAL[t], icon: w.icon + ':' + t };
+  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + w.n, kind: w.kind || 'weapon', slot: w.slot || 'main', skill: k, tier: t, dmg: [w.dmg[0], w.dmg[1] + t, (w.dmg[2] || 0) + t * 3], rec: w.rec, val: w.val * TIER_VAL[t], icon: w.icon + ':' + t };
 }
 for (const k in ATYPES) for (let t = 0; t < 6; t++) {
   const a = ATYPES[k];
-  ITEMS[k + t] = { name: TIER_NAMES[t] + ' ' + a.n, kind: 'armor', slot: a.slot, skill: a.skill, tier: t, ac: a.ac[0] + a.ac[1] * t, val: a.val * TIER_VAL[t], icon: a.icon + ':' + t, pen: a.pen || 0 };
+  const soft = k === 'leather' || k === 'cloak' || k === 'boots';
+  ITEMS[k + t] = { name: (soft ? ['Plain', 'Fine', 'Frostweave', 'Duskweave', 'Wyrmhide', 'Emberthread'][t] : TIER_NAMES[t]) + ' ' + a.n, kind: 'armor', slot: a.slot, skill: a.skill, tier: t, ac: a.ac[0] + a.ac[1] * t, val: a.val * TIER_VAL[t], icon: a.icon + ':' + t, pen: a.pen || 0 };
 }
 const RING_GEMS = ['Copper', 'Garnet', 'Moonstone', 'Amethyst', 'Emerald', 'Ruby'];
 for (let t = 0; t < 6; t++) {
@@ -819,9 +824,9 @@ function itemLines(it) { // description lines for tooltips
   if (d.kind === 'weapon' || d.kind === 'bow') { L.push('Damage ' + diceStr(d.dmg) + (d.kind === 'bow' ? ' (ranged)' : '')); L.push('Skill: ' + SKILLS[d.skill].n + ' · Recovery ' + d.rec.toFixed(1) + 's'); }
   if (d.ac) L.push('Armor +' + d.ac + (d.skill ? ' · Skill: ' + SKILLS[d.skill].n : ''));
   if (!it.idf) { L.push('<i>Not identified. Its properties are unknown.</i>'); return L; }
-  if (it.e) { const en = ENCH[it.e]; if (en.mod) L.push('<b>' + modText(en.mod, it.p) + '</b>'); else if (en.elem) L.push('<b>+1d' + (it.p + 2) + ' ' + RES_NAME[en.elem] + ' damage</b>'); else if (en.dmgp) L.push('<b>+' + it.p + ' damage</b>'); else L.push('<b>' + en.d + '</b>'); }
+  if (it.e) { const en = ENCH[it.e]; if (en.mod) L.push('<b>' + modText(en.mod, it.p) + '</b>'); else if (en.elem) L.push('<b>+1d' + (3 + (it.p >> 1)) + ' ' + RES_NAME[en.elem] + ' damage</b>'); else if (en.dmgp) L.push('<b>+' + it.p + ' damage</b>'); else L.push('<b>' + en.d + '</b>'); }
   if (d.mods) for (const k in d.mods) L.push('<b>' + modText(k, d.mods[k]) + '</b>');
-  if (d.wspec) { const en = ENCH[d.wspec]; L.push('<b>' + (en.elem ? '+1d' + (d.wp + 2) + ' ' + RES_NAME[en.elem] + ' damage' : en.dmgp ? '+' + d.wp + ' damage' : en.d) + '</b>'); }
+  if (d.wspec) { const en = ENCH[d.wspec]; L.push('<b>' + (en.elem ? '+1d' + (3 + (d.wp >> 1)) + ' ' + RES_NAME[en.elem] + ' damage' : en.dmgp ? '+' + d.wp + ' damage' : en.d) + '</b>'); }
   if (d.kind === 'potion' && it.p) L.push('Potency ' + it.p);
   if (d.d) L.push('<i>' + d.d + '</i>');
   return L;
@@ -923,7 +928,7 @@ D('deathcall', 'dark', 6, 'Death’s Call', 18, 'enemy', { kind: 'special', sp: 
 D('blackflame', 'dark', 7, 'Black Flame', 24, 'enemy', { kind: 'burst', elem: 'dark', base: 20, die: 13, rad: 2.2 }, 'A bloom of lightless fire. 20 + 1d13 per skill.');
 D('eclipse', 'dark', 8, 'Eclipse', 36, 'none', { kind: 'all', elem: 'dark', base: 40, die: 10, selfDmg: 0.1 }, 'The sun goes out. 40 + 1d10 per skill to every foe in sight, at a cost in blood.');
 for (const s of SPELL_LIST) {
-  ITEMS['book_' + s.id] = { name: 'Book of ' + s.name, kind: 'book', spell: s.id, val: Math.round(60 * s.lv * s.lv * (s.school === 'light' || s.school === 'dark' ? 2 : 1)), icon: 'book:' + s.school, d: 'Teaches ' + s.name + ' (' + SCHOOL_NAME[s.school] + ' Magic, ' + MASTERY[s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3] + ').' };
+  ITEMS['book_' + s.id] = { name: 'Book of ' + s.name, kind: 'book', spell: s.id, val: Math.round((30 * s.lv * s.lv + 20) * (s.school === 'light' || s.school === 'dark' ? 2 : 1)), icon: 'book:' + s.school, d: 'Teaches ' + s.name + ' (' + SCHOOL_NAME[s.school] + ' Magic, ' + MASTERY[s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3] + ').' };
   if (!s.noScroll) ITEMS['scroll_' + s.id] = { name: 'Scroll of ' + s.name, kind: 'scroll', spell: s.id, val: 25 * s.lv * (s.lv > 4 ? 2 : 1), icon: 'scroll', d: 'Casts ' + s.name + ' once. Anyone can read it.' };
 }
 const spellRank = s => s.lv <= 4 ? 1 : s.lv <= 6 ? 2 : 3;
@@ -990,10 +995,10 @@ defMon('mage2', 'Warlock', 6, 20, { tint: [{ only: [185, 260], set: 330, s: 0.9,
 defMon('mage3', 'Voidcaller', 6, 33, { tint: [{ only: [185, 260], set: 280, s: 0.7, l: 0.5 }], cast: { elem: 'dark', ch: 80, col: '#8e478c', range: 8, m: 1.4 }, hpM: 0.8, fx: { eff: 'curse', ch: 15 }, keep: 4, fam: 'mage' });
 // --- undead & fiends ---
 defMon('skel1', 'Bone Acolyte', 18, 7, { undead: 1, res: { magic: 50, poison: 200, cold: 40 }, fam: 'undead' });
-defMon('skel2', 'Grave Priest', 18, 15, { tint: tH(120, 0.8), undead: 1, cast: { elem: 'dark', ch: 55, col: '#8e478c', range: 7, m: 1.2 }, fx: { eff: 'curse', ch: 15 }, res: { magic: 50, poison: 200, cold: 40 }, keep: 3, fam: 'undead' });
+defMon('skel2', 'Grave Priest', 18, 15, { tint: tH(120, 0.8), undead: 1, cast: { elem: 'dark', ch: 55, col: '#8e478c', range: 7, m: 1.2 }, fx: { eff: 'curse', ch: 8 }, res: { magic: 50, poison: 200, cold: 40 }, keep: 3, fam: 'undead' });
 defMon('skel3', 'Lich', 18, 32, { tint: tH(-110, 1.3), undead: 1, cast: { elem: 'cold', ch: 70, col: '#8aebf1', range: 8, m: 1.4, aoe: 1 }, fx: { eff: 'para', ch: 12 }, res: { magic: 60, poison: 200, cold: 100 }, keep: 4, fam: 'undead' });
-defMon('ghost1', 'Wisp', 30, 8, { fly: 1, ghost: 1, undead: 1, dtype: 'cold', res: { phys: 60, poison: 200, cold: 80 }, spd: 2.2, gold: [0, 0], drop: 6, fam: 'undead' });
-defMon('ghost2', 'Specter', 30, 15, { tint: tH(60), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'fear', ch: 25 }, res: { phys: 60, poison: 200, magic: 40 }, spd: 2.4, gold: [0, 0], drop: 8, fam: 'undead' });
+defMon('ghost1', 'Wisp', 30, 8, { fly: 1, ghost: 1, undead: 1, dtype: 'cold', res: { phys: 45, poison: 200, cold: 80 }, spd: 2.2, gold: [0, 0], drop: 6, fam: 'undead' });
+defMon('ghost2', 'Specter', 30, 15, { tint: tH(60), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'fear', ch: 12 }, res: { phys: 50, poison: 200, magic: 40 }, spd: 2.4, gold: [0, 0], drop: 8, fam: 'undead' });
 defMon('ghost3', 'Banshee', 30, 30, { tint: tH(140, 0.6, 1.25), fly: 1, ghost: 1, undead: 1, dtype: 'magic', fx: { eff: 'drain', ch: 40 }, res: { phys: 70, poison: 200, magic: 50 }, spd: 2.8, gold: [0, 0], drop: 10, fam: 'undead' });
 defMon('ghost4', 'Frost Wraith', 30, 21, { tint: tH(-20, 0.5, 1.35), fly: 1, ghost: 1, undead: 1, dtype: 'cold', fx: { eff: 'para', ch: 10 }, res: { phys: 60, poison: 200, cold: 200, fire: -50 }, spd: 2.5, gold: [0, 0], drop: 8, fam: 'undead' });
 defMon('shade1', 'Shade', 16, 13, { ac: 34, hpM: 0.8, dtype: 'dark', res: { phys: 30, dark: 100 }, spd: 3, fam: 'shade' });
@@ -1012,7 +1017,7 @@ defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'co
 defBoss('boss_brack', 'Captain Brack', 0, 13, { tint: [{ only: [185, 260], set: 150, s: 0.6, l: 0.7 }], fam: 'outlaw' });
 defBoss('boss_tide', 'The Drowned Hierophant', 30, 16, { tint: tH(-30, 1.2), fly: 1, ghost: 1, undead: 1, cast: { elem: 'cold', ch: 60, col: '#8aebf1', range: 8, m: 1.3, aoe: 1 }, res: { phys: 50, poison: 200, cold: 200 }, fam: 'undead' });
 defBoss('boss_gutter', 'The Gutter Prince', 6, 14, { tint: [{ only: [185, 260], set: 100, s: 0.5, l: 0.6 }], fx: { eff: 'poison', ch: 35 }, spd: 3.4, rec: 1.5, fam: 'outlaw' });
-defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 30 }, res: { poison: 200, magic: 40 }, fam: 'cult' });
+defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 12 }, res: { poison: 200, magic: 40 }, fam: 'cult' });
 defBoss('boss_maw', 'The Amber Maw', 26, 18, { scale: 3, spd: 1.8, res: { phys: 50 }, fx: { eff: 'break', ch: 15 }, hpM: 6, fam: 'ooze' });
 defBoss('boss_khepra', 'Sand King Khepra', 18, 22, { tint: tH(-150, 1.3, 1.1), undead: 1, cast: { elem: 'fire', ch: 45, col: '#f4b41b', range: 8, m: 1.3 }, fx: { eff: 'curse', ch: 25 }, res: { magic: 50, poison: 200, fire: 60 }, fam: 'undead' });
 defBoss('boss_prophet', 'The Cinder Prophet', 2, 24, { tint: [{ only: [185, 260], set: 40, s: 1.4, l: 1.2 }], cast: { elem: 'fire', ch: 70, col: '#f4b41b', range: 8, m: 1.4, aoe: 1 }, res: { fire: 200 }, fam: 'cult' });
@@ -1150,10 +1155,10 @@ dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob
 dng('webwood', 'Webwood Hollow', 'cave', 3, { rooms: 8, w: 40, h: 40, mons: [['spider1', 6], ['bat1', 3], ['slime1', 2]], boss: 'boss_brood', guard: 'spider1', guards: 3, chests: 2, bossChest: ['q_ring'], bossDrop: ['q_broodfang'], density: 0.8, traps: 1 });
 dng('hideout', 'Bandit Hideout', 'mine', 6, { rooms: 10, mons: [['bandit1', 4], ['thug1', 4], ['poacher1', 3]], boss: 'boss_marta', guard: 'thug1', chests: 3, special: [{ t: 'prisoner', id: 'pris_wren', n: 0 }], locked: 1 });
 dng('barrow', 'Hollow Oak Barrow', 'crypt', 8, { rooms: 10, mons: [['skel1', 5], ['ghost1', 3], ['bat2', 2]], boss: 'boss_barrow', guard: 'skel1', chests: 3 });
-dng('grotto', "Smugglers' Grotto", 'cave', 10, { rooms: 11, mons: [['bandit2', 5], ['slime2', 3], ['thug1', 2], ['mage1', 2]], boss: 'boss_brack', guard: 'bandit2', chests: 4, bossChest: ['q_tome'], locked: 1 });
-dng('sunken', 'The Sunken Temple', 'temple', 13, { rooms: 12, w: 50, h: 50, mons: [['ghost1', 3], ['slime2', 4], ['skel1', 3], ['ghost2', 2], ['cult1', 2]], boss: 'boss_tide', guard: 'ghost2', chests: 4, bossChest: ['q_pearl'] });
+dng('grotto', "Smugglers' Grotto", 'grotto', 10, { rooms: 11, mons: [['bandit2', 5], ['slime2', 3], ['thug1', 2], ['mage1', 2]], boss: 'boss_brack', guard: 'bandit2', chests: 4, bossChest: ['q_tome'], locked: 1 });
+dng('sunken', 'The Sunken Temple', 'temple', 13, { rooms: 12, w: 50, h: 50, mons: [['ghost1', 3], ['slime2', 4], ['skel1', 3], ['ghost2', 2], ['cult1', 2]], boss: 'boss_tide', guard: 'ghost2', guards: 2, chests: 4, bossChest: ['q_pearl'], density: 0.75 });
 dng('sewers', 'Highspire Sewers', 'sewer', 11, { rooms: 12, w: 50, h: 50, mons: [['slime2', 3], ['spider2', 3], ['bat2', 3], ['bandit2', 3], ['mage1', 1]], boss: 'boss_gutter', guard: 'bandit2', chests: 4, bossChest: ['q_chalice'], wide: 1 });
-dng('catacombs', 'Mire Catacombs', 'crypt', 15, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['skel1', 3], ['ghost2', 3], ['shade1', 2]], boss: 'boss_morwen', guard: 'skel2', chests: 4, locked: 1 });
+dng('catacombs', 'Mire Catacombs', 'crypt', 15, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['skel1', 3], ['ghost2', 3], ['shade1', 2]], boss: 'boss_morwen', guard: 'skel2', guards: 2, chests: 4, locked: 1, density: 0.8 });
 dng('den', 'Witchlight Den', 'bog', 14, { rooms: 10, mons: [['slime3', 5], ['spider2', 4], ['gsh2', 2]], boss: 'boss_maw', guards: 3, guard: 'slime3', chests: 3 });
 dng('sandtomb', 'Tomb of the Sand King', 'tomb', 17, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['spider3', 3], ['cult1', 3], ['imp1', 2]], boss: 'boss_khepra', guard: 'skel2', chests: 5, bossChest: ['q_scepter'], locked: 1, traps: 6 });
 dng('sanctum', 'Cinder Sanctum', 'tomb', 19, { rooms: 11, mons: [['cult2', 5], ['cult1', 3], ['imp1', 4]], boss: 'boss_prophet', guard: 'cult2', chests: 4, bossChest: ['art_phoenix'] });
@@ -1225,6 +1230,8 @@ region('gloamreach', 'Gloamreach', 'shadow', 2, 2, 909, { lvl: 33,
     { t: 'chest', id: 'gl_cache', x: 70, y: 36, tl: 6 }],
   roads: [['lastlantern', 'N'], ['lastlantern', 'W'], ['lastlantern', 'shadebarrow'], ['lastlantern', 'citadel']],
   scatter: { n: 46, mons: [['shade2', 3], ['shade3', 3], ['ghost3', 3], ['skel3', 2], ['knight3', 3], ['mage3', 2], ['imp3', 2], ['bandit4', 3]] } });
+// where each dungeon's door stands in the overworld (known up front so saves made underground can always get out)
+for (const rid in REGIONS) for (const f of REGIONS[rid].features || []) if (f.t === 'dungeon') { DUNGEONS[f.id].door = { map: rid, x: f.x, y: f.y }; DUNGEONS[f.id].out = { map: rid, x: f.x, y: f.y + 1 }; }
 const WAYSTONE_LINES = [
   'Nine stones stand where the old roads ran;', 'find all nine, and read them as one.', 'The first king hid what the crown could not keep', 'under the ring where the green hills sleep.',
   'Seek the stones that stand in a round,', 'in the hollow where luck is found.', 'Dig not with spade, nor break with blow;', 'the ninth stone read, the earth will know.', 'What was buried there is yours, who walked the whole of the realm.'];
@@ -1249,28 +1256,28 @@ Object.assign(ITEMS, {
   q_shard3: { name: 'Ember Shard (Shadow)', kind: 'quest', icon: 'shard:fire', d: 'A fragment of the Ember Crown, dim and sullen.' },
   seal_wood: { name: 'Seal of Whisperwood', kind: 'quest', icon: 'coin', d: 'Lady Ysolde’s endorsement.' }, seal_coast: { name: 'Seal of Saltcoast', kind: 'quest', icon: 'coin', d: 'Admiral Corvane’s endorsement.' },
   seal_fen: { name: 'Seal of Mirefen', kind: 'quest', icon: 'coin', d: 'Thane Gudrun’s endorsement.' }, seal_dunes: { name: 'Seal of Sarn', kind: 'quest', icon: 'coin', d: 'Emir Hazan’s endorsement.' },
-  key_vault: { name: 'Royal Vault Key', kind: 'quest', icon: 'key:1', d: 'Four seals, one key. The vault lies north-west of Highspire.' },
+  key_vault: { name: 'Royal Vault Key', kind: 'quest', icon: 'key:1', d: 'Four seals, one key. The vault lies north of Highspire.' },
   embercrown: { name: 'The Ember Crown', kind: 'quest', icon: 'crown', d: 'Reforged. The gate of the Obsidian Citadel will know it.' },
 });
 const NPCS = {};
 function npc(id, name, row, tint, greet, topics, o) { NPCS[id] = Object.assign({ id, name, row, tint, greet, topics: topics || [] }, o || {}); }
 const TB = h => [{ only: [185, 260], set: h, s: 0.8, l: 0.9 }];
 npc('reeve', 'Reeve Aldous', 2, TB(100), 'Welcome to Millhaven, such as it is. You have the look of people who can use those weapons.', [
-  ['The realm', 'King Aldren died with no heir, and his crown was broken the same night. Regent Maelis holds Highspire, to the north. Beyond her walls, every road is somebody’s hunting ground.'],
+  ['The realm', 'King Aldren died with no heir, and his crown was broken the same night. Regent Maelis holds Highspire, to the north-east. Beyond her walls, every road is somebody’s hunting ground.'],
   ['Millhaven', 'Smith, armourer, chapel, drill yard. The halls of magic take initiates. If you are hurt, see Sister Wynn. If you are rich, see me about the roof.'],
-  ['The Hollow King', 'Malgrim was the old king’s sorcerer. Now he is something else, and he sits in a black citadel in Gloamreach, far to the south-east. That is all I know, and more than I like.']]);
+  ['The Hollow King', 'Malgrim was the old king’s sorcerer. Now he is something else, and he sits in a black citadel in Gloamreach, far to the south. That is all I know, and more than I like.']]);
 npc('mirren', 'Old Mirren', 6, TB(300), 'Mind the cauldron, dears.', [['Brewing', 'Pick redcap berries, sunpetals and frostbloom in the wild. Carry an empty bottle, use the herb, and you have a potion. Pour one potion into another and you may get something better — red and yellow make orange, blue and yellow make green, red and blue make purple.']]);
-npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud. Not many walk out east of town to see me.', [['Webwood Hollow', 'South-east of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
+npc('tobin', 'Farmer Tobin', 2, TB(40), 'Don’t mind the mud. Not many walk out south-east of town to see me.', [['Webwood Hollow', 'South of town, past the pond. Spiders the size of sheep. They took two of my sheep, come to think of it.']]);
 npc('bard', 'Wandering Bard', 4, TB(320), 'A song for a copper? No? Then advice, which is free and worth it.', [
   ['Fighting', 'Press Space or F to strike with whoever is ready. Q throws the selected hero’s quick spell. Press Enter and time itself waits on your word — use it when the fight turns ugly.'],
   ['Growing stronger', 'Experience is not enough. Visit a training yard to gain the level, then spend skill points on your character sheet. Experts and masters in far towns will teach the higher arts of a skill once you are practised enough.']]);
-npc('ysolde', 'Lady Ysolde', 4, TB(130), 'Whisperwood keeps its own counsel, and so do I. Speak.', [['Whisperwood', 'The forest fed three towns once. Now Red Marta’s bandits take a toll on every cart, and the old barrow in the north-east has started to breathe.']]);
+npc('ysolde', 'Lady Ysolde', 4, TB(130), 'Whisperwood keeps its own counsel, and so do I. Speak.', [['Whisperwood', 'The forest fed three towns once. Now Red Marta’s bandits take a toll on every cart, and the old barrow in the east has started to breathe.']]);
 npc('fenn', 'Captain Fenn', 4, TB(90), 'Rangers stand easy. What do you need?', [['Weapon training', 'I can make an Expert of anyone who has put real hours into a weapon — skill of four or better. For Masters, seek Ser Brannoch in Highspire.']], { teach: { skills: ['sword', 'axe', 'spear', 'bow', 'dagger', 'mace', 'staff'], rank: 2, cost: 600 } });
 npc('bracken', 'Old Bracken', 2, TB(100), 'Hush. The oaks are talking.', [['The standing stones', 'There are rings of stones in the wild places. Kneel at the altar within and the land gives a gift, once.']]);
 npc('sorrel', 'Nimble Sorrel', 6, TB(40), 'Locks, traps, purses — I mean, purely as a scholar.', [['Trade secrets', 'A sharp eye spots a trap before it bites, and steady hands unpick it. I teach both, and the knack of knowing what a thing is worth.']], { teach: { skills: ['perception', 'disarm', 'identify', 'repair', 'merchant'], rank: 2, cost: 600 } });
-npc('rowan', 'Big Rowan', 0, TB(30), 'Sit. Drink. Don’t start anything.', [['My nephew', 'Wren went out to cut wood a week ago. The bandits have him, I know it. Their hideout is south-west, in the old mine.']]);
-npc('corvane', 'Admiral Corvane', 0, TB(210), 'You track mud on my charts. This had better be worth it.', [['Saltcoast', 'Smugglers in the north-west grotto, and something older in the drowned temple to the south-east. My ships do not go there any more.']]);
-npc('barnaby', 'Barnaby Squall', 2, TB(200), 'Forty years before the mast and what have I to show? A shack and a cough.', [['Smugglers', 'Captain Brack was a navy man once. Took a ship’s worth of marines with him when he turned. They lair in the grotto, north-west.']]);
+npc('rowan', 'Big Rowan', 0, TB(30), 'Sit. Drink. Don’t start anything.', [['My nephew', 'Wren went out to cut wood a week ago. The bandits have him, I know it. Their hideout is west, in the old mine.']]);
+npc('corvane', 'Admiral Corvane', 0, TB(210), 'You track mud on my charts. This had better be worth it.', [['Saltcoast', 'Smugglers in the north grotto, and something older in the drowned temple to the south. My ships do not go there any more.']]);
+npc('barnaby', 'Barnaby Squall', 2, TB(200), 'Forty years before the mast and what have I to show? A shack and a cough.', [['Smugglers', 'Captain Brack was a navy man once. Took a ship’s worth of marines with him when he turned. They lair in the grotto, north.']]);
 npc('sal', 'One-Eyed Sal', 6, TB(350), 'What’ll it be?', [['The docks', 'Ferryman Tolly will take you most anywhere with a shoreline, for a price.']]);
 npc('regent', 'Regent Maelis', 6, [{ only: [185, 260], set: 48, s: 1.1, l: 1.2 }], 'I am Maelis, Regent of what remains. Be brief; the realm is not.', [
   ['The Ember Crown', 'It was more than gold. While a rightful hand wore it, the dead stayed dead and the fires under the world stayed banked. Malgrim broke it into pieces and scattered them, and you see the result.'],
@@ -1280,42 +1287,42 @@ npc('ilyana', 'High Priestess Ilyana', 6, [{ only: [185, 260], s: 0.1, l: 1.6 }]
 npc('orlan', 'Sage Orlan', 6, TB(260), 'Mm? Oh. Visitors. Don’t touch the orrery.', [['The Collegium', 'Every spell up to the eighth circle is on our shelves, for a fee. Mastery is another matter: Magister Sethra keeps a spire in the Dunes and takes pupils when the mood is on her.']]);
 npc('brannoch', 'Ser Brannoch', 0, [{ only: [185, 260], set: 0, s: 0.9 }], 'Thirty years in the lists. I have forgotten more about steel than you will learn. Let us fix that.', [['Mastery', 'Bring me a weapon skill of eight and the promotion of your order, and I will make you a Master.']], { teach: { skills: ['sword', 'axe', 'spear', 'bow', 'dagger', 'mace', 'staff'], rank: 3, cost: 3000 } });
 npc('dorn', 'Crownwright Dorn', 2, TB(20), 'My grandfather’s grandfather made the Ember Crown. I make horseshoes. Ask me why.', [['The crown', 'The art was written in a codex and locked in the Royal Vault when the last crownwright died. Without it I am a blacksmith with a famous name.']]);
-npc('elspeth', 'Goodwife Elspeth', 2, TB(330), 'Mind your boots on my floor.', [['The sewers', 'Something has organised the cut-purses. They call him the Gutter Prince. The grate is south-east of the walls. I’ll pay to have my cellar stop being robbed.']]);
-npc('hazan', 'Emir Hazan', 4, [{ only: [185, 260], set: 48, s: 1.2 }], 'Shade and water to you. In Amberwell these are not small gifts.', [['The Dunes', 'My grandfathers were kings here. Khepra, the last of them, would not die when his time came. He lies in his tomb to the south-west and he does not lie still.']]);
+npc('elspeth', 'Goodwife Elspeth', 2, TB(330), 'Mind your boots on my floor.', [['The sewers', 'Something has organised the cut-purses. They call him the Gutter Prince. The grate is south of the walls. I’ll pay to have my cellar stop being robbed.']]);
+npc('hazan', 'Emir Hazan', 4, [{ only: [185, 260], set: 48, s: 1.2 }], 'Shade and water to you. In Amberwell these are not small gifts.', [['The Dunes', 'My grandfathers were kings here. Khepra, the last of them, would not die when his time came. He lies in his tomb to the west and he does not lie still.']]);
 npc('farouk', 'Sly Farouk', 6, TB(60), 'Ah! Customers. Students. Whichever pays.', [['The finer arts', 'Eight in a skill and the gold to match: I will make you a Master of eyes, fingers, or bargaining.']], { teach: { skills: ['perception', 'disarm', 'identify', 'repair', 'merchant'], rank: 3, cost: 3000 } });
-npc('peck', 'Professor Peck', 2, TB(170), 'Careful! That is a third-dynasty pot. Probably.', [['The ruins', 'East of the oasis town there is a ring of broken columns. I am certain an idol is buried there. I am equally certain something lives in the sand around it.']]);
+npc('peck', 'Professor Peck', 2, TB(170), 'Careful! That is a third-dynasty pot. Probably.', [['The ruins', 'South-east of the oasis town there is a ring of broken columns. I am certain an idol is buried there. I am equally certain something lives in the sand around it.']]);
 npc('sethra', 'Magister Sethra', 6, [{ only: [185, 260], set: 20, s: 1.2 }], 'You climbed all those stairs. Either you want something or you are lost.', [['Elemental mastery', 'Fire, Air, Water, Earth. Bring me a skill of eight and your promotion, and I will show you what the Collegium is afraid to.']], { teach: { skills: EL, rank: 3, cost: 3500 } });
-npc('yusra', 'Yusra', 2, TB(15), 'Water is two coppers. Wine is two silvers. Gossip is free.', [['Cinder cult', 'Fire-worshippers, in a sanctum to the south-east. They say their Prophet cannot burn.']]);
+npc('yusra', 'Yusra', 2, TB(15), 'Water is two coppers. Wine is two silvers. Gossip is free.', [['Cinder cult', 'Fire-worshippers, in a sanctum to the south. They say their Prophet cannot burn.']]);
 npc('gudrun', 'Marsh-Thane Gudrun', 0, TB(110), 'You want my seal. Everyone wants something. The fen wants its dead back in the ground.', [['Mirefen', 'Mother Morwen was our healer once. She went down into the catacombs to bargain with what is buried there. It was a poor bargain.']]);
 npc('nettle', 'Granny Nettle', 6, TB(100), 'Sit, sit. You look peaky. Everyone looks peaky here.', [['The old ways', 'Spirit, Mind and Body — I can make a Master of any who come with a skill of eight and their order’s blessing. Maeve at the Circle sells the books.']], { teach: { skills: SELF, rank: 3, cost: 3500 } });
 npc('halloran', 'Brother Halloran', 2, [{ only: [185, 260], s: 0.1, l: 1.5 }], 'The lantern stays lit. That is the whole of my creed.', [['The restless dead', 'They rise from the mire every night. Put ten of them down and you will have done more than the Thane’s men manage in a month.']]);
-npc('morag', 'Morag', 2, TB(80), 'Eel pie or nothing.', [['Witchlight Den', 'South-east. The oozes come from there. Something huge and amber is spawning them.']]);
-npc('sigrun', 'Hold-Warden Sigrun', 0, TB(190), 'You are a long way from warm beds. Good. I have no use for the comfortable.', [['Frostmarch', 'Jarl Hrimgar’s goblins hold the glacier caverns north-west. And in the Frozen Keep to the north-east a dead thing wears a piece of your crown.']]);
+npc('morag', 'Morag', 2, TB(80), 'Eel pie or nothing.', [['Witchlight Den', 'South. The oozes come from there. Something huge and amber is spawning them.']]);
+npc('sigrun', 'Hold-Warden Sigrun', 0, TB(190), 'You are a long way from warm beds. Good. I have no use for the comfortable.', [['Frostmarch', 'Jarl Hrimgar’s goblins hold the glacier caverns north. And in the Frozen Keep to the east a dead thing wears a piece of your crown.']]);
 npc('torvald', 'Torvald', 0, TB(25), 'Mead’s hot. Fire’s hotter.', [['Masters', 'Ironwright Bjorn knows armor like no one living. Elder Ysra at the yard trains body and mind both.']]);
-npc('ashara', 'Captain Ashara', 0, [{ only: [185, 260], set: 10, s: 1.1, l: 0.8 }], 'Cinder Watch stands. Barely. State your business.', [['The Wastes', 'The Emberforge to the north-east arms the Hollow King’s knights. The Demon Gate to the north-west lets worse things through. Pick one and break it.']]);
+npc('ashara', 'Captain Ashara', 0, [{ only: [185, 260], set: 10, s: 1.1, l: 0.8 }], 'Cinder Watch stands. Barely. State your business.', [['The Wastes', 'The Emberforge to the east arms the Hollow King’s knights. The Demon Gate to the north lets worse things through. Pick one and break it.']]);
 npc('soot', 'Soot', 6, TB(15), 'Ash in the ale is free.', [['Dusk', 'The Conclave here will teach Dark magic to those raised in rank. They don’t ask why you want it.']]);
-npc('ysolt', 'Lamplighter Ysolt', 6, [{ only: [185, 260], set: 50, s: 1.1, l: 1.3 }], 'One light, kept. Rest here. Nothing else in Gloamreach is kind.', [['The Citadel', 'South-east. Its gate opens for the Ember Crown and nothing else. The Pale Regent’s barrow, south-west, holds one of the shards.']]);
+npc('ysolt', 'Lamplighter Ysolt', 6, [{ only: [185, 260], set: 50, s: 1.1, l: 1.3 }], 'One light, kept. Rest here. Nothing else in Gloamreach is kind.', [['The Citadel', 'South. Its gate opens for the Ember Crown and nothing else. The Pale Regent’s barrow, west, holds one of the shards.']]);
 // outdoor townsfolk
-npc('guard_mh', 'Town Guard', 0, TB(110), 'Keep to the road and you’ll mostly be fine. Goblins lair in a warren to the north-west.', []);
-npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall. And Farmer Tobin, out east by his field, has troubles of his own.', []);
+npc('guard_mh', 'Town Guard', 0, TB(110), 'Keep to the road and you’ll mostly be fine. Goblins lair in a warren to the north.', []);
+npc('peasant1', 'Miller', 2, TB(40), 'The mill’s been still since the goblins came. Reeve Aldous is looking for help, in the hall. And Farmer Tobin, out south-east by his field, has troubles of his own.', []);
 npc('peasant2', 'Goodwife', 6, TB(330), 'Old Mirren at the Bubbling Flask pays for redcap berries. They grow on the bushes all about.', []);
-npc('child1', 'Urchin', 4, TB(50), 'There’s a stone with writing on it up in the north-east corner! I’m not allowed to go.', []);
-npc('guard_tw', 'Ranger', 4, TB(100), 'Bandits south-west, a barrow north-east. Pick your poison.', []);
+npc('child1', 'Urchin', 4, TB(50), 'There’s a stone with writing on it up in the east corner! I’m not allowed to go.', []);
+npc('guard_tw', 'Ranger', 4, TB(100), 'Bandits west, a barrow east. Pick your poison.', []);
 npc('peasant3', 'Woodcutter', 2, TB(30), 'Captain Fenn can sharpen your sword-arm. Sorrel teaches... other things.', []);
-npc('hunter1', 'Hunter', 4, TB(60), 'There is a ring of stones in the south-east of the wood. I felt my aim steady there.', []);
+npc('hunter1', 'Hunter', 4, TB(60), 'There is a ring of stones in the south of the wood. I felt my aim steady there.', []);
 npc('guard_pb', 'Marine', 0, TB(210), 'Admiral’s in the Harbormaster’s office. Don’t waste his time.', []);
 npc('sailor1', 'Deckhand', 4, TB(200), 'Greta at Anchor & Mail trains armor, and the Brine Lodge makes Experts of elementalists.', []);
 npc('fishwife', 'Fishwife', 6, TB(180), 'Bridges are safe. Mostly. The oozes like the shallows.', []);
 npc('guard_hs', 'Royal Guard', 0, null, 'The Regent receives petitioners in the Keep. Mind your manners.', []);
-npc('guard_hs2', 'Royal Guard', 0, null, 'The Vault is north-west of the city. No one enters without the Regent’s key.', []);
+npc('guard_hs2', 'Royal Guard', 0, null, 'The Vault is north of the city. No one enters without the Regent’s key.', []);
 npc('noble1', 'Courtier', 6, TB(300), 'Ser Brannoch makes Masters-at-arms. Lightbringer Sol teaches the magic of dawn — to the right sort.', []);
-npc('peasant4', 'Pilgrim', 2, [{ only: [185, 260], s: 0.1, l: 1.5 }], 'There is an altar of Might in the south-west. I am walking there on my knees.', []);
+npc('peasant4', 'Pilgrim', 2, [{ only: [185, 260], s: 0.1, l: 1.5 }], 'There is an altar of Might in the west. I am walking there on my knees.', []);
 npc('herald', 'Herald', 4, TB(0), 'Hear ye! The Regent seeks champions to win the seals of the four Wardens!', []);
 npc('guard_aw', 'Oasis Guard', 2, TB(48), 'The Emir sits in his pavilion. Mind the scuttlers out on the sand.', []);
-npc('merchant1', 'Caravaneer', 6, TB(30), 'A mage keeps a spire in the north-east of the dunes. She teaches, if she likes you.', []);
+npc('merchant1', 'Caravaneer', 6, TB(30), 'A mage keeps a spire in the east of the dunes. She teaches, if she likes you.', []);
 npc('nomad1', 'Nomad', 4, TB(40), 'Sly Farouk? In his den. Count your fingers after.', []);
 npc('guard_bw', 'Fen Warden', 0, TB(120), 'Stay on the boardwalks after dark.', []);
-npc('fenfolk1', 'Eeler', 2, TB(90), 'The catacombs are north-west. Nobody goes. Well. Nobody comes back.', []);
+npc('fenfolk1', 'Eeler', 2, TB(90), 'The catacombs are north. Nobody goes. Well. Nobody comes back.', []);
 npc('fenfolk2', 'Reed-cutter', 6, TB(110), 'Granny Nettle knows more of healing than the whole Collegium.', []);
 npc('guard_rh', 'Huscarl', 0, TB(190), 'Hold-Warden Sigrun wants fighters. Are you fighters?', []);
 npc('northman1', 'Trapper', 4, TB(200), 'Frostbloom crystals grow all over. Good for blue potions.', []);
@@ -1329,30 +1336,30 @@ const QUESTS = {};
 function quest(id, o) { QUESTS[id] = Object.assign({ id }, o); }
 // --- main ---
 quest('m_warren', { name: 'Trouble in the Warren', giver: 'reeve', main: 1,
-  offer: 'Goblins have dug into the hills north-west of town. Their chief, Grukk, is cleverer than most — he’s cut the north road. Kill him, and I will write you a letter that opens doors in Highspire.',
-  prog: 'Grukk still breathes. The warren is north-west, where the road ends.', done: 'Dead? Truly? Then Millhaven owes you. Here — gold, and my letter. Take it to Regent Maelis in Highspire Keep, north along the road.',
-  log: 'Slay Grukk Skullsplitter in the Goblin Warren, north-west of Millhaven.', need: { kill: 'boss_grukk' }, rew: { xp: 600, gold: 400, items: ['q_letter'], start: 'm_letter' } });
-quest('m_letter', { name: 'A Letter for the Regent', giver: 'reeve', turnin: 'regent', main: 1, hidden: 1,
-  log: 'Carry Reeve Aldous’s letter to Regent Maelis in Highspire Keep (Stonereach, north of Greenhollow).', need: { item: 'q_letter', take: 1 },
+  offer: 'Goblins have dug into the hills north of town. Their chief, Grukk, is cleverer than most — he’s cut the north-east road. Kill him, and I will write you a letter that opens doors in Highspire.',
+  prog: 'Grukk still breathes. The warren is north, where the road ends.', done: 'Dead? Truly? Then Millhaven owes you. Here — gold, and my letter. Take it to Regent Maelis in Highspire Keep, north-east along the road.',
+  log: 'Slay Grukk Skullsplitter in the Goblin Warren, north of Millhaven.', need: { kill: 'boss_grukk' }, rew: { xp: 600, gold: 400, items: ['q_letter'], start: 'm_letter' } });
+quest('m_letter', { name: 'A Letter for the Regent', giver: 'reeve', turnin: 'regent', main: 1, hidden: 1, deliver: 1,
+  log: 'Carry Reeve Aldous’s letter to Regent Maelis in Highspire Keep (Stonereach, north-east of Greenhollow).', need: { item: 'q_letter', take: 1 },
   done: 'Aldous writes that you did what my garrison could not. Good. I have a larger task, if you have the stomach for it.', rew: { xp: 1500, gold: 500 } });
 quest('m_seals', { name: 'The Four Seals', giver: 'regent', main: 1, req: { q: 'm_letter' },
   offer: 'The Royal Vault holds the one book that tells how the Ember Crown was made. Four seals open it: Whisperwood, Saltcoast, Mirefen and Sarn. Their lords will not give them to me. They may give them to you — they respect only deeds.',
-  prog: 'Lady Ysolde in Thornwick, Admiral Corvane in Port Brine, Thane Gudrun in Bogwater, Emir Hazan in Amberwell. Four seals. I will wait.', done: 'All four. I had not dared hope. Here is the key to the Vault — it lies north-west of the city.',
-  log: 'Win the seals of the four Wardens: Thornwick (west), Port Brine (east), Bogwater (south-west), Amberwell (south).', need: { items: ['seal_wood', 'seal_coast', 'seal_fen', 'seal_dunes'], take: 1 }, rew: { xp: 9000, gold: 2000, items: ['key_vault'], start: 'm_vault' } });
+  prog: 'Lady Ysolde in Thornwick, Admiral Corvane in Port Brine, Thane Gudrun in Bogwater, Emir Hazan in Amberwell. Four seals. I will wait.', done: 'All four. I had not dared hope. Here is the key to the Vault — it lies north of the city.',
+  log: 'Win the seals of the four Wardens: Thornwick (north-west), Port Brine (south-east), Bogwater (west), Amberwell (south-west).', need: { items: ['seal_wood', 'seal_coast', 'seal_fen', 'seal_dunes'], take: 1 }, rew: { xp: 9000, gold: 2000, items: ['key_vault'], start: 'm_vault' } });
 quest('s_wood', { name: 'Seal of Whisperwood', giver: 'ysolde', main: 1,
-  offer: 'The Regent wants my seal? Then let her champions earn it. Red Marta runs her bandits from the old mine south-west of here. Bring me peace on my roads.', prog: 'Marta still takes her toll. The hideout is south-west.',
-  done: 'The roads are quiet for the first time in a year. The seal is yours, and my thanks.', log: 'Slay Red Marta in the Bandit Hideout, south-west of Thornwick.', need: { kill: 'boss_marta' }, rew: { xp: 2500, gold: 800, items: ['seal_wood'] } });
+  offer: 'The Regent wants my seal? Then let her champions earn it. Red Marta runs her bandits from the old mine west of here. Bring me peace on my roads.', prog: 'Marta still takes her toll. The hideout is west.',
+  done: 'The roads are quiet for the first time in a year. The seal is yours, and my thanks.', log: 'Slay Red Marta in the Bandit Hideout, west of Thornwick.', need: { kill: 'boss_marta' }, rew: { xp: 2500, gold: 800, items: ['seal_wood'] } });
 quest('s_coast', { name: 'Seal of Saltcoast', giver: 'corvane', main: 1,
-  offer: 'A seal for a pearl. The Tide Pearl kept these waters calm until the temple sank and took it down. Fetch it from the Sunken Temple, south-east, and I will stamp whatever the Regent likes.', prog: 'No pearl, no seal. The temple is south-east, over the bridges.',
-  done: 'By the deeps, it’s real. Take the seal. Take two, if I had them.', log: 'Recover the Tide Pearl from the Sunken Temple, south-east of Port Brine.', need: { item: 'q_pearl', take: 1 }, rew: { xp: 4500, gold: 1200, items: ['seal_coast'] } });
+  offer: 'A seal for a pearl. The Tide Pearl kept these waters calm until the temple sank and took it down. Fetch it from the Sunken Temple, south, and I will stamp whatever the Regent likes.', prog: 'No pearl, no seal. The temple is south, over the bridges.',
+  done: 'By the deeps, it’s real. Take the seal. Take two, if I had them.', log: 'Recover the Tide Pearl from the Sunken Temple, south of Port Brine.', need: { item: 'q_pearl', take: 1 }, rew: { xp: 4500, gold: 1200, items: ['seal_coast'] } });
 quest('s_fen', { name: 'Seal of Mirefen', giver: 'gudrun', main: 1,
-  offer: 'Mother Morwen raises our dead against us from the catacombs north-west. End her, and the fen will owe the Regent a seal.', prog: 'Morwen lives. The dead walk. Nothing has changed.',
-  done: 'Then she is at rest, and so are they. The seal is yours.', log: 'Slay Mother Morwen in the Mire Catacombs, north-west of Bogwater.', need: { kill: 'boss_morwen' }, rew: { xp: 5500, gold: 1500, items: ['seal_fen'] } });
+  offer: 'Mother Morwen raises our dead against us from the catacombs north. End her, and the fen will owe the Regent a seal.', prog: 'Morwen lives. The dead walk. Nothing has changed.',
+  done: 'Then she is at rest, and so are they. The seal is yours.', log: 'Slay Mother Morwen in the Mire Catacombs, north of Bogwater.', need: { kill: 'boss_morwen' }, rew: { xp: 5500, gold: 1500, items: ['seal_fen'] } });
 quest('s_dunes', { name: 'Seal of Sarn', giver: 'hazan', main: 1,
-  offer: 'My ancestor Khepra holds the Sun Scepter in his dead hand. While he holds it I am Emir of nothing. Bring it from his tomb, south-west, and my seal is the Regent’s.', prog: 'The Sand King keeps his scepter still.',
-  done: 'Light of my fathers! Take the seal, and the gratitude of Amberwell.', log: 'Recover the Sun Scepter from the Tomb of the Sand King, south-west of Amberwell.', need: { item: 'q_scepter', take: 1 }, rew: { xp: 7000, gold: 2000, items: ['seal_dunes'] } });
+  offer: 'My ancestor Khepra holds the Sun Scepter in his dead hand. While he holds it I am Emir of nothing. Bring it from his tomb, west, and my seal is the Regent’s.', prog: 'The Sand King keeps his scepter still.',
+  done: 'Light of my fathers! Take the seal, and the gratitude of Amberwell.', log: 'Recover the Sun Scepter from the Tomb of the Sand King, west of Amberwell.', need: { item: 'q_scepter', take: 1 }, rew: { xp: 7000, gold: 2000, items: ['seal_dunes'] } });
 quest('m_vault', { name: 'The Royal Vault', giver: 'regent', turnin: 'regent', main: 1, hidden: 1,
-  log: 'Enter the Royal Vault north-west of Highspire and bring the Crownwright’s Codex to the Regent.', need: { item: 'q_codex' },
+  log: 'Enter the Royal Vault north of Highspire and bring the Crownwright’s Codex to the Regent.', need: { item: 'q_codex' },
   done: 'The Codex. So it is true: the crown can be made again, if its three shards are found. Malgrim gave one to each of his lieutenants — in the Frozen Keep, the Emberforge, and the barrow of the Pale Regent.', rew: { xp: 12000, gold: 3000, start: 'm_shards' } });
 quest('m_shards', { name: 'Three Shards', giver: 'regent', turnin: 'dorn', main: 1, hidden: 1,
   log: 'Find the three Ember Shards (Frozen Keep in Frostmarch, the Emberforge in the Ashen Wastes, the Pale Regent’s barrow in Gloamreach) and bring them with the Codex to Crownwright Dorn in Highspire.',
@@ -1367,7 +1374,7 @@ promo('p_knight1', 'Commission: Banneret', 'commander', 'knight', 1, 'A Knight w
 promo('p_knight2', 'Commission: Warlord', 'commander', 'knight', 2, 'Jarl Hrimgar has united the rime goblins. A Warlord is one who un-unites them. His hall is in the Glacier Caverns of Frostmarch.', 'The north will remember this. Rise, Warlord.', 'Slay Jarl Hrimgar in the Glacier Caverns (Frostmarch).', { kill: 'boss_jarl' });
 promo('p_paladin1', 'Vigil: Crusader', 'commander', 'paladin', 1, 'A Paladin’s first crusade is against the restless dead. The Barrow King has woken under Whisperwood. Send him back.', 'The barrow is silent. You are a Crusader now.', 'Slay the Barrow King in Hollow Oak Barrow (Whisperwood).', { kill: 'boss_barrow' });
 promo('p_paladin2', 'Vigil: Justiciar', 'commander', 'paladin', 2, 'The Demon Gate in the Ashen Wastes stands open. Its keeper is called Azgaroth. A Justiciar would close it.', 'Then the Gate is shut, and you have earned the highest name we give.', 'Slay Azgaroth in the Demon Gate (Ashen Wastes).', { kill: 'boss_gate' });
-promo('p_ranger1', 'Trial: Pathfinder', 'fenn', 'ranger', 1, 'Pathfinders hunt what hunts the village. There is a Broodmother in Webwood Hollow, south-east of Millhaven. Bring me her fang.', 'That is a fang and a half. Pathfinder you are.', 'Bring the Broodmother’s Fang from Webwood Hollow (Greenhollow) to Captain Fenn.', { item: 'q_broodfang', take: 1 });
+promo('p_ranger1', 'Trial: Pathfinder', 'fenn', 'ranger', 1, 'Pathfinders hunt what hunts the village. There is a Broodmother in Webwood Hollow, south of Millhaven. Bring me her fang.', 'That is a fang and a half. Pathfinder you are.', 'Bring the Broodmother’s Fang from Webwood Hollow (Greenhollow) to Captain Fenn.', { item: 'q_broodfang', take: 1 });
 promo('p_ranger2', 'Trial: Stormbow', 'fenn', 'ranger', 2, 'The Cinder Prophet preaches that he cannot burn. I would like to know if he can bleed. His sanctum is in the Dunes.', 'He could bleed. Take the name Stormbow, and wear it well.', 'Slay the Cinder Prophet in the Cinder Sanctum (Dunes of Sarn).', { kill: 'boss_prophet' });
 promo('p_cleric1', 'Ordination: Prelate', 'ilyana', 'cleric', 1, 'The Dawn Chalice was stolen from this cathedral and carried into the sewers. A Cleric who returns it will be ordained Prelate, and the high magics will open.', 'The Chalice! Kneel, Prelate. Light and Dark will now answer you.', 'Recover the Dawn Chalice from the Highspire Sewers.', { item: 'q_chalice', take: 1 });
 promo('p_cleric2', 'Ordination: Hierophant', 'ilyana', 'cleric', 2, 'The bones of the first Hierophant were carried off through the Demon Gate. Bring the Reliquary home.', 'You have walked through fire for the faith. Rise, Hierophant.', 'Recover the Saint’s Reliquary from the Demon Gate (Ashen Wastes).', { item: 'q_reliquary', take: 1 });
@@ -1377,33 +1384,33 @@ promo('p_druid1', 'Rite: Warden', 'bracken', 'druid', 1, 'The fen is sick. A gre
 promo('p_druid2', 'Rite: Archdruid', 'bracken', 'druid', 2, 'There is a Heartseed frozen in the Glacier Caverns since before the kings. Bring it to me and I will plant it, and name you Archdruid.', 'It is warm already. Go well, Archdruid.', 'Bring the Heartseed from the Glacier Caverns (Frostmarch).', { item: 'q_heartseed', take: 1 });
 // --- side quests ---
 quest('sq_berries', { name: 'Berries for Mirren', giver: 'mirren', offer: 'My knees won’t take the hills any more. Bring me five handfuls of redcap berries and I’ll make it worth your while.', prog: 'Five handfuls, dear. They grow on the round bushes.', done: 'Lovely and ripe! Here — some of my own brewing.', log: 'Bring 5 Redcap Berries to Old Mirren at the Bubbling Flask.', need: { item: 'herb_red', n: 5, take: 1 }, rew: { xp: 200, gold: 60, items: ['pot_red', 'pot_red', 'pot_blue', 'bottle', 'bottle'] } });
-quest('sq_ring', { name: "Tobin's Signet", giver: 'tobin', offer: 'I lost my father’s signet chasing a ewe into Webwood Hollow. I’d go myself, but, well. Spiders.', prog: 'The Hollow is south-east of town. Mind the webs.', done: 'That’s it! Father’s ring! Here, it’s all I’ve saved.', log: 'Find Tobin’s Signet in Webwood Hollow (south-east of Millhaven).', need: { item: 'q_ring', take: 1 }, rew: { xp: 700, gold: 350 } });
-quest('sq_wren', { name: 'The Missing Woodcutter', giver: 'rowan', offer: 'Find my nephew Wren. If he’s in that bandit mine, get him out.', prog: 'Any sign of Wren?', done: 'He’s home, and eating me out of the larder already. Drinks are on the house, and this is from the family.', log: 'Free Wren from the Bandit Hideout (south-west of Thornwick).', need: { flag: 'freed_pris_wren' }, rew: { xp: 1500, gold: 500, items: ['pot_purple', 'pot_purple'] } });
+quest('sq_ring', { name: "Tobin's Signet", giver: 'tobin', offer: 'I lost my father’s signet chasing a ewe into Webwood Hollow. I’d go myself, but, well. Spiders.', prog: 'The Hollow is south of town. Mind the webs.', done: 'That’s it! Father’s ring! Here, it’s all I’ve saved.', log: 'Find Tobin’s Signet in Webwood Hollow (south of Millhaven).', need: { item: 'q_ring', take: 1 }, rew: { xp: 700, gold: 350 } });
+quest('sq_wren', { name: 'The Missing Woodcutter', giver: 'rowan', offer: 'Find my nephew Wren. If he’s in that bandit mine, get him out.', prog: 'Any sign of Wren?', done: 'He’s home, and eating me out of the larder already. Drinks are on the house, and this is from the family.', log: 'Free Wren from the Bandit Hideout (west of Thornwick).', need: { flag: 'freed_pris_wren' }, rew: { xp: 1500, gold: 500, items: ['pot_purple', 'pot_purple'] } });
 quest('sq_smugglers', { name: 'Old Scores', giver: 'barnaby', offer: 'Brack’s smugglers sank my boat. Send eight of them to the bottom and I’ll give you something I’ve kept forty years.', prog: 'Eight smugglers. I’m counting.', done: 'Ha! That’s for the Petrel. Here — took this off a wreck, never had the arm for it.', log: 'Kill 8 Smugglers on Saltcoast.', need: { kills: ['bandit2', 8] }, rew: { xp: 2500, gold: 600, gen: ['weapon', 4] } });
 quest('sq_sewers', { name: 'The Gutter Prince', giver: 'elspeth', offer: 'Every innkeeper in Highspire is paying the Gutter Prince. Put an end to him and we’ll pay you instead, once.', prog: 'Still being robbed, dears.', done: 'The whole street chipped in. You’ve earned it.', log: 'Slay the Gutter Prince in the Highspire Sewers.', need: { kill: 'boss_gutter' }, rew: { xp: 4000, gold: 2500 } });
-quest('sq_idol', { name: 'The Buried Idol', giver: 'peck', offer: 'The idol in the ruins! I would dig it up myself but I have a condition. The condition is cowardice.', prog: 'The ring of columns, east of town. Do be careful with it.', done: 'Third dynasty! I knew it! Take this — it was in the same crate, and I have no use for it.', log: 'Dig up the Buried Idol in the ruins east of Amberwell.', need: { item: 'q_idol', take: 1 }, rew: { xp: 5000, gold: 1500, items: ['ess_int'] } });
+quest('sq_idol', { name: 'The Buried Idol', giver: 'peck', offer: 'The idol in the ruins! I would dig it up myself but I have a condition. The condition is cowardice.', prog: 'The ring of columns, south-east of town. Do be careful with it.', done: 'Third dynasty! I knew it! Take this — it was in the same crate, and I have no use for it.', log: 'Dig up the Buried Idol in the ruins south-east of Amberwell.', need: { item: 'q_idol', take: 1 }, rew: { xp: 5000, gold: 1500, items: ['ess_int'] } });
 quest('sq_undead', { name: 'Lay Them Down', giver: 'halloran', offer: 'Ten of the walking dead, returned to rest. That is all I ask. The shrine will remember.', prog: 'The lantern counts them. Not ten yet.', done: 'Ten souls at peace. Take the shrine’s blessing, and this.', log: 'Destroy 10 undead.', need: { kills: ['fam:undead', 10] }, rew: { xp: 5000, gold: 1200, items: ['scroll_turn', 'scroll_turn', 'pot_white'] } });
-quest('sq_jarl', { name: 'Break the Jarl', giver: 'sigrun', offer: 'Hrimgar raids my hold every thaw. Bring me word that he is dead and Rimehold’s armoury is open to you.', prog: 'The Jarl lives. The glacier is north-west.', done: 'Then we will see the spring. Choose from the armoury — no. I will choose for you.', log: 'Slay Jarl Hrimgar in the Glacier Caverns.', need: { kill: 'boss_jarl' }, rew: { xp: 12000, gold: 4000, gen: ['armor', 6] } });
+quest('sq_jarl', { name: 'Break the Jarl', giver: 'sigrun', offer: 'Hrimgar raids my hold every thaw. Bring me word that he is dead and Rimehold’s armoury is open to you.', prog: 'The Jarl lives. The glacier is north.', done: 'Then we will see the spring. Choose from the armoury — no. I will choose for you.', log: 'Slay Jarl Hrimgar in the Glacier Caverns.', need: { kill: 'boss_jarl' }, rew: { xp: 12000, gold: 4000, gen: ['armor', 6] } });
 quest('sq_gate', { name: 'Shut the Gate', giver: 'ashara', offer: 'Every fiend that crosses the Demon Gate is one more on my walls. Kill its keeper.', prog: 'The Gate still burns on the horizon.', done: 'I can see the sky over it again. The Watch salutes you.', log: 'Slay Azgaroth in the Demon Gate.', need: { kill: 'boss_gate' }, rew: { xp: 25000, gold: 8000, items: ['art_oathkeeper'] } });
 quest('sq_wraiths', { name: 'Lantern Oil', giver: 'ysolt', offer: 'The Dread Wraiths circle closer each night. Unmake six, and the Lantern will burn another year.', prog: 'Six wraiths. The dark is patient; be more so.', done: 'The flame stands straighter. Drink these — I have kept them for someone who would need them.', log: 'Destroy 6 Dread Wraiths in Gloamreach.', need: { kills: ['shade3', 6] }, rew: { xp: 30000, items: ['ess_end', 'ess_spd', 'pot_white'] } });
 quest('sq_waystones', { name: 'The Nine Waystones', hidden: 1, log: 'Find and read all nine Waystones, one in each land. Then seek the ring of stones in Greenhollow.', need: { flag: 'ws_all' }, auto: 1, rew: { xp: 15000 } });
 const RUMORS = {
-  r_warren: 'Goblins never dig far from water. Follow the north-west road till it gives out.', r_trainers1: 'Sergeant Brock at the Drill Yard can make an Expert of you in Bodybuilding, Meditation or Learning — once your skill is four.',
+  r_warren: 'Goblins never dig far from water. Follow the north road till it gives out.', r_trainers1: 'Sergeant Brock at the Drill Yard can make an Expert of you in Bodybuilding, Meditation or Learning — once your skill is four.',
   r_herbs: 'An empty bottle and a handful of berries is a healing potion. Old Mirren buys what you don’t drink.', r_waystone: 'Nine Waystones, one in each land. The old kings left them. Nobody remembers why.',
   r_tb: 'When a fight goes badly, old soldiers say: stop the clock. (Press Enter.)', r_hideout: 'Marta keeps her prisoners behind a barred gate. One of her lieutenants holds the key in a chest.',
   r_barrow: 'Steel does little against a wisp. Bring magic to the barrow, or a blessed blade.', r_fenn: 'Captain Fenn trains weapon Experts. Sorrel trains the quieter skills.',
   r_bracken: 'Old Bracken knows where the stone rings are. He says each grants a boon, once.', r_mix: 'Pour a red potion into a yellow one: orange, and proof against poison.',
   r_grotto: 'The smugglers’ captain was a marine. He fights like one.', r_sunken: 'The Drowned Hierophant cannot be cut. Fire and lightning, friend.',
   r_armor: 'Greta at Anchor & Mail will make you an Expert in any armor.', r_enchant: 'The Brine Lodge sells Enchant Item. A plain blade becomes a fortune.', r_bank: 'If the whole party falls, you wake in a temple with empty purses. Gold in a bank stays in the bank.',
-  r_sewers: 'The sewer grate is south-east of the city wall.', r_masters: 'Masters want three things: a skill of eight, your order’s promotion, and a great deal of gold.',
+  r_sewers: 'The sewer grate is south of the city wall.', r_masters: 'Masters want three things: a skill of eight, your order’s promotion, and a great deal of gold.',
   r_light: 'Light magic for Prelates and Magi only. The Sanctum is strict.', r_vault: 'Four seals, four lords. The vault door has four locks.', r_shrine: 'There are altars in the wilds, one to a land. Each gives a gift to those who kneel — once.',
   r_tomb: 'The Sand King’s tomb is trapped to the rafters. Take someone with sharp eyes.', r_sanctum: 'The Cinder Prophet wears a pendant that keeps him from burning.',
-  r_tower: 'Magister Sethra’s spire stands in the north-east of the dunes.', r_farouk: 'Farouk can make a Master thief of anyone. He would prefer you called it something else.', r_idol: 'The Professor is certain there is gold under the broken columns to the east.',
+  r_tower: 'Magister Sethra’s spire stands in the east of the dunes.', r_farouk: 'Farouk can make a Master thief of anyone. He would prefer you called it something else.', r_idol: 'The Professor is certain there is gold under the broken columns to the south-east.',
   r_catacombs: 'Morwen’s priests curse with a touch. Carry Remove Curse or regret it.', r_den: 'Oozes shrug off steel. Burn them or freeze them.', r_nettle: 'Granny Nettle makes Masters of Spirit, Mind and Body.',
   r_undead: 'Turn Undead sends them running. Then you can pick them off.', r_tidewalk: 'A Tidewalk spell turns the whole fen into a road.',
   r_glacier: 'The rime goblins hate fire. So does their Jarl.', r_keep: 'The Frozen Keep’s gate is barred from within. One of the Black Guard carries the key.', r_bjorn: 'Ironwright Bjorn: Master of every armor.', r_ysra: 'Elder Ysra: Master of body and mind.', r_cold: 'A Frost Ward before the Rime Lich. Or a coffin after.',
-  r_forge: 'The Forge Tyrant bathes in lava. Do not fight him on his own floor.', r_gate: 'Azgaroth’s gaze unmans the bravest. Clear Mind, and plenty of it.', r_dark: 'The Conclave teaches Dark magic. Bring gold and a promotion.', r_fireres: 'Fire Ward. Cast it twice.', r_gloam: 'South of here, nothing lives that should.',
-  r_citadel: 'The Citadel is south-east. It will not open without the crown.', r_pale: 'The Pale Regent drains the magic from your veins. Strike fast.', r_crown: 'Crownwright Dorn in Highspire is the last of his line.',
+  r_forge: 'The Forge Tyrant bathes in lava. Do not fight him on his own floor.', r_gate: 'Azgaroth’s gaze unmans the bravest. Clear Mind, and plenty of it.', r_dark: 'The Conclave teaches Dark magic. Bring gold and a promotion.', r_fireres: 'Fire Ward. Cast it twice.', r_gloam: 'South-west of here, nothing lives that should.',
+  r_citadel: 'The Citadel is south. It will not open without the crown.', r_pale: 'The Pale Regent drains the magic from your veins. Strike fast.', r_crown: 'Crownwright Dorn in Highspire is the last of his line.',
 };
 
 const HIRELINGS = {
@@ -1416,6 +1423,16 @@ const HIRELINGS = {
   guide: { n: 'Guide', d: 'Knows the short roads: travel between regions and by coach takes half the time.', fee: 200, row: 4, hue: 40 },
   chaplain: { n: 'Chaplain', d: 'Prayers at dawn: +10 to every resistance.', fee: 500, row: 6, hue: 50 },
 };
+
+// where each rank of each skill is taught (shown in the Skills tab and in shops)
+const TEACH_DIR = {};
+(function () {
+  const place = {}; for (const rid in REGIONS) { const r = REGIONS[rid]; for (const t of r.towns || []) for (const b of t.buildings) place[b] = t.name; for (const f of r.features || []) if (f.t === 'bld') place[f.id] = 'the wilds of ' + r.name; }
+  const add = (t, who, where) => { if (!t) return; for (const sk of t.skills) { const d = TEACH_DIR[sk] || (TEACH_DIR[sk] = {}); (d[t.rank] || (d[t.rank] = [])).push(who + ' in ' + where); } };
+  for (const id in BUILDINGS) { const b = BUILDINGS[id]; add(b.teach, b.name, place[id] || '?'); add(b.teach2, b.name, place[id] || '?'); for (const n of b.npcs || []) if (NPCS[n].teach) add(NPCS[n].teach, NPCS[n].name, place[id] || '?'); }
+})();
+function teachWhere(sk, rank) { const d = TEACH_DIR[sk]; return d && d[rank] ? d[rank].join('; ') : null; }
+function teachersFor(list) { const seen = {}, out = []; for (const sk of list) for (const r of [2, 3]) { const w = teachWhere(sk, r); if (w && !seen[r + w]) { seen[r + w] = 1; out.push(MASTERY[r] + ': ' + w); } } return out.length ? 'Higher ranks \u2014 ' + out.join('. ') + '.' : ''; }
 
 // ---- 10_mapgen.js
 // ===== Map generation: outdoor regions (seeded terrain + stamped towns/roads/POIs) and dungeons =====
@@ -1445,9 +1462,10 @@ function regionNeighbor(def, dir) {
 }
 function setDecal(m, x, y, name, lvl) { const i = y * m.w + x; (m.decals[i] || (m.decals[i] = [])).push([name, lvl || 0]); }
 // building footprint 3x3 behind door mat at (dx,dy); face 'y' => door on +y face (footprint y-3..y-1), 'x' => +x face
-function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal) {
-  const fx0 = face === 'y' ? dx - 1 : dx - 3, fy0 = face === 'y' ? dy - 3 : dy - 1;
-  for (let y = fy0; y < fy0 + 3; y++) for (let x = fx0; x < fx0 + 3; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = STRUCT[sid].wall; m.fix[i] = 1; }
+function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
+  bw = bw || 3; bd = bd || 3;
+  const fx0 = face === 'y' ? dx - (bw >> 1) : dx - bd, fy0 = face === 'y' ? dy - bd : dy - (bw >> 1); const fw = face === 'y' ? bw : bd, fh = face === 'y' ? bd : bw;
+  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = STRUCT[sid].wall; m.fix[i] = 1; }
   const n = STRUCT[sid].n, top = Math.max(0, n - 1);
   if (face === 'y') {
     setDecal(m, dx, dy - 1, (decal || 'door') + 'l', 0);
@@ -1512,7 +1530,8 @@ function genRegion(def) {
     blds.forEach((bid, k) => {
       const b = BUILDINGS[bid]; const sl = TOWN_SLOTS[k]; if (!sl) return;
       const dx = cx + sl[0], dy = cy + sl[1];
-      stampBuilding(m, dx, dy, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind]);
+      if (b.kind === 'castle') { stampBuilding(m, dx, dy, 'y', 5, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind], null, 5, 4); for (const [ox, oy] of [[-2, -4], [2, -4], [-2, -1], [2, -1]]) m.s[(dy + oy) * S + dx + ox] = 11; setDecal(m, dx - 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winr', 3); }
+      else stampBuilding(m, dx, dy, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind]);
       b.map = def.id; b.x = dx; b.y = dy;
       const row = sl[1] + 1; if (!used.includes(row)) used.push(row);
     });
@@ -1614,7 +1633,7 @@ function genRegion(def) {
       acc += pct; if (r < acc) { m.p[i] = pid; break; }
     }
   }
-  // keep road shoulders clear of blocking props near gates
+  m.safe = new Uint8Array(S * S); for (const t of m.towns || []) for (let y = t.y - t.r; y <= t.y + t.r; y++) for (let x = t.x - t.r; x <= t.x + t.r; x++) if (inMap(m, x, y)) m.safe[y * S + x] = 1;
   m.anchors = anchors;
   return m;
 }
@@ -1622,6 +1641,7 @@ function genRegion(def) {
 // ---------- dungeons ----------
 const THEME = {
   cave: { organic: 1, floor: T.DIRT, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.MUSHROOM, P.WEB, P.BONES, P.ROCKS], amb: '#0a0810' },
+  grotto: { organic: 1, floor: T.SAND, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.BARREL, P.CRATE, P.REEDS, P.BONES], amb: '#060c12', pools: 0.9 },
   crypt: { pillars: 1, floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
   tomb: { pillars: 1, floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
   ice: { organic: 1, floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
@@ -1676,6 +1696,9 @@ function genDungeon(def) {
     if (adj) wallq.push(i);
   }
   for (const i of wallq) { m.t[i] = th.wall; m.s[i] = th.struct; m.h[i] = BH; }
+  // walls standing in front of floor (from the camera) are drawn low so they do not hide it
+  m.low = new Uint8Array(W * H);
+  for (const i of wallq) { const x = i % W, y = (i / W) | 0; for (const [ox, oy] of [[-1, 0], [0, -1], [-1, -1]]) { const nx = x + ox, ny = y + oy; if (inMap(m, nx, ny)) { const j = ny * W + nx; if (m.t[j] && !m.s[j]) { m.low[i] = 1; break; } } } }
   m.rooms = rooms; m.startRoom = start; m.bossRoom = boss;
   m.start = [start.cx, start.cy];
   const si = start.cy * W + start.cx; m.ev[si] = { type: 'exit' }; m.fix[si] = 1;
@@ -1904,7 +1927,7 @@ function giveXP(n, note) {
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
-function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
+function trainCost(ch) { return Math.round(25 * ch.level + 4 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
 function bestSkill(id) { let b = 0, who = null; const bonus = (id === 'merchant' && hired('factor')) || (id === 'perception' && hired('scout')) ? 4 : 0; if (bonus) { const r = bestSkillRaw(id); return { v: r.v + bonus, who: r.who }; } return bestSkillRaw(id); }
 function bestSkillRaw(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
@@ -1942,6 +1965,7 @@ var G = { mode: 'title', party: null, map: null, time: 480, flags: {}, quests: {
 window.G = G;
 const MAPS = {};
 const PARTY_SPEED = 6.5;
+const DIR_NAME = { N: 'north-east', S: 'south-west', W: 'north-west', E: 'south-east' }; // screen-relative: north is up
 function hint(key, text) { if (!G.flags) return; if (G.flags['h_' + key]) return; G.flags['h_' + key] = 1; if (typeof uiHint === 'function') uiHint(text); }
 function log(text, cls) { if (typeof uiLog === 'function') uiLog(text, cls); }
 function partyBuff(id) { return G.buffs[id] ? G.buffs[id] : null; }
@@ -2046,7 +2070,7 @@ function advanceTime(minutes) {
 }
 let condTick = 0;
 function simulate(dt) {
-  advanceTime(dt * 2);
+  advanceTime(dt);
   const P_ = G.party, m = G.map;
   // party movement
   if (P_.mv) {
@@ -2076,7 +2100,7 @@ function simulate(dt) {
 }
 function tbWaiting() { // in turn-based mode: is the sim paused waiting for the player?
   if (!G.tb) return false; const P_ = G.party;
-  if (P_.mv || FX.projs.length) return false;
+  if (P_.mv || FX.projs.some(p => p.t < 3)) return false;
   return P_.members.some(ch => canAct(ch) && ch.rec <= 0);
 }
 function anyHostileNear(r) { const P_ = G.party; return G.map.mons.some(mo => mo.hp > 0 && mo.state === 'hunt' && cheb(mo.x, mo.y, P_.x, P_.y) <= (r || 12)); }
@@ -2094,8 +2118,10 @@ function partyStep(dx, dy) {
     if (dx && dy) { if (stepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (stepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
     else {
       // harvest / use prop by bumping
-      if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) useProp(nx, ny); }
-      return false;
+      if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { useProp(nx, ny); return false; } }
+      const alt = dx === 0 ? [[-1, dy], [1, dy]] : [[dx, -1], [dx, 1]]; let ok = null;
+      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (stepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
+      if (!ok) return false; dx = ok[0]; dy = ok[1]; nx = P_.x + dx; ny = P_.y + dy;
     }
   }
   if (m.occ[ny * m.w + nx] > 0 || m.occ[ny * m.w + nx] === -2) return false;
@@ -2117,14 +2143,14 @@ function edgeTravel(nx, ny) {
   if (anyHostileNear(6)) { log('You cannot leave while enemies are upon you!', 'bad'); return; }
   const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = GATE[opp];
   const tx = clamp(g[0], 1, 78), ty = clamp(g[1], 1, 78);
-  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[dir] + ' into ' + nb.name + '.', 'note');
+  advanceTime(hired('guide') ? 120 : 240); log('You travel ' + DIR_NAME[dir] + ' into ' + nb.name + '.', 'note');
   enterMap(nb.id, tx, ty);
 }
 function afterStep() {
   const P_ = G.party, m = G.map, i = P_.y * m.w + P_.x;
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
-  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + { N: 'north', S: 'south', W: 'west', E: 'east' }[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
+  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
   if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You scoop up ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
@@ -2140,6 +2166,7 @@ function afterStep() {
     else if (ev.type === 'exit') { const d = DUNGEONS[m.id]; confirmBox('Leave ' + m.name + '?', () => { enterMap(d.out.map, d.out.x, d.out.y); }); }
     else if (ev.type === 'trap' && !ev.done) springTrap(ev, i);
   }
+  if (m.outdoor && P_.path && !P_.path.length && !P_.goal && !WINS.length) { const d = P_.y === 0 ? 'N' : P_.y === m.d - 1 ? 'S' : P_.x === 0 ? 'W' : P_.x === m.w - 1 ? 'E' : null; const nb = d && regionNeighbor(REGIONS[m.id], d); if (nb) confirmBox('Travel on into <b>' + nb.name + '</b>?<br><small>Danger level ' + nb.lvl + '+</small>', () => edgeTravel(d === 'W' ? -1 : d === 'E' ? m.w : P_.x, d === 'N' ? -1 : d === 'S' ? m.d : P_.y)); }
   if (P_.goal && P_.path && !P_.path.length) { const g = P_.goal; P_.goal = null; P_.path = null; if (g.o) interact(g.o); else if (g.prop) useProp(g.prop[0], g.prop[1]); else if (g.mon) partyAttack(g.mon); }
 }
 function springTrap(ev, idx) {
@@ -2345,21 +2372,31 @@ function readyOrder() { const P_ = G.party, o = [P_.sel]; for (let i = 0; i < 4;
 function selectNextReady() { const P_ = G.party; const o = readyOrder(); if (o.length && o[0] !== P_.sel) { P_.sel = o[0]; } }
 function aimVec(v, tx, ty) { const dx = tx - v.x, dy = ty - v.y; let sx = (dx - dy) * 2, sy = (dx + dy); const l = Math.hypot(sx, sy) || 1; return [sx / l, sy / l]; }
 let lastFarMsg = 0;
+function nearestMelee(pref) {
+  if (pref && pref.hp > 0 && inMelee(pref)) return pref;
+  let best = null, bd = 1e9; const P_ = G.party;
+  for (const mo of G.map.mons) { if (mo.hp <= 0 || mo.state !== 'hunt' && !inMelee(mo)) continue; if (!inMelee(mo)) continue; const d = dist(mo.x, mo.y, P_.x, P_.y); if (d < bd) { bd = d; best = mo; } }
+  return best;
+}
 function partyAttack(mo, fromClick) {
-  const P_ = G.party; mo = mo || nearestTarget();
-  if (!mo || mo.hp <= 0) { if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('No enemy in sight.', 'dim'); } return false; }
+  const P_ = G.party;
+  if (!mo && G.target && (G.target.hp <= 0 || !monVisible(G.target))) G.target = null;
+  mo = mo || nearestTarget();
+  const adj = nearestMelee(mo);
+  if ((!mo || mo.hp <= 0) && !adj) { if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('No enemy in sight.', 'dim'); } return false; }
+  if (!mo || mo.hp <= 0) mo = adj;
   G.target = mo;
-  const melee = inMelee(mo), vis = monVisible(mo);
+  const vis = monVisible(mo);
   for (const i of readyOrder()) {
-    const ch = P_.members[i];
-    const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
-    if (melee && !ch.cond.fear && (blade || !bow)) { doMelee(i, mo); return true; }
+    const ch = P_.members[i]; const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
+    // swing at whatever is in reach (preferring the chosen target); otherwise shoot the target
+    if (adj && !ch.cond.fear && (blade || !bow)) { doMelee(i, adj); return true; }
     if (vis && bow) { doRanged(i, mo); return true; }
-    if (melee && ch.cond.fear && !weaponOf(ch, true)) continue;
+    if (adj && bow && monVisible(adj)) { doRanged(i, adj); return true; }
   }
-  if (!melee && readyOrder().length) {
+  if (!adj && readyOrder().length) {
     if (fromClick) walkTo(mo.x, mo.y, { mon: mo });
-    else if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('Out of reach — close in, or ready a bow.', 'dim'); }
+    else if (RN.time - lastFarMsg > 2.5) { lastFarMsg = RN.time; log('Out of reach \u2014 close in, or ready a bow.', 'dim'); }
   }
   return false;
 }
@@ -2379,7 +2416,7 @@ function heroStrike(i, mo, ranged) {
   if (special === 'dawn' && md.undead) dmg *= 2;
   dmg = Math.max(1, dmg);
   const dealt = damageMonster(mo, dmg, 'phys', crit);
-  if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, sp + 2), ENCH[special].elem);
+  if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, 3 + (sp >> 1)), ENCH[special].elem);
   if (mo.hp > 0 && G.buffs.kindle) damageMonster(mo, roll(1, 4 + Math.floor(G.buffs.kindle.pow / 2)), 'fire');
   if (special === 'venom' && mo.hp > 0) { mo.poison = 8; mo.poisonP = 1 + Math.floor(sp / 3); }
   if (special === 'vamp') healChar(ch, Math.ceil(dealt * 0.2));
@@ -2403,7 +2440,8 @@ function doRanged(i, mo) {
 // ---- projectiles ----
 function launch(p) {
   const m = G.map; p.sx = p.x; p.sy = p.y; p.z0 = tileH(m, p.x, p.y) + 1; p.t = -(p.delay || 0);
-  const tx = p.mon ? p.mon.vx : p.tx, ty = p.mon ? p.mon.vy : p.ty; p.dur = Math.max(0.08, dist(p.x, p.y, tx, ty) / (p.speed || 12)); p.k = 0; p.z = p.z0; p.dx = 0; p.dy = 0;
+  const hv = p.hero != null ? G.party.vis[p.hero] : null;
+  const tx = p.mon ? p.mon.vx : hv ? hv.x : p.tx, ty = p.mon ? p.mon.vy : hv ? hv.y : p.ty; const dd = dist(p.x, p.y, tx, ty); p.dur = Math.max(0.08, (isFinite(dd) ? dd : 1) / (p.speed || 12)); p.k = 0; p.z = p.z0; p.dx = 0; p.dy = 0;
   FX.projs.push(p);
 }
 function updateProjectiles(dt) {
@@ -2415,7 +2453,7 @@ function updateProjectiles(dt) {
     const a = aimVec({ x: p.x, y: p.y }, nx, ny); if (nx !== p.x || ny !== p.y) { p.dx = a[0]; p.dy = a[1]; }
     p.x = nx; p.y = ny; p.z = lerp(p.z0, tileH(m, tx, ty) + 1, k);
     if (p.trail && Math.random() < 0.7) FX.parts.push({ x: wpx(p.x, p.y), y: wpy(p.x, p.y, p.z) - 7, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, g: 0, life: 0.3, t: 0, col: p.trail, s: 1 });
-    if (k >= 1) { p.done = true; if (p.onHit) p.onHit(tx, ty); }
+    if (k >= 1 || !isFinite(p.x) || !isFinite(p.y) || p.t > 6) { p.done = true; if (p.onHit && isFinite(tx)) p.onHit(tx, ty); }
   }
   FX.projs = FX.projs.filter(p => !p.done);
 }
@@ -2458,7 +2496,7 @@ function monStep(mo, nx, ny) {
   const m = G.map; m.occ[mo.y * m.w + mo.x] = 0; mo.mv = { fx: mo.x, fy: mo.y, t: 0 }; mo.face = facingFrom(nx - mo.x, ny - mo.y, mo.face);
   mo.x = nx; mo.y = ny; m.occ[ny * m.w + nx] = m.mons.indexOf(mo) + 1;
 }
-function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
+function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && !(m.safe && m.safe[ny * m.w + nx]) && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
 function updateMonsters(dt) {
   const m = G.map, P_ = G.party, w = m.w;
   for (let idx = 0; idx < m.mons.length; idx++) {
@@ -2472,6 +2510,7 @@ function updateMonsters(dt) {
     if (mo.mv) { mo.mv.t += sdt * md.spd; const k = Math.min(1, mo.mv.t); mo.vx = lerp(mo.mv.fx, mo.x, k); mo.vy = lerp(mo.mv.fy, mo.y, k); if (k >= 1) mo.mv = null; else continue; }
     const dP = cheb(mo.x, mo.y, P_.x, P_.y);
     if (dP > 30) continue;
+    if (m.safe && m.safe[P_.y * w + P_.x]) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
@@ -2550,7 +2589,7 @@ function monResolve(mo, md, i, dmgDice, el, melee, mult) {
   if (ch.cond.dead) return;
   if (melee || el === 'phys') { if (Math.random() > monHitChance(md, ch) && canAct(ch)) { addFloat(v.x, v.y, heroZ(v) + 1, 'miss', '#a0938e'); sfx('miss'); return; } }
   const dealt = damageChar(ch, Math.max(1, Math.round(dice(dmgDice) * (mult || 1))), el);
-  v.flash = 0.14; addFloat(v.x, v.y, heroZ(v) + 1, '-' + dealt, '#ff6a5a'); sfx('hurt'); if (dealt > maxHP(ch) * 0.25) RN.shake = Math.max(RN.shake, 2);
+  v.flash = 0.14; addFloat(v.x, v.y, heroZ(v) + 1, '-' + dealt, '#ff6a5a'); sfx('hurt'); log(md.name + (melee ? ' hits ' : el === 'phys' ? ' shoots ' : ' blasts ') + ch.name + ' for ' + dealt + '.', 'hurt'); if (dealt > maxHP(ch) * 0.25) RN.shake = Math.max(RN.shake, 2);
   if (melee && G.buffs.thorns && mo.hp > 0) damageMonster(mo, Math.max(1, Math.round(G.buffs.thorns.pow)), 'dark');
   if (ch.hp > 0) applyFx(md, ch, i);
   if (G.target == null || G.target.hp <= 0) G.target = mo;
@@ -2560,15 +2599,15 @@ function monResolve(mo, md, i, dmgDice, el, melee, mult) {
 function monShoot(mo, md) {
   const P_ = G.party, i = pickVictim(); if (i < 0) return;
   const v = P_.vis[i]; const a = aimVec({ x: mo.vx, y: mo.vy }, v.x, v.y); mo.atk = 0.3; mo.adx = a[0]; mo.ady = a[1]; mo.ranged = true; mo.face = facingFrom(v.x - mo.x, v.y - mo.y, mo.face);
-  mo.rec = md.rec * (0.9 + Math.random() * 0.3) * (md.cast ? 1.2 : 1);
+  mo.rec = md.rec * (0.9 + Math.random() * 0.3) * (md.cast ? 1.7 : 1.4);
   if (md.cast && (!md.ranged || chance(md.cast.ch))) {
     const c = md.cast; sfx('cast_' + c.elem);
     launch({ x: mo.vx, y: mo.vy, hero: i, col: c.col, col2: '#fff', trail: c.col, glow: 1, size: c.aoe ? 3 : 2, speed: 11, onHit: () => {
-      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.4)); }
-      else monResolve(mo, md, i, md.dmg, c.elem, false, c.m);
+      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 0.65 : 0.22)); }
+      else monResolve(mo, md, i, md.dmg, c.elem, false, c.m * 0.65);
       addParts(v.x, v.y, heroZ(v) + 1, 10, c.col, { sp: 30 });
     } });
-  } else { sfx('bow'); launch({ x: mo.vx, y: mo.vy, hero: i, col: md.ranged.col, col2: '#5a5353', speed: 15, onHit: () => monResolve(mo, md, i, md.dmg, md.dtype, false) }); }
+  } else { sfx('bow'); launch({ x: mo.vx, y: mo.vy, hero: i, col: md.ranged.col, col2: '#5a5353', speed: 15, onHit: () => monResolve(mo, md, i, md.dmg, md.dtype, false, 0.6) }); }
 }
 // ---- spells ----
 function spellPower(ch, s, o) { return o && o.scroll ? { p: o.power || 5, m: 1 } : { p: sk(ch, s.school), m: skm(ch, s.school) }; }
@@ -2599,7 +2638,7 @@ function castSpell(i, id, o) {
   if (s.tgt === 'ally' && o.ally == null) { startPick({ type: 'ally', label: s.name + ': choose a companion (1–4 or click a portrait)', cb: a => castSpell(i, id, Object.assign({}, o, { ally: a })) }); return 'pick'; }
   if (s.tgt === 'tile' && !o.tile) { startPick({ type: 'tile', label: s.name + ': choose a spot', cb: t => castSpell(i, id, Object.assign({}, o, { tile: t })) }); return 'pick'; }
   if (s.tgt === 'item' && !o.item) { startPick({ type: 'item', label: s.name + ': choose an item in ' + ch.name + '’s pack', who: i, cb: it => castSpell(i, id, Object.assign({}, o, { item: it })) }); return 'pick'; }
-  const pay = () => { if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
+  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
   if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fizzles — cursed!', 'bad'); sfx('fizzle'); return true; }
   const hz = heroZ(v);
   const K = s.kind;
@@ -2621,7 +2660,7 @@ function castSpell(i, id, o) {
     for (const t of tg) { addParts(t.vx, t.vy, tileH(m, t.vx, t.vy) + 1, 10, col, { sp: 30 }); damageMonster(t, spellDmg(s, pw), s.elem); }
     if (s.selfDmg) for (const c of P_.members) if (c.hp > 0) damageChar(c, Math.ceil(maxHP(c) * s.selfDmg), 'dark');
   } else if (K === 'buff') {
-    pay(); sfx('buff'); const mins = (s.buff === 'aegis' ? 10 : 60) + s.dur * pw.p * pw.m;
+    pay(); sfx('buff'); const mins = (s.buff === 'aegis' ? 30 : 180) + 3 * s.dur * pw.p * pw.m;
     addBuff(s.buff, mins, s.pow ? s.pow * pw.p : pw.p); for (const hv of P_.vis) addParts(hv.x, hv.y, heroZ(hv) + 1, 6, col, { rise: 22, g: -12, sp: 10 });
     log(ch.name + ' casts ' + s.name + '.', 'spell');
   } else if (K === 'heal') {
@@ -2674,12 +2713,14 @@ function castSpecial(i, s, pw, o, mo, pay) {
     case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is not dead.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
     case 'miracle': { pay(); sfx('levelup'); for (const c of P_.members) if (!c.cond.dead) { c.cond = {}; dirty(c); c.hp = maxHP(c); } RN.flash = 0.4; RN.flashCol = '#fff275'; return true; }
     case 'intercede': { if (G.flags.intercedeDay === dayOf()) return castFail('Intercession may be asked only once a day.'); pay(); G.flags.intercedeDay = dayOf(); for (const c of P_.members) { const sp0 = c === ch ? c.sp : null; fullRestore(c); if (sp0 != null) c.sp = sp0; } sfx('levelup'); RN.flash = 0.6; RN.flashCol = '#ffffff'; log('Light pours down. The party is made whole.', 'good'); return true; }
-    case 'valor': { pay(); sfx('buff'); const mins = 60 + 20 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }
+    case 'valor': { pay(); sfx('buff'); const mins = 180 + 60 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }
   }
   return castFail('Nothing happens.');
 }
 function quickCast(i) {
-  const ch = G.party.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { log(ch.name + ' has no quick spell set (pick one in the spellbook).', 'dim'); return false; }
+  const P_ = G.party; const ok = k => { const c = P_.members[k]; return c && canAct(c) && c.rec <= 0 && c.quick && c.spells[c.quick] && c.sp >= SPELLS[c.quick].cost; };
+  if (!ok(i)) { for (let k = 0; k < 4; k++) if (ok(k)) { i = k; P_.sel = k; break; } }
+  const ch = P_.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { if (P_.members.some(c => c.quick)) { log('No caster is ready.', 'dim'); return false; } log(ch.name + ' has no quick spell set (pick one in the spellbook).', 'dim'); return false; }
   return castSpell(i, ch.quick);
 }
 
@@ -2717,7 +2758,7 @@ function pickTile(m, px, py) {
     const fx = (xx / 8 + yy / 4) / 2, fy = (yy / 4 - xx / 8) / 2;
     const x = Math.round(fx), y = Math.round(fy);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
-    let top = m.h[i]; if (m.s[i]) top += (STRUCT[m.s[i]].n + 1) * 2;
+    let top = m.h[i]; if (m.s[i]) top += (m.low && m.low[i]) ? 1 : (STRUCT[m.s[i]].n + 1) * 2;
     if (top >= z && z >= m.h[i] - 2) return { x, y };
   }
   return null;
@@ -2787,6 +2828,7 @@ function drawWorld(dt) {
         }
         ctx.drawImage(tiles, c * 16, (td.r + odd) * 17, 16, 17, ax, ay - odd * 4, 16, 17);
       }
+      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.19; ctx.fillStyle = "#191923"; ctx.fillRect(ax, ay - (h & 1) * 4, 16, 17); ctx.globalAlpha = 1; } }
       if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
       // hover / markers on surface
       if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);
@@ -2796,6 +2838,7 @@ function drawWorld(dt) {
       const s = ms[i];
       if (s) {
         const sd = STRUCT[s], n = sd.n; const wd = TILEDEF[sd.wall], rd = TILEDEF[sd.roof];
+        if (m.low && m.low[i]) { ctx.drawImage(tiles, rd.c * 16, (rd.r + 1) * 17, 16, 17, ax, ay - 8, 16, 17); } else {
         const k = d - pd; let fade = false;
         if (k > 0 && k < 2 * n + 5 && Math.abs(u - pu) <= 2) fade = true;
         if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y < 2 * n + 4 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
@@ -2804,6 +2847,7 @@ function drawWorld(dt) {
         ctx.drawImage(tiles, rd.c * 16, rd.r * 17, 16, 17, ax, ay - (n + 1) * 8, 16, 17);
         const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 3 : 12), ay - (dc[q][1] + 1) * 8 + 10, 14, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
         if (fade) ctx.globalAlpha = 1;
+        }
       }
       const p = mp[i];
       if (p) {
@@ -2846,7 +2890,7 @@ function drawWorld(dt) {
   if (m.outdoor) {
     if (night > 0.02) {
       ctx.globalCompositeOperation = 'multiply'; const k = night;
-      ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 70, k)) + ',' + Math.round(lerp(255, 84, k)) + ',' + Math.round(lerp(255, 150, k)) + ')'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 104, k)) + ',' + Math.round(lerp(255, 116, k)) + ',' + Math.round(lerp(255, 178, k)) + ')'; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       const glow = (sx, sy, r, a, col) => { const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
       for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 1.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
@@ -2857,10 +2901,10 @@ function drawWorld(dt) {
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
-    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.93; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
+    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.9; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
     dx.globalCompositeOperation = 'destination-out';
     const hole = (sx, sy, r) => { const g = dx.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-    const lr = (partyBuff('torch') ? 120 : 76) + Math.sin(time * 5) * 2;
+    const lr = (partyBuff('torch') ? 165 : 108) + Math.sin(time * 5) * 2;
     hole(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, lr);
     for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 3);
     for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 22);
@@ -2951,14 +2995,14 @@ function drawOverlay(dt, camX, camY) {
   o.textAlign = 'center';
   for (const f of FX.floats) {
     const k = f.t / 1.1, sx = (wpx(f.x, f.y) - camX + f.ox) * z, sy = (wpy(f.x, f.y, f.z) - camY - 14 - k * 16) * z;
-    const size = Math.round((f.big ? 9 : 7) * z * 0.72);
-    o.font = '700 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.globalAlpha = clamp(2 - k * 2, 0, 1);
+    const size = Math.round((f.big ? 10 : 8) * z * 0.8);
+    o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.globalAlpha = clamp(2 - k * 2, 0, 1);
     o.lineWidth = Math.max(2, z * 0.8); o.strokeStyle = '#18141c'; o.strokeText(f.text, sx, sy); o.fillStyle = f.col; o.fillText(f.text, sx, sy);
   }
   o.globalAlpha = 1;
   const label = (txt, x, y, zz, col, dy) => {
-    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 22)) * z; const size = Math.max(11, Math.round(6 * z * 0.7));
-    o.font = '600 ' + size + 'px "Pixelify Sans", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
+    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 22)) * z; const size = Math.max(14, Math.round(7 * z * 0.75));
+    o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
   };
   const m = G.map;
   if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name + ' \u00b7 lvl ' + MON[mo.id].lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
@@ -2987,7 +3031,7 @@ function drawMinimap() {
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);
-  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W - 8, 11); ctx.fillText('W', 8, 11); ctx.fillText('S', 8, H - 4); ctx.fillText('E', W - 8, H - 4);
+  ctx.font = '700 10px monospace'; ctx.fillStyle = '#ffd776'; ctx.textAlign = 'center'; ctx.fillText('N', W / 2, 10); ctx.fillText('S', W / 2, H - 3); ctx.fillText('W', 7, H / 2 + 4); ctx.fillText('E', W - 7, H / 2 + 4);
 }
 
 // ---- 15_ui_core.js
@@ -3044,14 +3088,14 @@ function updateHUD(force) {
   $('loc').textContent = G.map.name; $('clock').textContent = timeStr();
   $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
   let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
-  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
+  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy && !tq.q.deliver ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
   const bf = Object.keys(G.buffs); const left = k => { const mn = Math.max(0, Math.round(G.buffs[k].until - G.time)); return mn >= 90 ? Math.round(mn / 60) + ' hours' : mn + ' minutes'; }; const bsig = bf.map(k => k + left(k)).join(',');
   if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="<h5>' + esc(BUFFS[k] || k) + '</h5><p>' + left(k) + ' left</p>">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';
   P_.members.forEach((ch, i) => {
     const mh = maxHP(ch), ms = maxSP(ch), c = condWorst(ch), down = !canAct(ch);
     const gem = down ? 'down' : ch.rec > 0 ? 'wait' : '';
-    h += '<div class="pc panel' + (P_.sel === i ? ' sel' : '') + (G.pick && G.pick.type === 'ally' ? ' pickable' : '') + '" data-i="' + i + '" data-tip="<h5>' + esc(ch.name) + '</h5><p>Level ' + ch.level + ' ' + rankName(ch) + '</p><p>Press <kbd>' + (i + 1) + '</kbd> to select, again to open.</p>">' +
+    h += '<div class="pc panel' + (P_.sel === i ? ' sel' : '') + (G.pick && G.pick.type === 'ally' ? ' pickable' : '') + '" data-i="' + i + '" data-tip="<h5>' + esc(ch.name) + '</h5><p>Level ' + ch.level + ' ' + rankName(ch) + '</p><p><kbd>' + (i + 1) + '</kbd> selects. Click again or press <kbd>I</kbd> for the sheet.</p>">' +
       '<img class="por" src="' + heroPortrait(ch) + '" alt="">' +
       '<div><div class="nm"><span class="gem ' + gem + '"></span>' + esc(ch.name) + '</div><div class="bar"><i style="width:' + clamp(ch.hp / mh * 100, 0, 100) + '%"></i><b>' + Math.max(ch.hp, 0) + '/' + mh + '</b></div>' +
       (ms ? '<div class="bar sp"><i style="width:' + clamp(ch.sp / ms * 100, 0, 100) + '%"></i><b>' + ch.sp + '/' + ms + '</b></div>' : '<div class="bar sp" style="visibility:hidden"></div>') + '</div>' +
@@ -3124,8 +3168,8 @@ function usePotion(ch, it) {
   const d = ITEMS[it.id], p = it.p || 10; if (ch.cond.dead || ch.cond.stone && it.id !== 'pot_white') { log(ch.name + ' cannot drink.', 'bad'); return false; }
   switch (it.id) {
     case 'pot_red': healChar(ch, p * 3); break; case 'pot_blue': ch.sp = Math.min(maxSP(ch), ch.sp + p * 2); break;
-    case 'pot_yellow': cure(ch, ['weak', 'fear', 'sleep']); addBuff('quick', 90, 1); break; case 'pot_orange': cure(ch, ['poison', 'disease']); break;
-    case 'pot_green': addBuff('rall', 120, p); break; case 'pot_purple': healChar(ch, p * 2); ch.sp = Math.min(maxSP(ch), ch.sp + Math.round(p * 1.5)); break;
+    case 'pot_yellow': cure(ch, ['weak', 'fear', 'sleep']); addBuff('quick', 240, 1); break; case 'pot_orange': cure(ch, ['poison', 'disease']); break;
+    case 'pot_green': addBuff('rall', 360, p); break; case 'pot_purple': healChar(ch, p * 2); ch.sp = Math.min(maxSP(ch), ch.sp + Math.round(p * 1.5)); break;
     case 'pot_white': cure(ch, ['weak', 'poison', 'disease', 'curse', 'sleep', 'fear', 'para', 'stone']); if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } break;
     default: if (d.stat) { ch.stats[d.stat] += 5; dirty(ch); log(ch.name + ' gains +5 ' + STAT_NAME[d.stat] + ' forever.', 'good'); sfx('levelup'); return true; }
   }
@@ -3139,9 +3183,9 @@ function brewHerb(ch, it) {
 function tryIdentify(it) { const b = bestSkill('identify'); if (b.v * 2 + 1 >= itemLevel(it)) { it.idf = 1; log((b.who ? b.who.name : 'You') + ' identif' + (b.who ? 'ies' : 'y') + ': ' + itemName(it) + '.', 'good'); sfx('spot'); return true; } log('No one is skilled enough to identify this. Try a shop.', 'bad'); return false; }
 function tryRepair(it) { const b = bestSkill('repair'); if (b.v * 2 + 1 >= itemLevel(it)) { it.brk = 0; log((b.who ? b.who.name : 'You') + ' repairs the ' + itemName(it, true) + '.', 'good'); sfx('click'); return true; } log('No one is skilled enough to repair this. Try a smith.', 'bad'); return false; }
 function openChar(i, tab) {
-  let who = i == null ? G.party.sel : i, cur = tab || 'inv', sel = null, mix = null, school = null;
+  let who = i == null ? G.party.sel : i, cur = tab || 'inv', sel = null, mix = null, school = null, lastClick = { k: '', t: 0 }, selT = 0;
   const P_ = G.party;
-  const w = openWin({ title: '', acts: {}, onClose: () => { if (G.pick && G.pick.type === 'item') cancelPick(); } });
+  const w = openWin({ title: '', acts: {}, key: tab === 'spells' ? 'b' : 'i', onClose: () => { if (G.pick && G.pick.type === 'item') cancelPick(); } });
   const ch = () => P_.members[who];
   const selItem = () => !sel ? null : sel.src === 'inv' ? ch().inv[sel.k] : ch().eq[sel.k];
   function render() {
@@ -3163,7 +3207,8 @@ function openChar(i, tab) {
       const d = ITEMS[it.id]; h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + '<p class="muted">Value ' + fmt(itemValue(it)) + ' gold</p><div class="row" style="margin-top:4px">';
       if (sel.src === 'eq') h += '<button class="btn sm" data-a="unequip">Take off</button>';
       else {
-        if (d.slot) { const why = canEquip(c, it); h += '<button class="btn sm gold" data-a="equip"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Equip</button>'; }
+        if (d.slot) { const cur = c.eq[slotFor(c, it)]; if (cur) { const cd = ITEMS[cur.id]; h += '<span class="small muted" style="flex-basis:100%">Wearing: ' + esc(itemName(cur)) + (cd.dmg ? ' (' + diceStr(cd.dmg) + ')' : cd.ac ? ' (armor +' + cd.ac + ')' : '') + '</span>'; } }
+        if (d.slot) { const why = canEquip(c, it); h += '<button class="btn sm gold" data-a="equip"' + (why ? ' disabled' : '') + '>Equip</button>' + (why ? '<span class="small no">' + esc(why) + '</span>' : ''); }
         if (d.kind === 'potion') h += '<button class="btn sm gold" data-a="use">Drink</button><button class="btn sm" data-a="mix">Mix…</button>';
         if (d.kind === 'scroll') h += '<button class="btn sm gold" data-a="use">Read</button>';
         if (d.kind === 'book') { const why = canLearnSpell(c, SPELLS[d.spell]); h += '<button class="btn sm gold" data-a="use"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Learn</button>'; }
@@ -3192,23 +3237,25 @@ function openChar(i, tab) {
     return '<div class="two"><div>' + a + '</div><div>' + b + '</div></div>';
   }
   function skillsHTML(c) {
-    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. Expert needs skill 4, Master skill 8 and a promotion — seek out teachers.</p><div class="two">';
+    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. Expert needs skill 4, Master skill 8 and a promotion. Point at a skill to see who teaches its next rank; new skills are sold by shops and guilds.</p><div class="two">';
     const cats = Object.keys(SKILL_CATS); const half = [[cats[0], cats[1]], [cats[2], cats[3]]];
-    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[skillCap(c.cls, id)] + '</p>"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
+    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; const cap = skillCap(c.cls, id); const tw = s.m < cap ? teachWhere(id, s.m + 1) : null; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[cap] + '</p>' + (tw ? '<p><b>' + MASTERY[s.m + 1] + ' is taught by ' + esc(tw) + '.</b></p>' : '') + '"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
     return h + '</div>';
   }
   Object.assign(w.acts, {
     who: v => { who = +v; sel = null; mix = null; if (G.pick && G.pick.type === 'item') G.pick.who = who; render(); },
     tab: v => { cur = v; render(); },
     inv: v => {
-      const k = +v, it = ch().inv[k];
+      const k = +v, it = ch().inv[k]; const now = performance.now(); const dbl = lastClick.k === 'i' + k && now - lastClick.t < 450; lastClick = { k: 'i' + k, t: now };
+      if (dbl && it && !(G.pick && G.pick.type === 'item') && mix == null) { sel = { src: 'inv', k }; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb'].includes(d.kind)) w.acts.use(); return; }
       if (G.pick && G.pick.type === 'item' && it) { const p = G.pick; G.pick = null; w.close(); p.cb(it); return; }
       if (mix != null && it && k !== mix) { const a = ch().inv[mix]; const key = [a.id, it.id].sort().join('+'); const res = POT_MIX[key]; if (!res) { log('Those do not mix into anything useful.', 'bad'); } else { ch().inv[mix] = null; ch().inv[k] = mkItem(res, { p: Math.round(((a.p || 10) + (it.p || 10)) / 2) + 4 }); ch().inv[Math.max(0, ch().inv.indexOf(null))] = mkItem('bottle'); log('Mixed a ' + ITEMS[res].name + '.', 'good'); sfx('drink'); } mix = null; sel = { src: 'inv', k }; render(); return; }
-      if (!it && sel && sel.src === 'inv' && ch().inv[sel.k]) { ch().inv[k] = ch().inv[sel.k]; ch().inv[sel.k] = null; sel = { src: 'inv', k }; render(); return; }
+      if (!it && sel && sel.src === 'inv' && ch().inv[sel.k] && now - selT > 500) { ch().inv[k] = ch().inv[sel.k]; ch().inv[sel.k] = null; sel = { src: 'inv', k }; render(); return; }
+      selT = now;
       sel = it ? { src: 'inv', k } : null; render();
     },
-    inv2: v => { sel = { src: 'inv', k: +v }; const it = selItem(); if (!it) return; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb'].includes(d.kind)) w.acts.use(); },
-    eq: v => { sel = ch().eq[v] ? { src: 'eq', k: v } : null; render(); }, eq2: v => { sel = { src: 'eq', k: v }; w.acts.unequip(); },
+    inv2: () => {},
+    eq: v => { const now = performance.now(); const dbl = lastClick.k === 'e' + v && now - lastClick.t < 450; lastClick = { k: 'e' + v, t: now }; sel = ch().eq[v] ? { src: 'eq', k: v } : null; if (dbl && sel) { w.acts.unequip(); return; } render(); }, eq2: () => {},
     equip: () => { const c = ch(), it = selItem(); if (!it || sel.src !== 'inv') return; const why = canEquip(c, it); if (why) { log(why, 'bad'); sfx('locked'); return; } const s = slotFor(c, it); const old = c.eq[s]; c.eq[s] = it; c.inv[sel.k] = old || null; dirty(c); c.hp = Math.min(c.hp, maxHP(c)); c.sp = Math.min(c.sp, maxSP(c)); sfx('equip'); sel = null; render(); },
     unequip: () => { const c = ch(); if (!sel || sel.src !== 'eq') return; const it = c.eq[sel.k]; if (!putInv(c, it)) { log('No room in the pack.', 'bad'); return; } delete c.eq[sel.k]; dirty(c); c.hp = Math.min(c.hp, maxHP(c)); c.sp = Math.min(c.sp, maxSP(c)); sfx('equip'); sel = null; render(); },
     use: () => {
@@ -3245,13 +3292,13 @@ function openSpellbook(i) { const c = G.party.members[i]; if (!CLASSES[c.cls].sp
 // ---- journal ----
 function openJournal() {
   let tab = 'active';
-  const w = openWin({ title: 'Journal', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
+  const w = openWin({ title: 'Journal', cls: 'mid', key: 'j', acts: { tab: v => { tab = v; render(); } } });
   function render() {
     let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'active' || tab === 'done') {
       const want = tab === 'active' ? 1 : 2; let n = 0; h += '<div class="list">';
       for (const main of [1, 0]) for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== want || !!q.main !== !!main) continue; n++; const pr = want === 1 ? questProgress(id) : ''; const rdy = want === 1 && questReady(id);
-        h += '<div class="li" style="cursor:default;align-items:flex-start"><div class="grow"><b class="' + (q.main ? 'q' : '') + '">' + q.name + '</b>' + (q.main ? ' <span class="small q">main quest</span>' : q.promoQ ? ' <span class="small ok">promotion</span>' : '') + '<br><span class="small">' + q.log + '</span>' + (rdy ? '<br><span class="small ok">Done — return to ' + NPCS[q.turnin || q.giver].name + '.</span>' : '') + '</div>' + (pr ? '<span class="r">' + pr + '</span>' : '') + '</div>'; }
+        h += '<div class="li" style="cursor:default;align-items:flex-start"><div class="grow"><b class="' + (q.main ? 'q' : '') + '">' + q.name + '</b>' + (q.main ? ' <span class="small q">main quest</span>' : q.promoQ ? ' <span class="small ok">promotion</span>' : '') + '<br><span class="small">' + q.log + '</span>' + (rdy && !q.deliver ? '<br><span class="small ok">Done — return to ' + NPCS[q.turnin || q.giver].name + '.</span>' : '') + '</div>' + (pr ? '<span class="r">' + pr + '</span>' : '') + '</div>'; }
       if (!n) h += '<p class="muted">' + (want === 1 ? 'No quests yet. Talk to people in town — look for a gold mark over their heads.' : 'Nothing completed yet.') + '</p>'; h += '</div>';
     } else if (tab === 'notes') {
       h += '<h4>Waystones</h4>'; let any = false; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) { any = true; h += '<p class="verse" style="font-size:15px;margin:2px">' + WAYSTONE_LINES[i - 1] + '</p>'; } if (!any) h += '<p class="muted">None read yet.</p>';
@@ -3272,28 +3319,30 @@ function openJournal() {
 // ---- map ----
 function openMap() {
   let tab = 'area';
-  const w = openWin({ title: 'Map', cls: 'mid', acts: { tab: v => { tab = v; render(); } } });
+  const w = openWin({ title: 'Map', cls: 'mid', key: 'm', acts: { tab: v => { tab = v; render(); } } });
   function render() {
     const m = G.map; let h = '<div class="tabs"><button class="btn sm' + (tab === 'area' ? ' on' : '') + '" data-a="tab" data-v="area">' + esc(m.name) + '</button><button class="btn sm' + (tab === 'world' ? ' on' : '') + '" data-a="tab" data-v="world">The Realm</button></div>';
-    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up-right.</p>';
+    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up.</p>';
     else {
-      h += '<div style="position:relative;height:330px;background:#18141c;border:2px solid var(--ink);overflow:hidden">';
+      h += '<div style="position:relative;height:340px;background:#18141c;border:2px solid var(--ink);overflow:hidden;font-size:15px;line-height:1">';
       const cur = m.outdoor ? m.id : DUNGEONS[m.id].out.map;
-      for (const id in REGIONS) { const r = REGIONS[id]; const seen = !!G.mapState[id]; const x = 50 + (r.wx - r.wy) * 21, y = 12 + (r.wx + r.wy) * 19;
-        h += '<div style="position:absolute;left:' + x + '%;top:' + y + '%;transform:translate(-50%,0);width:150px;text-align:center;padding:4px;border:2px solid ' + (id === cur ? 'var(--gold2)' : '#4a3f58') + ';background:' + (seen ? '#342c40' : '#221d2b') + ';color:' + (seen ? 'var(--parch3)' : '#8a8090') + '"><b>' + r.name + '</b><br><span class="small">' + (seen ? (r.towns && r.towns[0] ? r.towns[0].name : '') : 'unexplored') + ' · lvl ' + r.lvl + '+</span></div>'; }
-      h += '</div><p class="small muted">Walk off the edge of a region along its road to reach the next. Stables and docks sell faster passage.</p>';
+      for (const id in REGIONS) { const r = REGIONS[id]; const seen = !!G.mapState[id]; const x = 50 + (r.wx - r.wy) * 17, y = 3 + (r.wx + r.wy) * 20.5;
+        h += '<div style="position:absolute;left:' + x + '%;top:' + y + '%;transform:translate(-50%,0);width:31%;max-width:170px;text-align:center;padding:3px 2px;border:2px solid ' + (id === cur ? 'var(--gold2)' : '#4a3f58') + ';background:' + (seen ? '#342c40' : '#221d2b') + ';color:' + (seen ? 'var(--parch3)' : '#8a8090') + '">' + r.name + '<br><span style="font-size:13px">' + (seen ? (r.towns && r.towns[0] ? r.towns[0].name : '') : 'unexplored') + ' \u00b7 ' + r.lvl + '+</span></div>'; }
+      h += '</div><p class="small muted">Each land joins its neighbours along the diagonal roads. Walk off the edge of the map where a road leaves it, or pay a stable or dock for faster passage.</p>';
     }
     w.set(h);
     if (tab === 'area') {
-      const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * 3; c.height = H * 3; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      const SC = m.w <= 60 ? 6 : 4; const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * SC; c.height = H * SC; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
       const o = mkCanvas(W, H), ox = o.getContext('2d');
       for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
-      x.drawImage(o, 0, 0, W * 3, H * 3);
-      const pt = (xx, yy) => [(xx - yy + m.d) * 3, ((xx + yy) / 2) * 3 + 1];
-      x.font = '600 12px "Pixelify Sans", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';
+      x.drawImage(o, 0, 0, W * SC, H * SC);
+      const pt = (xx, yy) => [(xx - yy + m.d) * SC, ((xx + yy) / 2) * SC + 1];
+      x.font = '400 ' + (SC * 5) + 'px "Jersey 15", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';
       const lab = (t, xx, yy, col) => { const p = pt(xx, yy); x.strokeText(t, p[0], p[1] - 6); x.fillStyle = col; x.fillText(t, p[0], p[1] - 6); };
       for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; const p = pt(ob.x, ob.y); x.fillStyle = ob.npc ? '#8aebf1' : ob.k === 'chest' && !ob.open ? '#f4b41b' : ob.k === 'obelisk' ? '#ffffff' : null; if (x.fillStyle && (ob.npc || ob.k === 'chest' || ob.k === 'obelisk')) x.fillRect(p[0] - 2, p[1] - 2, 4, 4); }
+      for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; if (ob.k === 'obelisk') lab('Waystone', ob.x, ob.y, '#ffffff'); else if (ob.k === 'altar') lab('Altar', ob.x, ob.y, '#fff275'); else if (ob.k === 'stairs') lab('Way out', ob.x, ob.y, '#ffffff'); else if (ob.k === 'font' && !ob.used) lab('Font', ob.x, ob.y, '#8aebf1'); }
       for (const t of m.towns || []) if (m.seen[t.y * m.w + t.x]) lab(t.name, t.x, t.y - 8, '#ffd776');
+      if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && m.seen[GATE[d][1] * m.w + GATE[d][0]]) lab('to ' + regionNeighbor(REGIONS[m.id], d).name, clamp(GATE[d][0], 6, 73), clamp(GATE[d][1], 6, 73), '#b9c8ff');
       for (const k in m.ev) { const e = m.ev[k]; if (e.type === 'enter' && m.seen[k]) lab(DUNGEONS[e.id].name, k % m.w, (k / m.w) | 0, '#ff9a8a'); }
       const p = pt(G.party.x, G.party.y); x.fillStyle = '#18141c'; x.fillRect(p[0] - 4, p[1] - 4, 8, 8); x.fillStyle = '#fff'; x.fillRect(p[0] - 3, p[1] - 3, 6, 6);
     }
@@ -3328,7 +3377,7 @@ function openMenu() {
   render();
 }
 function helpHTML() {
-  return '<div class="small" style="line-height:1.45"><p><b>Move</b> — click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight</b> — <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based</b> — <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party</b> — <kbd>1</kbd>–<kbd>4</kbd> select a hero; press again for their sheet. <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you, <kbd>+</kbd>/<kbd>−</kbd> zoom.</p><p><b>Grow</b> — earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive</b> — temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p></div>';
+  return '<div class="small" style="line-height:1.45"><p><b>Move</b> — click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight</b> — <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based</b> — <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party</b> — <kbd>1</kbd>–<kbd>4</kbd> select a hero (click the portrait again for the sheet). <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you, <kbd>+</kbd>/<kbd>−</kbd> zoom.</p><p><b>Grow</b> — earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive</b> — temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p></div>';
 }
 
 // ---- 17_ui_town.js
@@ -3336,22 +3385,22 @@ function helpHTML() {
 const KIND_LABEL = { weapon: 'Weaponsmith', armor: 'Armourer', magic: 'Alchemist', general: 'General store', guild: 'Guild of magic', temple: 'Temple', training: 'Training yard', tavern: 'Tavern', bank: 'Bank', stable: 'Stables', dock: 'Docks', townhall: 'Town hall', house: 'Residence', castle: 'Keep' };
 const KIND_SKILLS = { weapon: ['sword', 'axe', 'spear', 'bow', 'dagger', 'mace', 'staff'], armor: ['shield', 'leather', 'chain', 'plate'], magic: ['identify', 'meditation'], general: ['repair', 'perception', 'disarm', 'merchant'], training: ['bodybuilding'], guild: ['learning'] };
 const KEEPER_LOOK = { weapon: [0, 20], armor: [0, 200], magic: [6, 300], general: [2, 40], guild: [6, 260], temple: [6, 50], training: [0, 0], tavern: [2, 330], bank: [4, 130], stable: [4, 30], dock: [4, 200], townhall: [2, 100], house: [2, 60], castle: [0, 48] };
-function skillCost(id) { const c = SKILLS[id].cat; return Math.round((c === 'magic' ? 400 : c === 'misc' ? 250 : 200) * priceMult(false) / 1.6 * 1.6); }
+function skillCost(id) { const c = SKILLS[id].cat; return c === 'magic' ? 250 : c === 'misc' ? 150 : 100; }
 function shopStock(b) {
   const day = dayOf(); let st = G.shops[b.id];
   if (st && day - st.day < 7) return st.items;
   const L = b.lvl, items = []; const add = (k, n, tl) => { for (let i = 0; i < n; i++) { const it = genItem(tl || L, k); it.idf = 1; items.push(it); } };
   if (b.kind === 'weapon') { for (const t of Object.keys(WTYPES)) items.push(mkItem(t + clamp(L - 1, 0, 5))); add('weapon', 6); if (L > 1) add('weapon', 2, L - 1); }
   else if (b.kind === 'armor') { for (const t of Object.keys(ATYPES)) items.push(mkItem(t + clamp(L - 1, 0, 5))); add('armor', 5); }
-  else if (b.kind === 'magic') { for (const p of ['pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_yellow']) items.push(mkItem(p, { p: 8 + L * 5 })); if (L >= 3) { items.push(mkItem('pot_orange', { p: 20 })); items.push(mkItem('pot_purple', { p: 10 + L * 4 })); } if (L >= 5) items.push(mkItem('pot_white', { p: 20 })); add('acc', 3); add('scroll', 4); items.push(mkItem('bottle'), mkItem('bottle'), mkItem('herb_red'), mkItem('herb_blue'), mkItem('herb_yellow')); }
-  else if (b.kind === 'general') { for (let i = 0; i < 4; i++) items.push(mkItem('bottle')); items.push(mkItem('herb_red'), mkItem('herb_yellow'), mkItem('pot_red', { p: 8 + L * 3 })); add('weapon', 2, Math.max(1, L - 1)); add('armor', 3, Math.max(1, L - 1)); add('scroll', 2); add('gem', 1); }
+  else if (b.kind === 'magic') { for (const p of ['pot_red', 'pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_yellow']) items.push(mkItem(p, { p: 8 + L * 5 })); if (L >= 3) { items.push(mkItem('pot_orange', { p: 20 })); items.push(mkItem('pot_purple', { p: 10 + L * 4 })); } if (L >= 5) items.push(mkItem('pot_white', { p: 20 })); add('acc', 3); add('scroll', 4); items.push(mkItem('bottle'), mkItem('bottle'), mkItem('bottle'), mkItem('herb_blue'), mkItem('herb_yellow')); }
+  else if (b.kind === 'general') { for (let i = 0; i < 4; i++) items.push(mkItem('bottle')); items.push(mkItem('herb_yellow'), mkItem('pot_red', { p: 8 + L * 3 }), mkItem('pot_red', { p: 8 + L * 3 })); add('weapon', 2, Math.max(1, L - 1)); add('armor', 3, Math.max(1, L - 1)); add('scroll', 2); add('gem', 1); }
   G.shops[b.id] = { day, items }; return items;
 }
 function openBuilding(id) {
   const b = BUILDINGS[id], P_ = G.party; if (!b) return;
   if (b.town) { P_.lastTown = b.town; G.visited[b.town] = 1; }
   if ((b.kind === 'house') && b.npcs && b.npcs.length === 1) { openDialog(b.npcs[0], { place: b.name }); return; }
-  let tab = 'main', who = P_.sel, sel = null, msg = '';
+  let tab = 'main', who = P_.sel, sel = null, msg = '', lastPick = { k: '', t: 0 };
   const look = KEEPER_LOOK[b.kind] || [2, 0];
   const w = openWin({ title: esc(b.name), sub: KIND_LABEL[b.kind] + (TOWN_INFO[b.town] ? '' : ''), acts: {}, onClose: () => { if (typeof autosave === 'function') autosave(); } });
   const say = t => { msg = t; };
@@ -3378,26 +3427,27 @@ function openBuilding(id) {
     let h = '<div class="row" style="align-items:flex-start;margin-bottom:8px;flex-wrap:nowrap"><img class="bigspr" src="' + spriteURL(look[0], [{ only: [185, 260], set: look[1], s: 0.8 }]) + '" alt=""><div class="grow"><b>' + esc(b.keeper) + '</b><div class="speech">' + (msg || greet) + '</div></div></div>';
     h += '<div class="tabs">' + ts.map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'buy') {
-      const items = shopStock(b); h += '<div class="two"><div><div class="slots">' + items.map((it, k) => slotHTML(it, 'pick', k, sel === k, null, buyPrice(it) + ' gold')).join('') + '</div></div><div class="detail">';
-      const it = items[sel]; if (it) { const why = ITEMS[it.id].slot ? canEquip(c, it) : null; h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + (why ? '<p class="no">' + esc(why) + '</p>' : ITEMS[it.id].slot ? '<p class="ok">' + esc(c.name) + ' can use this.</p>' : '') + '<div class="row" style="margin-top:6px"><button class="btn gold" data-a="buy"' + (P_.gold < buyPrice(it) ? ' disabled' : '') + '>Buy for ' + fmt(buyPrice(it)) + '</button></div>'; } else h += '<p class="muted">Pick something off the shelf. Stock changes weekly.</p>';
+      const items = shopStock(b); h += '<div class="two"><div class="list" style="max-height:300px;overflow:auto">' + items.map((it, k) => '<div class="li' + (sel === k ? ' sel' : '') + (P_.gold < buyPrice(it) ? ' dis' : '') + '" data-a="pick" data-v="' + k + '" data-tip="' + itemTip(it, buyPrice(it) + ' gold') + '">' + iconHTML(itemIcon(it), 26) + '<span class="grow">' + esc(itemName(it)) + '</span><span class="r">' + fmt(buyPrice(it)) + '</span></div>').join('') + '</div><div class="detail" style="height:auto;min-height:176px">';
+      const it = items[sel]; if (it) { const why = ITEMS[it.id].slot ? canEquip(c, it) : null; const cur = ITEMS[it.id].slot ? c.eq[slotFor(c, it)] : null; h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + (why ? '<p class="no">' + esc(why) + '</p>' : ITEMS[it.id].slot ? '<p class="ok">' + esc(c.name) + ' can use this.' + (cur ? ' <span class="muted">Wearing: ' + esc(itemName(cur)) + (ITEMS[cur.id].dmg ? ' (' + diceStr(ITEMS[cur.id].dmg) + ')' : ITEMS[cur.id].ac ? ' (armor +' + ITEMS[cur.id].ac + ')' : '') + '</span>' : '') + '</p>' : '') + '<div class="row" style="margin-top:6px"><button class="btn gold" data-a="buy"' + (P_.gold < buyPrice(it) ? ' disabled' : '') + '>Buy for ' + esc(c.name) + ' \u2014 ' + fmt(buyPrice(it)) + '</button></div>'; } else h += '<p class="muted">Pick something off the shelf. It goes into ' + esc(c.name) + '\u2019s pack; choose another hero with the portraits above. Stock changes weekly.</p>';
       h += '</div></div>';
-    } else if (tab === 'sell' || tab === 'ident' || tab === 'repair') {
+    } else if (tab === 'ident' || tab === 'repair') {
+      const rows = []; P_.members.forEach((m, mi) => { m.inv.forEach((it, k) => { if (it && (tab === 'ident' ? !it.idf : it.brk)) rows.push([mi, 'i', k, it]); }); for (const sl of EQ_SLOTS) { const it = m.eq[sl]; if (it && (tab === 'ident' ? !it.idf : it.brk)) rows.push([mi, 'e', sl, it]); } });
+      h += '<div class="list">' + rows.map(r => { const cost = tab === 'ident' ? identCost(r[3]) : repairCost(r[3]); return '<div class="li" style="cursor:default" data-tip="' + itemTip(r[3]) + '">' + iconHTML(itemIcon(r[3]), 26) + '<span class="grow">' + esc(itemName(r[3])) + ' <span class="small muted">' + esc(P_.members[r[0]].name) + (r[1] === 'e' ? ', worn' : '') + '</span></span><span class="r">' + cost + '</span><button class="btn sm gold" data-a="' + tab + '" data-v="' + r[0] + '|' + r[1] + '|' + r[2] + '"' + (P_.gold < cost ? ' disabled' : '') + '>' + (tab === 'ident' ? 'Identify' : 'Repair') + '</button></div>'; }).join('') + '</div>';
+      if (!rows.length) h += '<p class="muted">' + (tab === 'ident' ? 'Nobody is carrying anything unidentified.' : 'Nothing in the party needs mending.') + '</p>';
+    } else if (tab === 'sell') {
       h += '<div class="two"><div><div class="slots">' + c.inv.map((it, k) => slotHTML(it, 'pick', k, sel === k, null, it ? 'Sells for ' + sellPrice(it) : null)).join('') + '</div></div><div class="detail">';
       const it = c.inv[sel];
-      if (it) { h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + '<div class="row" style="margin-top:6px">';
-        if (tab === 'sell') h += ITEMS[it.id].kind === 'quest' ? '<span class="muted">I couldn’t possibly.</span>' : '<button class="btn gold" data-a="sell">Sell for ' + fmt(sellPrice(it)) + '</button>';
-        if (tab === 'ident') h += it.idf ? '<span class="muted">Already identified.</span>' : '<button class="btn gold" data-a="ident"' + (P_.gold < identCost(it) ? ' disabled' : '') + '>Identify for ' + identCost(it) + '</button>';
-        if (tab === 'repair') h += !it.brk ? '<span class="muted">Nothing wrong with it.</span>' : '<button class="btn gold" data-a="repair"' + (P_.gold < repairCost(it) ? ' disabled' : '') + '>Repair for ' + repairCost(it) + '</button>';
-        h += '</div>'; } else h += '<p class="muted">Choose an item from ' + esc(c.name) + '’s pack.' + (tab === 'repair' ? ' Worn gear must be taken off first.' : '') + '</p>';
+      if (it) { h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + '<div class="row" style="margin-top:6px">' + (ITEMS[it.id].kind === 'quest' ? '<span class="muted">I couldn\u2019t possibly.</span>' : '<button class="btn gold" data-a="sell">Sell for ' + fmt(sellPrice(it)) + '</button>') + '</div>'; }
+      else h += '<p class="muted">Choose an item from ' + esc(c.name) + '\u2019s pack. Double-click sells at once.</p>';
       h += '</div></div>';
     } else if (tab === 'books') {
       h += '<div class="list">'; for (const s of SPELL_LIST) { if (!b.schools.includes(s.school) || s.lv > b.max) continue; const it = mkItem('book_' + s.id), pr = buyPrice(it), why = canLearnSpell(c, s);
-        h += '<div class="li' + (why ? ' dis' : '') + '" data-tip="<h5>' + esc(s.name) + '</h5><p>' + esc(s.d) + '</p><p><i>' + SCHOOL_NAME[s.school] + ' · ' + MASTERY[spellRank(s)] + ' · ' + s.cost + ' sp</i></p>">' + iconHTML('book:' + s.school, 22) + '<div class="grow"><b>' + s.name + '</b> <span class="small muted">' + SCHOOL_NAME[s.school] + ' ' + s.lv + (why ? ' — ' + esc(c.name) + ': ' + why : '') + '</span></div><span class="r">' + fmt(pr) + '</span><button class="btn sm gold" data-a="book" data-v="' + s.id + '"' + (P_.gold < pr || why ? ' disabled' : '') + '>Learn</button></div>'; }
+        h += '<div class="li' + (why ? ' dis' : '') + '" data-tip="<h5>' + esc(s.name) + '</h5><p>' + esc(s.d) + '</p><p><i>' + SCHOOL_NAME[s.school] + ' · ' + MASTERY[spellRank(s)] + ' · ' + s.cost + ' sp</i></p>">' + iconHTML('book:' + s.school, 22) + '<div class="grow"><b>' + s.name + '</b> <span class="small muted">' + SCHOOL_NAME[s.school] + ' ' + s.lv + (why ? ' — ' + esc(c.name) + ': ' + why : '') + '</span></div><span class="r">' + fmt(pr) + '</span><button class="btn sm gold" data-a="book" data-v="' + s.id + '"' + (P_.gold < pr || why ? ' disabled' : '') + '>Teach ' + esc(c.name) + '</button></div>'; }
       h += '</div>';
     } else if (tab === 'learn') {
       const list = (KIND_SKILLS[b.kind] || []).concat(b.schools || []); h += '<div class="list">';
-      for (const id of list) { const why = canLearnSkill(c, id), pr = skillCost(id); h += '<div class="li' + (why ? ' dis' : '') + '" data-tip="<h5>' + SKILLS[id].n + '</h5><p>' + esc(SKILLS[id].d) + '</p>"><div class="grow"><b>' + SKILLS[id].n + '</b> <span class="small muted">' + (why ? esc(why) : esc(c.name) + ' may reach ' + MASTERY[skillCap(c.cls, id)]) + '</span></div><span class="r">' + pr + '</span><button class="btn sm gold" data-a="learn" data-v="' + id + '"' + (why || P_.gold < pr ? ' disabled' : '') + '>Learn</button></div>'; }
-      h += '</div>';
+      for (const id of list) { const why = canLearnSkill(c, id), pr = skillCost(id); h += '<div class="li' + (why ? ' dis' : '') + '" data-tip="<h5>' + SKILLS[id].n + '</h5><p>' + esc(SKILLS[id].d) + '</p>"><div class="grow"><b>' + SKILLS[id].n + '</b> <span class="small muted">' + (why ? esc(why) : esc(c.name) + ' may reach ' + MASTERY[skillCap(c.cls, id)]) + '</span></div><span class="r">' + pr + '</span><button class="btn sm gold" data-a="learn" data-v="' + id + '"' + (why || P_.gold < pr ? ' disabled' : '') + '>Teach ' + esc(c.name) + '</button></div>'; }
+      h += '</div><p class="small muted">Lessons here teach the basics. ' + teachersFor(list) + '</p>';
     } else if (tab === 'teach') h += teachHTML([b.teach2, b.teach].filter(Boolean), who);
     else if (tab === 'heal') {
       h += '<div class="list">'; P_.members.forEach((m, k) => { const cost = healCost(m); h += '<div class="li" style="cursor:default"><img class="icon" src="' + heroPortrait(m) + '" style="width:28px;height:28px"><div class="grow"><b>' + esc(m.name) + '</b> <span class="small muted">' + (condList(m).map(x => CONDS[x].n).join(', ') || (m.hp < maxHP(m) || m.sp < maxSP(m) ? 'Wounded or weary' : 'In good health')) + '</span></div><span class="r">' + (cost ? fmt(cost) : '') + '</span><button class="btn sm gold" data-a="heal" data-v="' + k + '"' + (!cost || P_.gold < cost ? ' disabled' : '') + '>Restore</button></div>'; });
@@ -3405,7 +3455,7 @@ function openBuilding(id) {
     } else if (tab === 'donate') { const d = donateCost(); h += '<p>A gift of <b>' + d + ' gold</b> buys the temple’s blessing on your arms until tomorrow.</p><button class="btn gold" data-a="donate"' + (P_.gold < d ? ' disabled' : '') + '>Donate ' + d + '</button>'; }
     else if (tab === 'train') {
       h += '<div class="list">'; P_.members.forEach((m, k) => { const can = canTrain(m), cost = trainCost(m), cap = b.cap && m.level >= b.cap; h += '<div class="li" style="cursor:default"><img class="icon" src="' + heroPortrait(m) + '" style="width:28px;height:28px"><div class="grow"><b>' + esc(m.name) + '</b> <span class="small muted">Level ' + m.level + ' · ' + (cap ? 'beyond what this yard can teach' : can ? 'ready for level ' + (m.level + 1) : fmt(xpForLevel(m.level + 1) - m.xp) + ' experience to go') + '</span></div><span class="r">' + (can && !cap ? fmt(cost) : '') + '</span><button class="btn sm gold" data-a="train" data-v="' + k + '"' + (!can || cap || P_.gold < cost ? ' disabled' : '') + '>Train</button></div>'; });
-      h += '</div><p class="small muted">Each level brings hit points, spell points and skill points.' + (b.cap ? ' This yard trains up to level ' + b.cap + '.' : '') + '</p>';
+      h += '</div><p class="small muted">Each level brings hit points, spell points and skill points, and takes two hours of drill.' + (b.cap ? ' This yard trains up to level ' + b.cap + '.' : '') + '</p>';
     } else if (tab === 'room') { const rc = roomCost(b), fc = foodCost(b); h += '<div class="list"><div class="li" data-a="room"><div class="grow"><b>A room for the night</b> <span class="small muted">Sleep until dawn, fully restored. You will wake here if the party falls.</span></div><span class="r">' + rc + '</span></div><div class="li" data-a="food"><div class="grow"><b>Trail rations</b> <span class="small muted">Fill your packs to 14 food (you have ' + P_.food + ').</span></div><span class="r">' + (P_.food >= 14 ? '—' : (14 - P_.food) * fc) + '</span></div><div class="li" data-a="feast"><div class="grow"><b>A proper feast</b> <span class="small muted">Well Fed: +3 to every attribute for a day.</span></div><span class="r">' + rc * 4 + '</span></div></div>'; }
     else if (tab === 'hire') {
       const ids = Object.keys(HIRELINGS), R = mulberry32(hashStr(b.id)), offer = shuffle(ids.slice(), R).slice(0, 4); const mine = P_.hires || [];
@@ -3426,18 +3476,18 @@ function openBuilding(id) {
   const townLvl = () => REGIONS[TOWN_INFO[b.town].region].lvl, roomCost = () => 6 + townLvl() * 2, foodCost = () => 2 + Math.floor(townLvl() / 6);
   Object.assign(w.acts, {
     tab: v => { if (v.startsWith('npc:')) { openDialog(v.slice(4), { place: b.name }); return; } tab = v; sel = null; msg = ''; render(); },
-    who: v => { who = +v; P_.sel = who; sel = null; render(); }, pick: v => { sel = +v; render(); },
-    pick2: v => { sel = +v; if (tab === 'buy') w.acts.buy(); else if (tab === 'sell') w.acts.sell(); },
+    who: v => { who = +v; P_.sel = who; if (tab !== 'buy') sel = null; render(); }, pick: v => { const now = performance.now(); const dbl = lastPick.k === v && now - lastPick.t < 450; lastPick = { k: v, t: now }; sel = +v; if (dbl) { if (tab === 'buy') w.acts.buy(); else if (tab === 'sell') w.acts.sell(); return; } render(); },
+    pick2: () => {},
     buy: () => { const items = shopStock(b), it = items[sel]; if (!it) return; const c = P_.members[who]; if (c.inv.indexOf(null) < 0) { say('That pack is full.'); render(); return; } if (!pay(buyPrice(it))) return; putInv(c, it); items.splice(sel, 1); sel = null; say('A fine choice.'); render(); },
     sell: () => { const c = P_.members[who], it = c.inv[sel]; if (!it || ITEMS[it.id].kind === 'quest') return; P_.gold += sellPrice(it); c.inv[sel] = null; it.idf = 1; shopStock(b).push(it); sel = null; sfx('coin'); say('Pleasure doing business.'); render(); },
-    ident: () => { const it = P_.members[who].inv[sel]; if (it && !it.idf && pay(identCost(it))) { it.idf = 1; say('It is: ' + esc(itemName(it)) + '.'); render(); } },
-    repair: () => { const it = P_.members[who].inv[sel]; if (it && it.brk && pay(repairCost(it))) { it.brk = 0; say('Good as new.'); render(); } },
+    ident: v => { const [mi, src, k] = v.split('|'); const m = P_.members[+mi]; const it = src === 'i' ? m.inv[+k] : m.eq[k]; if (it && !it.idf && pay(identCost(it))) { it.idf = 1; dirty(m); say('It is: <b>' + esc(itemName(it)) + '</b>.'); render(); } },
+    repair: v => { const [mi, src, k] = v.split('|'); const m = P_.members[+mi]; const it = src === 'i' ? m.inv[+k] : m.eq[k]; if (it && it.brk && pay(repairCost(it))) { it.brk = 0; dirty(m); say('Good as new.'); render(); } },
     book: v => { const c = P_.members[who], s = SPELLS[v]; if (canLearnSpell(c, s)) return; if (!pay(buyPrice(mkItem('book_' + v)))) return; c.spells[v] = 1; if (!c.quick && s.tgt === 'enemy') c.quick = v; sfx('levelup'); say(esc(c.name) + ' studies the pages and learns <b>' + s.name + '</b>.'); render(); },
     learn: v => { const c = P_.members[who]; if (canLearnSkill(c, v) || !pay(skillCost(v))) return; c.skills[v] = { l: 1, m: 1 }; dirty(c); sfx('levelup'); say(esc(c.name) + ' learns the rudiments of <b>' + SKILLS[v].n + '</b>.'); render(); },
     teach: v => { const [k, id, rank, cost] = v.split('|'); const c = P_.members[+k]; if (canRankUp(c, id, +rank) || !pay(+cost)) return; c.skills[id].m = +rank; dirty(c); sfx('levelup'); say(esc(c.name) + ' is now ' + (+rank === 3 ? 'a Master' : 'an Expert') + ' of <b>' + SKILLS[id].n + '</b>.'); render(); },
     heal: v => { const m = P_.members[+v]; const c = healCost(m); if (!c || !pay(c)) return; fullRestore(m); sfx('heal'); say(esc(m.name) + ' is made whole.'); render(); },
     donate: () => { if (!pay(donateCost())) return; addBuff('bless', 1440, 6); addBuff('shrine', 1440, 1); sfx('buff'); say('The blessing of this house go with you.'); render(); },
-    train: v => { const m = P_.members[+v]; if (!canTrain(m) || !pay(trainCost(m))) return; levelUp(m); advanceTime(60 * 8); sfx('levelup'); say(esc(m.name) + ' trains hard and reaches <b>level ' + m.level + '</b>! (+' + (5 + Math.floor(m.level / 10)) + ' skill points)'); render(); },
+    train: v => { const m = P_.members[+v]; if (!canTrain(m) || !pay(trainCost(m))) return; levelUp(m); advanceTime(60 * 2); sfx('levelup'); say(esc(m.name) + ' trains hard and reaches <b>level ' + m.level + '</b>! (+' + (5 + Math.floor(m.level / 10)) + ' skill points)'); render(); },
     room: () => { if (!pay(roomCost())) return; const h = hourOf(); const hrs = h < 6 ? 6 - h : 30 - h; restParty(Math.max(1, Math.round(hrs)), true); P_.lastTown = b.town; say('Up with the sun! You slept like the dead — well, not like the dead.'); render(); },
     food: () => { const n = 14 - P_.food; if (n <= 0) return; const afford = Math.min(n, Math.floor(P_.gold / foodCost())); if (afford <= 0) { sfx('locked'); return; } pay(afford * foodCost()); P_.food += afford; say('That should keep you a week.'); render(); },
     feast: () => { if (!pay(roomCost() * 4)) return; addBuff('feast', 1440, 3); P_.food = Math.max(P_.food, 6); say('Eat! Eat! You’re skin and bone.'); render(); },
@@ -3484,7 +3534,7 @@ function openDialog(id, o) {
   Object.assign(w.acts, {
     topic: v => { text = n.topics[+v][1]; render(); }, back: () => { mode = 'main'; text = n.greet; render(); },
     offer: v => { pend = v; text = QUESTS[v].offer; mode = 'offer'; render(); }, accept: () => { startQuest(pend); text = 'Good. ' + QUESTS[pend].log; mode = 'main'; if (questReady(pend) && (QUESTS[pend].turnin || QUESTS[pend].giver) === id) text += '<br><br><i>...It seems you have already done this.</i>'; render(); },
-    prog: v => { text = QUESTS[v].prog || QUESTS[v].log; render(); },
+    prog: v => { const pr = questProgress(v); text = (QUESTS[v].prog || QUESTS[v].log) + (pr ? '<br><br><b>So far: ' + pr + '</b>' : ''); render(); },
     turnin: v => { const q = QUESTS[v]; const out = completeQuest(v); text = q.done + '<br><br><b>' + out.join(' · ') + '</b>'; uiDirty = true; render(); },
     teachm: () => { mode = 'teach'; text = n.topics[0] ? n.topics[0][1] : n.greet; render(); },
     teach: v => { const [k, sid, rank, cost] = v.split('|'); const c = P_.members[+k]; if (canRankUp(c, sid, +rank) || !pay(+cost)) return; c.skills[sid].m = +rank; dirty(c); sfx('levelup'); text = esc(c.name) + ' is now ' + (+rank === 3 ? 'a Master' : 'an Expert') + ' of <b>' + SKILLS[sid].n + '</b>.'; render(); },
@@ -3528,7 +3578,7 @@ function showTitle() {
     (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button></div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old style. Saves live in this browser.</p></div>';
   t.onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return; audioInit(); sfx('click'); const a = b.dataset.t;
-    if (a === 'new') showCreate();
+    if (a === 'new') { if (saveInfo(0)) confirmBox('Starting a new game will overwrite the autosave (' + esc(saveInfo(0)) + '). Your numbered slots are kept. Continue?', showCreate); else showCreate(); }
     else if (a === 'continue') { let best = -1, bt = -1; for (let s = 0; s < 4; s++) { const st = saveStamp(s); if (st > bt) { bt = st; best = s; } } if (best >= 0) loadGame(best); }
     else if (a === 'load') { const w = openWin({ title: 'Load game', cls: 'small', acts: { load: v => { w.close(); loadGame(+v); } }, body: '<div class="list">' + [0, 1, 2, 3].map(s => { const i = saveInfo(s); return i ? '<div class="li" data-a="load" data-v="' + s + '"><div class="grow"><b>' + (s ? 'Slot ' + s : 'Autosave') + '</b><br><span class="small">' + esc(i) + '</span></div></div>' : ''; }).join('') + '</div>' }); }
     else if (a === 'help') openWin({ title: 'How to play', cls: 'mid', body: helpHTML() });
@@ -3544,21 +3594,23 @@ function drawTitle(dt) {
 const DEFAULT_PARTY = [['knight', 'Aldric'], ['ranger', 'Kestrel'], ['cleric', 'Brenna'], ['sorcerer', 'Nyx']];
 function showCreate() {
   const t = $('title'); let cur = 0;
-  const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 10, add: {}, picks: CLASSES[cls].pick.slice(), tint: 0 }));
-  const setCls = (p, cls) => { p.cls = cls; p.add = {}; p.pts = 10; p.picks = CLASSES[cls].pick.slice(); };
+  // sensible default spread of the ten free points for each class; the player can move them
+  const SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
+  const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 0, add: Object.assign({}, SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 }));
+  const setCls = (p, cls) => { p.cls = cls; p.add = Object.assign({}, SPREAD[cls]); p.pts = 0; p.picks = CLASSES[cls].pick.slice(); };
   function tintOf(p) { return p.tint ? HERO_TINTS[p.tint] : CLASSES[p.cls].tint; }
   function render() {
     const p = pc[cur], C = CLASSES[p.cls];
     let h = '<div class="win panel" style="width:min(940px,100%);max-height:100%"><header><h3>Gather your party</h3><button class="btn sm" data-c="back">Back</button></header><div class="body"><div class="cgrid">';
     pc.forEach((q, k) => { const QC = CLASSES[q.cls]; h += '<div class="ccard panel' + (k === cur ? ' sel' : '') + '" data-c="sel" data-v="' + k + '"><div class="row" style="flex-wrap:nowrap"><img class="bigspr" style="width:64px;height:68px" src="' + spriteURL(QC.row, tintOf(q)) + '" alt=""><div class="grow"><b>' + esc(q.name || '?') + '</b><br><span class="small">' + QC.name + '</span></div></div></div>'; });
-    h += '</div><div class="two" style="margin-top:10px"><div><h4>Who</h4><div class="row"><input id="cname" maxlength="12" value="' + esc(p.name) + '" aria-label="Name" style="font-family:var(--font);font-size:16px;flex:1;min-width:0;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:3px 6px"><button class="btn sm" data-c="rname" data-tip="Random name">↻</button><button class="btn sm" data-c="tint" data-tip="Change colours">Colours</button></div>';
+    h += '</div><div class="two" style="margin-top:10px"><div><h4>Who</h4><div class="row"><input id="cname" maxlength="10" value="' + esc(p.name) + '" aria-label="Name" style="font-family:var(--font);font-size:16px;flex:1;min-width:0;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:3px 6px"><button class="btn sm" data-c="rname" data-tip="Random name">↻</button><button class="btn sm" data-c="tint" data-tip="Change colours">Colours</button></div>';
     h += '<h4>Class</h4><div>' + CLS_ORDER.map(c => '<span class="chip' + (c === p.cls ? ' on' : '') + '" data-c="cls" data-v="' + c + '">' + CLASSES[c].name + '</span>').join('') + '</div><p class="small" style="margin:6px 0">' + C.d + '</p><p class="small muted" style="margin:0">Hit points ' + C.hp[0] + ' +' + C.hp[1] + '/level' + (C.sp ? ' · Spell points ' + C.sp[0] + ' +' + C.sp[1] + '/level' : ' · No magic') + '<br>Promotes to ' + C.ranks[1] + ', then ' + C.ranks[2] + '.</p>';
     h += '<h4>Starting skills <span class="small muted">(pick 2)</span></h4><div>' + C.fixed.map(s => '<span class="chip fix" data-tip="' + esc(SKILLS[s].d) + '">' + SKILLS[s].n + '</span>').join('') + C.opts.map(s => '<span class="chip' + (p.picks.includes(s) ? ' on' : '') + '" data-c="skill" data-v="' + s + '" data-tip="' + esc(SKILLS[s].d) + '">' + SKILLS[s].n + '</span>').join('') + '</div></div>';
-    h += '<div><h4>Attributes <span class="small muted">(' + p.pts + ' points left)</span></h4>';
+    h += '<div><h4>Attributes <span class="small ' + (p.pts ? 'no' : 'muted') + '">(' + p.pts + ' points left \u2014 use \u2212 to free some)</span></h4>';
     for (const s of STATS) { const v = C.stats[s] + (p.add[s] || 0); h += '<div class="stat" data-tip="' + esc(STAT_DESC[s]) + '"><span>' + STAT_NAME[s] + '</span><span class="pips"><button class="btn sm" data-c="minus" data-v="' + s + '"' + ((p.add[s] || 0) <= -3 ? ' disabled' : '') + '>−</button><b style="min-width:26px;text-align:center">' + v + '</b><button class="btn sm" data-c="plus" data-v="' + s + '"' + (p.pts <= 0 ? ' disabled' : '') + '>+</button></span></div>'; }
     h += '<p class="small muted">A balanced party has someone to take blows, someone to heal, and someone to cast. The default four will see you through.</p></div></div></div><div class="row" style="justify-content:flex-end;margin-top:8px;border-top:2px solid var(--ink2);padding-top:8px"><button class="btn gold" data-c="go" style="min-width:200px;min-height:40px;font-size:17px">Begin the adventure</button></div></div>';
     t.innerHTML = h;
-    const inp = $('cname'); inp.oninput = () => { p.name = inp.value.slice(0, 12); const b = t.querySelectorAll('.ccard b')[cur]; if (b) b.textContent = p.name || '?'; };
+    const inp = $('cname'); inp.oninput = () => { p.name = inp.value.slice(0, 10); const b = t.querySelectorAll('.ccard b')[cur]; if (b) b.textContent = p.name || '?'; };
   }
   t.onclick = e => {
     const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const a = b.dataset.c, v = b.dataset.v, p = pc[cur]; sfx('click');
@@ -3567,7 +3619,7 @@ function showCreate() {
     else if (a === 'tint') p.tint = (p.tint + 1) % HERO_TINTS.length;
     else if (a === 'skill') { const i = p.picks.indexOf(v); if (i >= 0) p.picks.splice(i, 1); else { if (p.picks.length >= 2) p.picks.shift(); p.picks.push(v); } }
     else if (a === 'plus') { if (p.pts > 0) { p.add[v] = (p.add[v] || 0) + 1; p.pts--; } } else if (a === 'minus') { if ((p.add[v] || 0) > -3) { p.add[v] = (p.add[v] || 0) - 1; p.pts++; } }
-    else if (a === 'go') { for (const q of pc) { if (!q.name.trim()) q.name = pick(HERO_NAMES); while (q.picks.length < 2) q.picks.push(CLASSES[q.cls].opts.find(s => !q.picks.includes(s))); } newGame(pc.map(q => ({ cls: q.cls, name: q.name.trim(), add: q.add, picks: q.picks, tint: tintOf(q) }))); return; }
+    else if (a === 'go') { const left = pc.filter(q => q.pts > 0); if (left.length && !t._ok) { confirmBox(left.map(q => esc(q.name || '?')).join(', ') + ' still ' + (left.length > 1 ? 'have' : 'has') + ' attribute points to spend. Begin anyway?', () => { t._ok = 1; t.querySelector('[data-c="go"]').click(); }); return; } t._ok = 0; for (const q of pc) { if (!q.name.trim()) q.name = pick(HERO_NAMES); while (q.picks.length < 2) q.picks.push(CLASSES[q.cls].opts.find(s => !q.picks.includes(s))); } newGame(pc.map(q => ({ cls: q.cls, name: q.name.trim(), add: q.add, picks: q.picks, tint: tintOf(q) }))); return; }
     render();
   };
   render();
@@ -3576,7 +3628,7 @@ function newGame(defs) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
-  G.party = { members, gold: 200, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
+  G.party = { members, gold: 300, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and less of a plan, newly arrived in the village of <b>Millhaven</b>. The <b>Reeve</b> is said to be looking for help — his hall is the nearest door, marked with a crown.</p><p class="small muted">Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.</p>', () => { autosave(); });
@@ -3685,7 +3737,7 @@ function saveGame(slot, quiet) {
   if (!quiet) { log(ok ? 'Game saved.' : 'Could not save — browser storage is unavailable.', ok ? 'good' : 'bad'); if (ok) sfx('pick'); }
   return ok;
 }
-function autosave() { if (G.mode === 'play' && G.party && partyAlive()) saveGame(0, true); }
+function autosave() { if (G.mode === 'play' && G.party && G.map && partyAlive() && !anyHostileNear(10)) saveGame(0, true); }
 function readSave(slot) { const s = lsGet(SAVE_KEY + slot); if (!s) return null; try { const d = JSON.parse(s); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
 function saveInfo(slot) { const d = readSave(slot); return d ? d.info : null; }
 function saveStamp(slot) { const d = readSave(slot); return d ? d.stamp : -1; }
@@ -3730,7 +3782,8 @@ function updateHover() {
     const z = tileH(m, o.x, o.y), sx = wpx(o.x, o.y) - camX, sy = wpy(o.x, o.y, z) - camY;
     if (px >= sx - 7 && px <= sx + 7 && py >= sy - 13 && py <= sy + 3) { RN.hoverObj = o; return; }
   }
-  const t = pickTile(m, px, py);
+  let t = pickTile(m, px, py);
+  if (t && !m.outdoor && m.s[t.y * m.w + t.x]) { for (const [ox, oy] of [[-1, -1], [-1, 0], [0, -1], [1, 1], [1, 0], [0, 1]]) { const nx = t.x + ox, ny = t.y + oy; if (inMap(m, nx, ny) && m.seen[ny * m.w + nx] && canStand(m, nx, ny)) { t = { x: nx, y: ny }; break; } } }
   if (t) {
     const i = t.y * m.w + t.x; if (!m.outdoor && !m.seen[i]) return;
     RN.hover = t; const p = m.p[i], ev = m.ev[i];
@@ -3763,7 +3816,7 @@ function interactNearby() {
   const ev = m.ev[P_.y * m.w + P_.x]; if (ev) { if (ev.type === 'bld') openBuilding(ev.id); else if (ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev.type === 'exit') afterStep(); return; }
   log('Nothing here to use.', 'dim');
 }
-function cycleTarget() { const list = G.map.mons.filter(monVisible).sort((a, b) => dist(a.x, a.y, G.party.x, G.party.y) - dist(b.x, b.y, G.party.x, G.party.y)); if (!list.length) return; const i = list.indexOf(G.target); G.target = list[(i + 1) % list.length]; }
+function cycleTarget() { const list = G.map.mons.filter(monVisible).sort((a, b) => dist(a.x, a.y, G.party.x, G.party.y) - dist(b.x, b.y, G.party.x, G.party.y)); if (!list.length) return; const i = G.target ? list.indexOf(G.target) : -1; G.target = list[(i + 1) % list.length]; log('Target: ' + MON[G.target.id].name + '.', 'dim'); }
 function passTurn() { let any = false; for (const ch of G.party.members) if (canAct(ch) && ch.rec <= 0) { ch.rec = 0.7; any = true; } if (any) uiDirty = true; }
 function onKey(e) {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -3775,7 +3828,7 @@ function onKey(e) {
     if (k === 'Escape') { if (w.o.esc && w.acts[w.o.esc]) w.acts[w.o.esc](); else if (!w.o.noClose) w.close(); e.preventDefault(); }
     else if (k === 'Enter' && w.o.enter) { if (w.o.enter === '_close') w.close(); else if (w.acts[w.o.enter]) w.acts[w.o.enter](); e.preventDefault(); }
     else if (k >= '1' && k <= '4' && w.acts.who) { w.acts.who(String(+k - 1)); }
-    else if ((k === 'i' || k === 'j' || k === 'm' || k === 'b') && !w.o.noClose && G.mode === 'play' && !G.pick) { w.close(); }
+    else if ((k === 'i' || k === 'j' || k === 'm' || k === 'b' || k === 'c') && !w.o.noClose && G.mode === 'play' && !G.pick) { const same = w.o.key === k || (w.o.key === 'b' && k === 'c'); closeAllWins(); uiDirty = true; if (!same) { if (k === 'i') openChar(G.party.sel, 'inv'); else if (k === 'j') openJournal(); else if (k === 'm') openMap(); else openSpellbook(G.party.sel); } }
     return;
   }
   if (G.mode !== 'play') return;
@@ -3783,11 +3836,11 @@ function onKey(e) {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'].includes(k)) e.preventDefault();
   KEYS[k] = true;
   if (e.repeat) return;
-  if (k >= '1' && k <= '4') { const i = +k - 1; if (G.pick && G.pick.type === 'ally') { const p = G.pick; cancelPick(); p.cb(i); } else if (P_.sel === i) openChar(i); else { P_.sel = i; uiDirty = true; } }
+  if (k >= '1' && k <= '4') { const i = +k - 1; if (G.pick && G.pick.type === 'ally') { const p = G.pick; cancelPick(); p.cb(i); } else { P_.sel = i; uiDirty = true; } }
   else if (k === 'Escape') { if (G.pick) cancelPick(); else if (P_.path) P_.path = null; else openMenu(); }
   else if (k === 'Enter') setTB(!G.tb);
   else if (k === 'q') { selectNextReady(); quickCast(P_.sel); }
-  else if (k === 'c' || k === 'b') openSpellbook(P_.sel);
+  else if (k === 'c' || k === 'b') openSpellbook(CLASSES[P_.members[P_.sel].cls].sp ? P_.sel : (P_.lastCaster != null ? P_.lastCaster : P_.sel));
   else if (k === 'i') openChar(P_.sel, 'inv'); else if (k === 'j') openJournal(); else if (k === 'm') openMap(); else if (k === 'r') openRest();
   else if (k === 'e') interactNearby(); else if (k === 'Tab') cycleTarget();
   else if (k === '=' || k === '+') { RN.userZoom++; resizeView(); } else if (k === '-') { RN.userZoom--; resizeView(); }
@@ -3805,20 +3858,26 @@ function heldKeys() {
   if ((KEYS[' '] || KEYS.f) && readyOrder().length) { if (nearestTarget()) partyAttack(null); }
 }
 let movingByKeys = 0;
+let frameErrs = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
-  if (G.mode === 'title') drawTitle(dt);
-  else if (G.map && G.party && G.party.vis) {
-    if (movingByKeys > 0) movingByKeys -= dt;
-    if (G.mode === 'play' && !uiBusy()) {
-      heldKeys();
-      if (G.tb) { if (!tbWaiting()) simulate(dt * 1.6); else { selectNextReady(); followPath(); } } else simulate(dt);
-      if (!G.tb) followPath(); else if (!tbWaiting()) { /* sim running */ }
-      const g = G.party.goal; if (g && g.mon && !G.party.mv) { if (g.mon.hp <= 0) { G.party.goal = null; G.party.path = null; } else if (inMelee(g.mon)) { G.party.goal = null; G.party.path = null; partyAttack(g.mon); } }
-    }
-    animTick(dt); updateFX(dt); updateHover(); drawWorld(dt); updateHUD();
-  }
   requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  try {
+    if (G.mode === 'title') drawTitle(dt);
+    else if (G.map && G.party && G.party.vis) {
+      if (movingByKeys > 0) movingByKeys -= dt;
+      if (G.mode === 'play' && !uiBusy()) {
+        heldKeys();
+        if (G.tb) { if (!tbWaiting()) simulate(dt * 1.6); else { selectNextReady(); followPath(); } } else { simulate(dt); followPath(); }
+        const g = G.party.goal; if (g && g.mon && !G.party.mv) { if (g.mon.hp <= 0) { G.party.goal = null; G.party.path = null; } else if (inMelee(g.mon)) { G.party.goal = null; G.party.path = null; partyAttack(g.mon); } }
+      }
+      animTick(dt); updateFX(dt); updateHover(); drawWorld(dt); updateHUD();
+    }
+  } catch (e) {
+    // never let one bad frame stop the game: drop transient effects and carry on
+    if (frameErrs++ < 5) console.error(e);
+    FX.projs = []; FX.parts = []; FX.rings = []; FX.floats = []; RN.ctx.globalAlpha = 1; RN.ctx.globalCompositeOperation = 'source-over';
+  }
 }
 function boot(hot) {
   RN.cv = $('world'); RN.ctx = RN.cv.getContext('2d'); RN.ov = $('overlay'); RN.octx = RN.ov.getContext('2d');

@@ -51,14 +51,14 @@ function updateHUD(force) {
   $('loc').textContent = G.map.name; $('clock').textContent = timeStr();
   $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
   let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
-  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
+  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy && !tq.q.deliver ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
   const bf = Object.keys(G.buffs); const left = k => { const mn = Math.max(0, Math.round(G.buffs[k].until - G.time)); return mn >= 90 ? Math.round(mn / 60) + ' hours' : mn + ' minutes'; }; const bsig = bf.map(k => k + left(k)).join(',');
   if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="<h5>' + esc(BUFFS[k] || k) + '</h5><p>' + left(k) + ' left</p>">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';
   P_.members.forEach((ch, i) => {
     const mh = maxHP(ch), ms = maxSP(ch), c = condWorst(ch), down = !canAct(ch);
     const gem = down ? 'down' : ch.rec > 0 ? 'wait' : '';
-    h += '<div class="pc panel' + (P_.sel === i ? ' sel' : '') + (G.pick && G.pick.type === 'ally' ? ' pickable' : '') + '" data-i="' + i + '" data-tip="<h5>' + esc(ch.name) + '</h5><p>Level ' + ch.level + ' ' + rankName(ch) + '</p><p>Press <kbd>' + (i + 1) + '</kbd> to select, again to open.</p>">' +
+    h += '<div class="pc panel' + (P_.sel === i ? ' sel' : '') + (G.pick && G.pick.type === 'ally' ? ' pickable' : '') + '" data-i="' + i + '" data-tip="<h5>' + esc(ch.name) + '</h5><p>Level ' + ch.level + ' ' + rankName(ch) + '</p><p><kbd>' + (i + 1) + '</kbd> selects. Click again or press <kbd>I</kbd> for the sheet.</p>">' +
       '<img class="por" src="' + heroPortrait(ch) + '" alt="">' +
       '<div><div class="nm"><span class="gem ' + gem + '"></span>' + esc(ch.name) + '</div><div class="bar"><i style="width:' + clamp(ch.hp / mh * 100, 0, 100) + '%"></i><b>' + Math.max(ch.hp, 0) + '/' + mh + '</b></div>' +
       (ms ? '<div class="bar sp"><i style="width:' + clamp(ch.sp / ms * 100, 0, 100) + '%"></i><b>' + ch.sp + '/' + ms + '</b></div>' : '<div class="bar sp" style="visibility:hidden"></div>') + '</div>' +

@@ -170,7 +170,7 @@ function giveXP(n, note) {
   if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
-function trainCost(ch) { return Math.round(15 * ch.level + 3 * ch.level * ch.level); }
+function trainCost(ch) { return Math.round(25 * ch.level + 4 * ch.level * ch.level); }
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
 function bestSkill(id) { let b = 0, who = null; const bonus = (id === 'merchant' && hired('factor')) || (id === 'perception' && hired('scout')) ? 4 : 0; if (bonus) { const r = bestSkillRaw(id); return { v: r.v + bonus, who: r.who }; } return bestSkillRaw(id); }
 function bestSkillRaw(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }

@@ -15,21 +15,31 @@ function readyOrder() { const P_ = G.party, o = [P_.sel]; for (let i = 0; i < 4;
 function selectNextReady() { const P_ = G.party; const o = readyOrder(); if (o.length && o[0] !== P_.sel) { P_.sel = o[0]; } }
 function aimVec(v, tx, ty) { const dx = tx - v.x, dy = ty - v.y; let sx = (dx - dy) * 2, sy = (dx + dy); const l = Math.hypot(sx, sy) || 1; return [sx / l, sy / l]; }
 let lastFarMsg = 0;
+function nearestMelee(pref) {
+  if (pref && pref.hp > 0 && inMelee(pref)) return pref;
+  let best = null, bd = 1e9; const P_ = G.party;
+  for (const mo of G.map.mons) { if (mo.hp <= 0 || mo.state !== 'hunt' && !inMelee(mo)) continue; if (!inMelee(mo)) continue; const d = dist(mo.x, mo.y, P_.x, P_.y); if (d < bd) { bd = d; best = mo; } }
+  return best;
+}
 function partyAttack(mo, fromClick) {
-  const P_ = G.party; mo = mo || nearestTarget();
-  if (!mo || mo.hp <= 0) { if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('No enemy in sight.', 'dim'); } return false; }
+  const P_ = G.party;
+  if (!mo && G.target && (G.target.hp <= 0 || !monVisible(G.target))) G.target = null;
+  mo = mo || nearestTarget();
+  const adj = nearestMelee(mo);
+  if ((!mo || mo.hp <= 0) && !adj) { if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('No enemy in sight.', 'dim'); } return false; }
+  if (!mo || mo.hp <= 0) mo = adj;
   G.target = mo;
-  const melee = inMelee(mo), vis = monVisible(mo);
+  const vis = monVisible(mo);
   for (const i of readyOrder()) {
-    const ch = P_.members[i];
-    const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
-    if (melee && !ch.cond.fear && (blade || !bow)) { doMelee(i, mo); return true; }
+    const ch = P_.members[i]; const bow = weaponOf(ch, true), blade = weaponOf(ch, false);
+    // swing at whatever is in reach (preferring the chosen target); otherwise shoot the target
+    if (adj && !ch.cond.fear && (blade || !bow)) { doMelee(i, adj); return true; }
     if (vis && bow) { doRanged(i, mo); return true; }
-    if (melee && ch.cond.fear && !weaponOf(ch, true)) continue;
+    if (adj && bow && monVisible(adj)) { doRanged(i, adj); return true; }
   }
-  if (!melee && readyOrder().length) {
+  if (!adj && readyOrder().length) {
     if (fromClick) walkTo(mo.x, mo.y, { mon: mo });
-    else if (RN.time - lastFarMsg > 1.5) { lastFarMsg = RN.time; log('Out of reach — close in, or ready a bow.', 'dim'); }
+    else if (RN.time - lastFarMsg > 2.5) { lastFarMsg = RN.time; log('Out of reach \u2014 close in, or ready a bow.', 'dim'); }
   }
   return false;
 }
@@ -49,7 +59,7 @@ function heroStrike(i, mo, ranged) {
   if (special === 'dawn' && md.undead) dmg *= 2;
   dmg = Math.max(1, dmg);
   const dealt = damageMonster(mo, dmg, 'phys', crit);
-  if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, sp + 2), ENCH[special].elem);
+  if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, 3 + (sp >> 1)), ENCH[special].elem);
   if (mo.hp > 0 && G.buffs.kindle) damageMonster(mo, roll(1, 4 + Math.floor(G.buffs.kindle.pow / 2)), 'fire');
   if (special === 'venom' && mo.hp > 0) { mo.poison = 8; mo.poisonP = 1 + Math.floor(sp / 3); }
   if (special === 'vamp') healChar(ch, Math.ceil(dealt * 0.2));
@@ -73,7 +83,8 @@ function doRanged(i, mo) {
 // ---- projectiles ----
 function launch(p) {
   const m = G.map; p.sx = p.x; p.sy = p.y; p.z0 = tileH(m, p.x, p.y) + 1; p.t = -(p.delay || 0);
-  const tx = p.mon ? p.mon.vx : p.tx, ty = p.mon ? p.mon.vy : p.ty; p.dur = Math.max(0.08, dist(p.x, p.y, tx, ty) / (p.speed || 12)); p.k = 0; p.z = p.z0; p.dx = 0; p.dy = 0;
+  const hv = p.hero != null ? G.party.vis[p.hero] : null;
+  const tx = p.mon ? p.mon.vx : hv ? hv.x : p.tx, ty = p.mon ? p.mon.vy : hv ? hv.y : p.ty; const dd = dist(p.x, p.y, tx, ty); p.dur = Math.max(0.08, (isFinite(dd) ? dd : 1) / (p.speed || 12)); p.k = 0; p.z = p.z0; p.dx = 0; p.dy = 0;
   FX.projs.push(p);
 }
 function updateProjectiles(dt) {
@@ -85,7 +96,7 @@ function updateProjectiles(dt) {
     const a = aimVec({ x: p.x, y: p.y }, nx, ny); if (nx !== p.x || ny !== p.y) { p.dx = a[0]; p.dy = a[1]; }
     p.x = nx; p.y = ny; p.z = lerp(p.z0, tileH(m, tx, ty) + 1, k);
     if (p.trail && Math.random() < 0.7) FX.parts.push({ x: wpx(p.x, p.y), y: wpy(p.x, p.y, p.z) - 7, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, g: 0, life: 0.3, t: 0, col: p.trail, s: 1 });
-    if (k >= 1) { p.done = true; if (p.onHit) p.onHit(tx, ty); }
+    if (k >= 1 || !isFinite(p.x) || !isFinite(p.y) || p.t > 6) { p.done = true; if (p.onHit && isFinite(tx)) p.onHit(tx, ty); }
   }
   FX.projs = FX.projs.filter(p => !p.done);
 }
@@ -128,7 +139,7 @@ function monStep(mo, nx, ny) {
   const m = G.map; m.occ[mo.y * m.w + mo.x] = 0; mo.mv = { fx: mo.x, fy: mo.y, t: 0 }; mo.face = facingFrom(nx - mo.x, ny - mo.y, mo.face);
   mo.x = nx; mo.y = ny; m.occ[ny * m.w + nx] = m.mons.indexOf(mo) + 1;
 }
-function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
+function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && !(m.safe && m.safe[ny * m.w + nx]) && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
 function updateMonsters(dt) {
   const m = G.map, P_ = G.party, w = m.w;
   for (let idx = 0; idx < m.mons.length; idx++) {
@@ -142,6 +153,7 @@ function updateMonsters(dt) {
     if (mo.mv) { mo.mv.t += sdt * md.spd; const k = Math.min(1, mo.mv.t); mo.vx = lerp(mo.mv.fx, mo.x, k); mo.vy = lerp(mo.mv.fy, mo.y, k); if (k >= 1) mo.mv = null; else continue; }
     const dP = cheb(mo.x, mo.y, P_.x, P_.y);
     if (dP > 30) continue;
+    if (m.safe && m.safe[P_.y * w + P_.x]) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
@@ -220,7 +232,7 @@ function monResolve(mo, md, i, dmgDice, el, melee, mult) {
   if (ch.cond.dead) return;
   if (melee || el === 'phys') { if (Math.random() > monHitChance(md, ch) && canAct(ch)) { addFloat(v.x, v.y, heroZ(v) + 1, 'miss', '#a0938e'); sfx('miss'); return; } }
   const dealt = damageChar(ch, Math.max(1, Math.round(dice(dmgDice) * (mult || 1))), el);
-  v.flash = 0.14; addFloat(v.x, v.y, heroZ(v) + 1, '-' + dealt, '#ff6a5a'); sfx('hurt'); if (dealt > maxHP(ch) * 0.25) RN.shake = Math.max(RN.shake, 2);
+  v.flash = 0.14; addFloat(v.x, v.y, heroZ(v) + 1, '-' + dealt, '#ff6a5a'); sfx('hurt'); log(md.name + (melee ? ' hits ' : el === 'phys' ? ' shoots ' : ' blasts ') + ch.name + ' for ' + dealt + '.', 'hurt'); if (dealt > maxHP(ch) * 0.25) RN.shake = Math.max(RN.shake, 2);
   if (melee && G.buffs.thorns && mo.hp > 0) damageMonster(mo, Math.max(1, Math.round(G.buffs.thorns.pow)), 'dark');
   if (ch.hp > 0) applyFx(md, ch, i);
   if (G.target == null || G.target.hp <= 0) G.target = mo;
@@ -230,15 +242,15 @@ function monResolve(mo, md, i, dmgDice, el, melee, mult) {
 function monShoot(mo, md) {
   const P_ = G.party, i = pickVictim(); if (i < 0) return;
   const v = P_.vis[i]; const a = aimVec({ x: mo.vx, y: mo.vy }, v.x, v.y); mo.atk = 0.3; mo.adx = a[0]; mo.ady = a[1]; mo.ranged = true; mo.face = facingFrom(v.x - mo.x, v.y - mo.y, mo.face);
-  mo.rec = md.rec * (0.9 + Math.random() * 0.3) * (md.cast ? 1.2 : 1);
+  mo.rec = md.rec * (0.9 + Math.random() * 0.3) * (md.cast ? 1.7 : 1.4);
   if (md.cast && (!md.ranged || chance(md.cast.ch))) {
     const c = md.cast; sfx('cast_' + c.elem);
     launch({ x: mo.vx, y: mo.vy, hero: i, col: c.col, col2: '#fff', trail: c.col, glow: 1, size: c.aoe ? 3 : 2, speed: 11, onHit: () => {
-      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 1 : 0.4)); }
-      else monResolve(mo, md, i, md.dmg, c.elem, false, c.m);
+      if (c.aoe) { addRing(v.x, v.y, heroZ(v), c.col, 1.6); for (let k = 0; k < 4; k++) if (!G.party.members[k].cond.dead && G.party.members[k].hp > -999) monResolve(mo, md, k, md.dmg, c.elem, false, c.m * (k === i ? 0.65 : 0.22)); }
+      else monResolve(mo, md, i, md.dmg, c.elem, false, c.m * 0.65);
       addParts(v.x, v.y, heroZ(v) + 1, 10, c.col, { sp: 30 });
     } });
-  } else { sfx('bow'); launch({ x: mo.vx, y: mo.vy, hero: i, col: md.ranged.col, col2: '#5a5353', speed: 15, onHit: () => monResolve(mo, md, i, md.dmg, md.dtype, false) }); }
+  } else { sfx('bow'); launch({ x: mo.vx, y: mo.vy, hero: i, col: md.ranged.col, col2: '#5a5353', speed: 15, onHit: () => monResolve(mo, md, i, md.dmg, md.dtype, false, 0.6) }); }
 }
 // ---- spells ----
 function spellPower(ch, s, o) { return o && o.scroll ? { p: o.power || 5, m: 1 } : { p: sk(ch, s.school), m: skm(ch, s.school) }; }
@@ -269,7 +281,7 @@ function castSpell(i, id, o) {
   if (s.tgt === 'ally' && o.ally == null) { startPick({ type: 'ally', label: s.name + ': choose a companion (1–4 or click a portrait)', cb: a => castSpell(i, id, Object.assign({}, o, { ally: a })) }); return 'pick'; }
   if (s.tgt === 'tile' && !o.tile) { startPick({ type: 'tile', label: s.name + ': choose a spot', cb: t => castSpell(i, id, Object.assign({}, o, { tile: t })) }); return 'pick'; }
   if (s.tgt === 'item' && !o.item) { startPick({ type: 'item', label: s.name + ': choose an item in ' + ch.name + '’s pack', who: i, cb: it => castSpell(i, id, Object.assign({}, o, { item: it })) }); return 'pick'; }
-  const pay = () => { if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
+  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
   if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fizzles — cursed!', 'bad'); sfx('fizzle'); return true; }
   const hz = heroZ(v);
   const K = s.kind;
@@ -291,7 +303,7 @@ function castSpell(i, id, o) {
     for (const t of tg) { addParts(t.vx, t.vy, tileH(m, t.vx, t.vy) + 1, 10, col, { sp: 30 }); damageMonster(t, spellDmg(s, pw), s.elem); }
     if (s.selfDmg) for (const c of P_.members) if (c.hp > 0) damageChar(c, Math.ceil(maxHP(c) * s.selfDmg), 'dark');
   } else if (K === 'buff') {
-    pay(); sfx('buff'); const mins = (s.buff === 'aegis' ? 10 : 60) + s.dur * pw.p * pw.m;
+    pay(); sfx('buff'); const mins = (s.buff === 'aegis' ? 30 : 180) + 3 * s.dur * pw.p * pw.m;
     addBuff(s.buff, mins, s.pow ? s.pow * pw.p : pw.p); for (const hv of P_.vis) addParts(hv.x, hv.y, heroZ(hv) + 1, 6, col, { rise: 22, g: -12, sp: 10 });
     log(ch.name + ' casts ' + s.name + '.', 'spell');
   } else if (K === 'heal') {
@@ -344,11 +356,13 @@ function castSpecial(i, s, pw, o, mo, pay) {
     case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is not dead.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
     case 'miracle': { pay(); sfx('levelup'); for (const c of P_.members) if (!c.cond.dead) { c.cond = {}; dirty(c); c.hp = maxHP(c); } RN.flash = 0.4; RN.flashCol = '#fff275'; return true; }
     case 'intercede': { if (G.flags.intercedeDay === dayOf()) return castFail('Intercession may be asked only once a day.'); pay(); G.flags.intercedeDay = dayOf(); for (const c of P_.members) { const sp0 = c === ch ? c.sp : null; fullRestore(c); if (sp0 != null) c.sp = sp0; } sfx('levelup'); RN.flash = 0.6; RN.flashCol = '#ffffff'; log('Light pours down. The party is made whole.', 'good'); return true; }
-    case 'valor': { pay(); sfx('buff'); const mins = 60 + 20 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }
+    case 'valor': { pay(); sfx('buff'); const mins = 180 + 60 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }
   }
   return castFail('Nothing happens.');
 }
 function quickCast(i) {
-  const ch = G.party.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { log(ch.name + ' has no quick spell set (pick one in the spellbook).', 'dim'); return false; }
+  const P_ = G.party; const ok = k => { const c = P_.members[k]; return c && canAct(c) && c.rec <= 0 && c.quick && c.spells[c.quick] && c.sp >= SPELLS[c.quick].cost; };
+  if (!ok(i)) { for (let k = 0; k < 4; k++) if (ok(k)) { i = k; P_.sel = k; break; } }
+  const ch = P_.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { if (P_.members.some(c => c.quick)) { log('No caster is ready.', 'dim'); return false; } log(ch.name + ' has no quick spell set (pick one in the spellbook).', 'dim'); return false; }
   return castSpell(i, ch.quick);
 }
