@@ -8,7 +8,7 @@ function animTick(dt) {
   for (const mo of m.mons) { if (mo.flash > 0) mo.flash -= dt; if (mo.atk > 0) mo.atk -= dt; if (mo.alertT > 0) mo.alertT -= dt; if (mo.dieT) { mo.dieT -= dt; if (mo.dieT <= 0) { mo.dieT = 0; mo.gone = true; gone = true; } } }
   if (gone) { if (G.target && G.target.gone) G.target = null; m.mons = m.mons.filter(o => !o.gone); rebuildOcc(m); }
 }
-function screenToLogical(e) { const r = RN.cv.getBoundingClientRect(); return [(e.clientX - r.left) / RN.zoom, (e.clientY - r.top) / RN.zoom]; }
+function screenToLogical(e) { const p = localPoint(e.clientX, e.clientY); return [p[0] / RN.zoom, p[1] / RN.zoom]; }
 function updateHover() {
   const m = G.map; RN.hoverMon = null; RN.hoverObj = null; RN.hover = null; RN.hoverLabel = null;
   if (!mouse.in || uiBusy() || !m) return;
@@ -142,4 +142,4 @@ loadAssets(() => {
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
 });
 window.__T = { REGIONS, DUNGEONS, BUILDINGS, NPCS, QUESTS, ITEMS, MON, SPELLS, RUMORS, TOWN_INFO, GATE, getMap, canStand, findPath, genItem, itemName, itemLines, itemValue, iconURL, charSheet, enterMap, castSpell, partyAttack, openBuilding, openDialog, openChar, openChest, closeAllWins, simulate, WINS, MAPS, startQuest, completeQuest, questReady, giveItem, mkItem, levelUp, restParty, partyStep, walkTo, RN, FX, saveGame, loadGame, serialize, loadData, damageMonster, mkMon, rebuildOcc, computeFlow, animTick, openJournal, openMap, openMenu, openRest, openSpellbook, interact, setTB, tbWaiting, maxHP, maxSP, armorClass, SPELL_LIST, CLASSES, newGame, showEnding, addBuff, giveXP, skillCap, SKILLS, heldKeys };
-window.__T.tileScreen = (x, y) => { const m = G.map, z = tileH(m, x, y); const r = RN.cv.getBoundingClientRect(); return [r.left + (wpx(x, y) - RN.cx) * RN.zoom, r.top + (wpy(x, y, z) - RN.cy) * RN.zoom]; };
+window.__T.tileScreen = (x, y) => { const m = G.map, z = tileH(m, x, y); return screenPoint((wpx(x, y) - RN.cx) * RN.zoom, (wpy(x, y, z) - RN.cy) * RN.zoom); };

@@ -43,6 +43,9 @@ The game detects touch and switches to a thumb layout: a movement stick bottom-l
 monster to use or attack it, hold **Attack** to keep fighting, long-press a monster to inspect it or anything
 else for its description, pinch to zoom.
 
+- **Always landscape:** a phone or tablet held upright (or with rotation lock on) still gets the landscape
+  game: the whole screen is turned a quarter turn and touches are mapped to match, so you just hold the device
+  sideways with its top to the left.
 - **iPhone, landscape, from the home screen:** serve this folder over https (GitHub Pages works), open it in
   Safari, then Share -> Add to Home Screen. Launched from the icon it runs without browser bars; the HUD keeps
   clear of the notch and the home indicator.

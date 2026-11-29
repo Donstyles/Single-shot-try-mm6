@@ -14,7 +14,10 @@
 html,body{height:100%;margin:0;background:var(--night);color:var(--parch3);overflow:hidden;font-family:var(--font);font-size:19px;line-height:1.15;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-#app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--night)}
+#app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--night);container-type:size;container-name:app}
+/* forced landscape: a phone in portrait gets the whole game turned a quarter turn (see applyOrientation) */
+body.rot{--sal:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-left,0px)}
+body.rot .win .body,body.rot #title{touch-action:none}
 #view{position:absolute;inset:0;overflow:hidden;cursor:crosshair;touch-action:none}
 #world{position:absolute;left:0;top:0;image-rendering:pixelated}
 #overlay{position:absolute;left:0;top:0;pointer-events:none}
@@ -34,7 +37,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 #hud{position:absolute;top:var(--sat);right:var(--sar);bottom:var(--sab);left:var(--sal);pointer-events:none}
 #hud>*{pointer-events:auto}
 .hudbox{background:rgba(20,18,28,.82);border:2px solid #4a3f58;color:var(--parch3);padding:4px 8px}
-#topleft{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;max-width:46vw}
+#topleft{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;max-width:46cqw}
 #loc{font-size:21px;color:var(--gold2)} #clock{font-size:15px;opacity:.9}
 #purse{display:flex;gap:12px;font-weight:600;align-items:center} #purse span{display:inline-flex;align-items:center;gap:4px}
 #buffs{display:flex;gap:3px;flex-wrap:wrap;max-width:260px} .buff{width:26px;height:26px;background:var(--night2);border:2px solid var(--gold);display:grid;place-items:center}
@@ -52,7 +55,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .bar b{position:absolute;inset:-3px 0 0 0;font-size:12px;line-height:11px;color:#fff;text-align:center;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 .pc .cnd{position:absolute;left:14px;top:-4px;font-size:13px;padding:0 3px;color:#fff;border:1px solid var(--ink)}
 .pc .lvup{position:absolute;right:12px;top:-5px;background:var(--gold2);color:var(--ink);font-size:13px;padding:0 3px;border:1px solid var(--ink)}
-#log{position:absolute;left:8px;bottom:8px;width:min(330px,30vw);display:flex;flex-direction:column;justify-content:flex-end;gap:1px;pointer-events:none;font-size:16px;line-height:1.1;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+#log{position:absolute;left:8px;bottom:8px;width:min(330px,30cqw);display:flex;flex-direction:column;justify-content:flex-end;gap:1px;pointer-events:none;font-size:16px;line-height:1.1;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
 #log div{transition:opacity 1s} #log .bad{color:#ff8a78} #log .good{color:#b6e36a} #log .gold{color:var(--gold2)} #log .quest{color:#e9a6f0;font-weight:700} #log .dim{color:#b8b0b8} #log .xp{color:#9fd8ff} #log .kill{color:#e8dcc0} #log .spell{color:#b9c8ff} #log .note{color:#fff275} #log .hurt{color:#ffb0a0} #log .hint{color:#fff;background:rgba(60,40,90,.85);padding:3px 6px;border-left:3px solid var(--gold2);text-shadow:none;margin:2px 0}
 #actions{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(2,auto);gap:4px;justify-items:stretch}
 #actions .btn{min-width:86px} #tbflag{grid-column:1/3;text-align:center;color:var(--gold2);font-size:16px}
@@ -69,7 +72,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 .win .body{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;min-height:0;flex:1;scrollbar-color:var(--ink2) var(--parch2)}
 .tabs{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:8px} .tabs .btn{min-height:30px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .col{display:flex;flex-direction:column;gap:6px} .grow{flex:1;min-width:0}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px} @media (max-width:640px){.two{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px} @container app (max-width:640px){.two{grid-template-columns:1fr}}
 .list{display:flex;flex-direction:column;gap:3px}
 .li{display:flex;align-items:center;gap:8px;padding:3px 6px;background:rgba(255,255,255,.22);border:2px solid transparent;cursor:pointer;min-height:34px}
 .li:hover{background:rgba(255,255,255,.4)} .li.sel{border-color:var(--ink);background:rgba(255,255,255,.5)} .li.dis{opacity:.55} .li .r{margin-left:auto;white-space:nowrap}
@@ -88,25 +91,25 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 #tip h5{margin:0 0 2px;font-size:19px;font-weight:400;color:var(--gold2)} #tip p{margin:1px 0} #tip i{color:#c8bfa8} #tip b{color:#b6e36a;font-weight:600}
 /* title & creation */
 #title{position:absolute;inset:0;display:grid;place-items:center;z-index:30;background:radial-gradient(ellipse at 50% 30%,#3a2a48 0%,#1b1624 55%,#0e0c14 100%);padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));overflow:auto;-webkit-overflow-scrolling:touch}
-#title .logo{font-size:clamp(40px,9vw,92px);font-weight:700;font-family:var(--display);color:var(--gold2);letter-spacing:2px;text-shadow:0 4px 0 #7a4a18,0 8px 0 #2a1a10;margin:0;line-height:1}
+#title .logo{font-size:clamp(40px,9cqw,92px);font-weight:700;font-family:var(--display);color:var(--gold2);letter-spacing:2px;text-shadow:0 4px 0 #7a4a18,0 8px 0 #2a1a10;margin:0;line-height:1}
 #title .tag{color:#d8c8e8;margin:8px 0 22px;font-size:21px;text-align:center}
-#titlecv{image-rendering:pixelated;width:min(560px,90vw);height:auto;display:block;margin:0 auto 16px}
+#titlecv{image-rendering:pixelated;width:min(560px,90cqw);height:auto;display:block;margin:0 auto 16px}
 .tmenu{display:flex;flex-direction:column;gap:8px;align-items:center} .tmenu .btn{min-width:220px;min-height:42px;font-size:22px}
-.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} @media (max-width:760px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} @container app (max-width:760px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ccard{padding:0 2px;display:flex;flex-direction:column;gap:4px;cursor:pointer} .ccard.sel{border-image-source:var(--img-gold)}
 .ccard input{font-family:var(--font);font-size:16px;width:100%;background:rgba(255,255,255,.5);border:2px solid var(--ink2);color:var(--ink);padding:2px 4px}
 .pips{display:flex;gap:3px;align-items:center;justify-content:space-between} .pips .btn{min-width:28px}
 .chip{display:inline-flex;align-items:center;padding:1px 6px;border:2px solid var(--ink2);background:rgba(255,255,255,.3);cursor:pointer;font-size:17px;margin:1px} .chip.on{background:var(--gold2);border-color:var(--ink);font-weight:700} .chip.fix{background:var(--parch2);cursor:default;font-weight:700}
 kbd{background:var(--night2);color:var(--parch3);padding:0 5px;border:1px solid #6a5a78;font-family:var(--font);font-size:.9em}
 #track{max-width:320px;cursor:pointer;font-size:17px;line-height:1.1} #track b{color:var(--gold2);font-weight:400} #track .small{font-size:15px;color:#d8d0c0}
-@media (max-width:1239px){ #party{left:8px;transform:none} #log{bottom:96px} }
-@media (max-width:820px){
-  .pc{width:86px;grid-template-columns:1fr;gap:1px;justify-items:stretch} .pc .por{width:36px;height:36px;justify-self:center} .pc .nm{font-size:14px;justify-content:center} #log{bottom:118px;width:60vw;font-size:14px}
-  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:17px} #banner{top:26%} #party{gap:2px;left:50%;transform:translateX(-50%)} #track{max-width:52vw;font-size:14px}
+@container app (max-width:1239px){ #party{left:8px;transform:none} #log{bottom:96px} }
+@container app (max-width:820px){
+  .pc{width:86px;grid-template-columns:1fr;gap:1px;justify-items:stretch} .pc .por{width:36px;height:36px;justify-self:center} .pc .nm{font-size:14px;justify-content:center} #log{bottom:118px;width:60cqw;font-size:14px}
+  #actions{bottom:118px;grid-template-columns:1fr} #actions .btn{min-width:60px} #tbflag{grid-column:1} #minimap{width:120px;height:75px} #menubar{max-width:130px} #loc{font-size:17px} #banner{top:26%} #party{gap:2px;left:50%;transform:translateX(-50%)} #track{max-width:52cqw;font-size:14px}
   .slots{grid-template-columns:repeat(6,40px)} .slot{width:40px;height:40px} .eqgrid{grid-template-columns:repeat(4,40px)}
 }
-@media (max-height:520px) and (min-width:600px){
-  .pc{width:112px;grid-template-columns:34px 1fr;gap:4px} .pc .por{width:34px;height:34px} .pc .nm{font-size:14px} #party{left:8px;transform:none;gap:3px} #log{bottom:74px;width:40vw}
+@container app (max-height:520px) and (min-width:600px){
+  .pc{width:112px;grid-template-columns:34px 1fr;gap:4px} .pc .por{width:34px;height:34px} .pc .nm{font-size:14px} #party{left:8px;transform:none;gap:3px} #log{bottom:74px;width:40cqw}
   #minimap{width:132px;height:82px} #actions{bottom:8px;grid-template-columns:repeat(2,auto)} #actions .btn{min-width:70px;min-height:30px} #tbflag{grid-column:1/3} #track{display:none}
 }
 /* ---- touch devices: thumb stick left, action pad right, party between ---- */
@@ -119,13 +122,13 @@ body.touch #party{left:50%;transform:translateX(-50%)}
 body.touch #log{left:8px;bottom:152px}
 body.touch .btn.sm{min-height:36px;padding:0 8px} body.touch .li{min-height:42px} body.touch .tabs .btn{min-height:38px} body.touch .chip{padding:5px 9px;margin:2px}
 body.touch .btn:hover:not(:disabled){filter:none} body.touch .li:hover{background:rgba(255,255,255,.22)} body.touch .li.sel:hover{background:rgba(255,255,255,.5)}
-@media (max-width:1239px){ body.touch .pc{width:120px;grid-template-columns:36px 1fr;gap:4px;border-width:9px;border-image-width:9px} body.touch .pc .por{width:36px;height:36px} body.touch .pc .nm{font-size:15px} }
-@media (max-width:820px){
+@container app (max-width:1239px){ body.touch .pc{width:120px;grid-template-columns:36px 1fr;gap:4px;border-width:9px;border-image-width:9px} body.touch .pc .por{width:36px;height:36px} body.touch .pc .nm{font-size:15px} }
+@container app (max-width:820px){
   body.touch .pc{width:84px;grid-template-columns:1fr;gap:1px} body.touch #joy{bottom:112px;left:8px;width:112px;height:112px}
   body.touch #actions{bottom:112px;grid-template-columns:repeat(3,54px)} body.touch #actions .btn{width:54px;height:50px} body.touch #log{bottom:236px}
 }
 /* phone held sideways (iPhone from the home screen, Android fullscreen): about 370-430px tall */
-@media (max-height:520px) and (min-width:560px){
+@container app (max-height:520px) and (min-width:560px){
   body.touch .pc{width:98px;grid-template-columns:28px 1fr;gap:3px;border-width:8px;border-image-width:8px} body.touch .pc .por{width:28px;height:28px;border-width:1px} body.touch .pc .nm{font-size:13px;gap:2px}
   body.touch .pc .gem{width:8px;height:8px;border-width:1px} body.touch .bar{height:9px;border-width:1px;margin-top:1px} body.touch .bar b{font-size:10px;line-height:9px;inset:-2px 0 0 0}
   body.touch .pc .cnd,body.touch .pc .lvup{font-size:11px;top:-7px}
@@ -140,7 +143,7 @@ body.touch .btn:hover:not(:disabled){filter:none} body.touch .li:hover{backgroun
   .win.panel{border-width:11px;border-image-width:11px} .win>header{padding:0 0 2px;margin-bottom:4px;gap:5px} .win>header h3{font-size:21px} .tabs{margin-bottom:4px}
   .detail{height:112px} .bigspr{width:56px;height:60px} .speech{min-height:40px;padding:4px 8px;line-height:1.15} h4{margin:4px 0 2px;font-size:17px}
   .slots{grid-template-columns:repeat(6,42px)} .slot{width:42px;height:42px} .eqgrid{grid-template-columns:repeat(4,42px)} .stat{padding:0 4px}
-  @media (max-width:760px){ body.touch #actions{grid-template-columns:repeat(2,56px)} body.touch #actions .btn{height:42px} body.touch #tbflag{grid-column:1/3} body.touch .pc{width:92px} body.touch #party{left:50%} }
+  @container app (max-width:760px){ body.touch #actions{grid-template-columns:repeat(2,56px)} body.touch #actions .btn{height:42px} body.touch #tbflag{grid-column:1/3} body.touch .pc{width:92px} body.touch #party{left:50%} }
   #title{place-items:start center} #titlecv{width:240px;margin-bottom:4px} #title .logo{font-size:44px;text-shadow:0 3px 0 #7a4a18,0 5px 0 #2a1a10} #title .tag{margin:4px 0 8px;font-size:17px}
   .tmenu{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px} .tmenu .btn{min-width:150px;min-height:40px;font-size:19px}
 }
@@ -2769,6 +2772,7 @@ function quickCast(i) {
 const RN = { cv: null, ctx: null, ov: null, octx: null, W: 0, H: 0, zoom: 3, camX: 0, camY: 0, shake: 0, flash: 0, flashCol: '#fff', time: 0, hover: null, userZoom: 0 };
 const FX = { parts: [], floats: [], projs: [], rings: [] };
 function resizeView() {
+  applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
   let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 290, ch / 130) : Math.min(cw / 350, ch / 196)), 2, 8) + RN.userZoom; z = clamp(z, 1, 10);
@@ -3095,8 +3099,8 @@ function initUI() {
     const t = e.target.closest ? e.target.closest('[data-tip]') : null; const tip = $('tip');
     if (!t) { tip.hidden = true; return; }
     if (tip._for !== t) { tip.innerHTML = t.dataset.tip; tip._for = t; }
-    tip.hidden = false; const r = $('app').getBoundingClientRect(); let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
-    if (x + tip.offsetWidth > r.width - 4) x = e.clientX - r.left - tip.offsetWidth - 10; if (y + tip.offsetHeight > r.height - 4) y = e.clientY - r.top - tip.offsetHeight - 10;
+    tip.hidden = false; const app = $('app'), lp = localPoint(e.clientX, e.clientY); let x = lp[0] + 14, y = lp[1] + 14;
+    if (x + tip.offsetWidth > app.offsetWidth - 4) x = lp[0] - tip.offsetWidth - 10; if (y + tip.offsetHeight > app.offsetHeight - 4) y = lp[1] - tip.offsetHeight - 10;
     tip.style.left = Math.max(2, x) + 'px'; tip.style.top = Math.max(2, y) + 'px';
   });
   document.addEventListener('mousedown', () => { $('tip').hidden = true; $('tip')._for = null; });
@@ -3809,7 +3813,7 @@ function animTick(dt) {
   for (const mo of m.mons) { if (mo.flash > 0) mo.flash -= dt; if (mo.atk > 0) mo.atk -= dt; if (mo.alertT > 0) mo.alertT -= dt; if (mo.dieT) { mo.dieT -= dt; if (mo.dieT <= 0) { mo.dieT = 0; mo.gone = true; gone = true; } } }
   if (gone) { if (G.target && G.target.gone) G.target = null; m.mons = m.mons.filter(o => !o.gone); rebuildOcc(m); }
 }
-function screenToLogical(e) { const r = RN.cv.getBoundingClientRect(); return [(e.clientX - r.left) / RN.zoom, (e.clientY - r.top) / RN.zoom]; }
+function screenToLogical(e) { const p = localPoint(e.clientX, e.clientY); return [p[0] / RN.zoom, p[1] / RN.zoom]; }
 function updateHover() {
   const m = G.map; RN.hoverMon = null; RN.hoverObj = null; RN.hover = null; RN.hoverLabel = null;
   if (!mouse.in || uiBusy() || !m) return;
@@ -3943,12 +3947,25 @@ loadAssets(() => {
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
 });
 window.__T = { REGIONS, DUNGEONS, BUILDINGS, NPCS, QUESTS, ITEMS, MON, SPELLS, RUMORS, TOWN_INFO, GATE, getMap, canStand, findPath, genItem, itemName, itemLines, itemValue, iconURL, charSheet, enterMap, castSpell, partyAttack, openBuilding, openDialog, openChar, openChest, closeAllWins, simulate, WINS, MAPS, startQuest, completeQuest, questReady, giveItem, mkItem, levelUp, restParty, partyStep, walkTo, RN, FX, saveGame, loadGame, serialize, loadData, damageMonster, mkMon, rebuildOcc, computeFlow, animTick, openJournal, openMap, openMenu, openRest, openSpellbook, interact, setTB, tbWaiting, maxHP, maxSP, armorClass, SPELL_LIST, CLASSES, newGame, showEnding, addBuff, giveXP, skillCap, SKILLS, heldKeys };
-window.__T.tileScreen = (x, y) => { const m = G.map, z = tileH(m, x, y); const r = RN.cv.getBoundingClientRect(); return [r.left + (wpx(x, y) - RN.cx) * RN.zoom, r.top + (wpy(x, y, z) - RN.cy) * RN.zoom]; };
+window.__T.tileScreen = (x, y) => { const m = G.map, z = tileH(m, x, y); return screenPoint((wpx(x, y) - RN.cx) * RN.zoom, (wpy(x, y, z) - RN.cy) * RN.zoom); };
 
 // ---- 22_touch.js
 // ===== Phones and tablets: touch controls, fullscreen, home-screen app behaviour =====
 const JOY = { x: 0, y: 0, id: null };
 let HOLD_ATK = false;
+let ROT = false; // true while the game is drawn rotated to stay landscape on an upright phone
+// Always landscape: iPhones cannot lock orientation from a page, so when a touch device is upright
+// the whole game box is turned a quarter turn clockwise and touch input is mapped back (localPoint).
+function applyOrientation() {
+  const app = $('app'); if (!app) return; const w = window.innerWidth, h = window.innerHeight;
+  const want = IS_TOUCH && h > w;
+  if (want) { app.style.position = 'absolute'; app.style.left = '0'; app.style.top = '0'; app.style.width = h + 'px'; app.style.height = w + 'px'; app.style.transformOrigin = '0 0'; app.style.transform = 'translate(' + w + 'px,0) rotate(90deg)'; }
+  else if (ROT) { app.style.position = ''; app.style.left = ''; app.style.top = ''; app.style.width = ''; app.style.height = ''; app.style.transformOrigin = ''; app.style.transform = ''; }
+  ROT = want; document.body.classList.toggle('rot', want);
+}
+// viewport point -> point inside the game box
+function localPoint(cx, cy) { if (ROT) return [cy, window.innerWidth - cx]; const r = $('app').getBoundingClientRect(); return [cx - r.left, cy - r.top]; }
+function screenPoint(lx, ly) { if (ROT) return [window.innerWidth - ly, lx]; const r = $('app').getBoundingClientRect(); return [lx + r.left, ly + r.top]; }
 function isStandalone() { return !!(window.navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || document.fullscreenElement || document.webkitFullscreenElement); }
 function canFullscreen() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); }
 function goFullscreen(on) {
@@ -3987,8 +4004,8 @@ function buildActions() {
 function initJoystick() {
   const j = $('joy'), knob = j.querySelector('i');
   const set = e => {
-    const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
-    let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = j.offsetWidth / 2;
+    const sdx = e.clientX - cx, sdy = e.clientY - cy; let dx = (ROT ? sdy : sdx) / R, dy = (ROT ? -sdx : sdy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
     JOY.x = dx; JOY.y = dy; knob.style.transform = 'translate(' + (dx * R * 0.55) + 'px,' + (dy * R * 0.55) + 'px)';
   };
   const end = e => { if (JOY.id !== e.pointerId) return; JOY.id = null; JOY.x = JOY.y = 0; knob.style.transform = ''; };
@@ -4045,16 +4062,31 @@ function initTouchTips() {
     clearTimeout(timer); clearTimeout(hideT); tip.hidden = true;
     const t = e.target.closest ? e.target.closest('[data-tip]') : null; if (!t) return; const touch = e.touches[0]; const x0 = touch.clientX, y0 = touch.clientY;
     timer = setTimeout(() => {
-      tip.innerHTML = t.dataset.tip; tip._for = null; tip.hidden = false; const r = $('app').getBoundingClientRect();
-      let x = x0 - r.left - tip.offsetWidth / 2, y = y0 - r.top - tip.offsetHeight - 26; if (y < 4) y = y0 - r.top + 30;
-      tip.style.left = clamp(x, 4, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(y, 4, r.height - tip.offsetHeight - 4) + 'px';
+      tip.innerHTML = t.dataset.tip; tip._for = null; tip.hidden = false; const app = $('app'), lp = localPoint(x0, y0);
+      let x = lp[0] - tip.offsetWidth / 2, y = lp[1] - tip.offsetHeight - 26; if (y < 4) y = lp[1] + 30;
+      tip.style.left = clamp(x, 4, app.offsetWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(y, 4, app.offsetHeight - tip.offsetHeight - 4) + 'px';
       hideT = setTimeout(() => { tip.hidden = true; }, 3500);
     }, 420);
   }, { passive: true });
   const cancel = () => clearTimeout(timer);
   document.addEventListener('touchmove', cancel, { passive: true }); document.addEventListener('touchend', cancel, { passive: true });
 }
+// While rotated, the browser's own scrolling runs along the wrong axis, so lists are dragged by hand.
+function initRotScroll() {
+  let sc = null;
+  document.addEventListener('touchstart', e => {
+    sc = null; if (!ROT) return; let el = e.target;
+    while (el && el !== document.body && el.nodeType === 1) { const cs = getComputedStyle(el); if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) break; el = el.parentElement; }
+    if (!el || el === document.body || el.nodeType !== 1) return; sc = { el, x: e.touches[0].clientX, top: el.scrollTop, moved: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!ROT || !sc) return; const d = e.touches[0].clientX - sc.x; if (Math.abs(d) > 6) sc.moved = true;
+    if (sc.moved) { sc.el.scrollTop = sc.top + d; if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  document.addEventListener('touchend', () => { sc = null; }, { passive: true });
+}
 function initMobile() {
+  initRotScroll();
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   initJoystick(); initTouchTips();
   setTouchMode(!!coarse);
@@ -4078,7 +4110,7 @@ function mobileTitleNote() {
   if (isStandalone()) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (canFullscreen() && !ios) return '<button class="btn" data-t="fs">Fullscreen</button>';
-  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there and turn the phone sideways.</p>';
+  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there. The game always plays sideways.</p>';
   return '';
 }
 

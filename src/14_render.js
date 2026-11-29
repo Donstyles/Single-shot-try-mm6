@@ -2,6 +2,7 @@
 const RN = { cv: null, ctx: null, ov: null, octx: null, W: 0, H: 0, zoom: 3, camX: 0, camY: 0, shake: 0, flash: 0, flashCol: '#fff', time: 0, hover: null, userZoom: 0 };
 const FX = { parts: [], floats: [], projs: [], rings: [] };
 function resizeView() {
+  applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
   let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 290, ch / 130) : Math.min(cw / 350, ch / 196)), 2, 8) + RN.userZoom; z = clamp(z, 1, 10);

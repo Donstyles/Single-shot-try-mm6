@@ -1,6 +1,19 @@
 // ===== Phones and tablets: touch controls, fullscreen, home-screen app behaviour =====
 const JOY = { x: 0, y: 0, id: null };
 let HOLD_ATK = false;
+let ROT = false; // true while the game is drawn rotated to stay landscape on an upright phone
+// Always landscape: iPhones cannot lock orientation from a page, so when a touch device is upright
+// the whole game box is turned a quarter turn clockwise and touch input is mapped back (localPoint).
+function applyOrientation() {
+  const app = $('app'); if (!app) return; const w = window.innerWidth, h = window.innerHeight;
+  const want = IS_TOUCH && h > w;
+  if (want) { app.style.position = 'absolute'; app.style.left = '0'; app.style.top = '0'; app.style.width = h + 'px'; app.style.height = w + 'px'; app.style.transformOrigin = '0 0'; app.style.transform = 'translate(' + w + 'px,0) rotate(90deg)'; }
+  else if (ROT) { app.style.position = ''; app.style.left = ''; app.style.top = ''; app.style.width = ''; app.style.height = ''; app.style.transformOrigin = ''; app.style.transform = ''; }
+  ROT = want; document.body.classList.toggle('rot', want);
+}
+// viewport point -> point inside the game box
+function localPoint(cx, cy) { if (ROT) return [cy, window.innerWidth - cx]; const r = $('app').getBoundingClientRect(); return [cx - r.left, cy - r.top]; }
+function screenPoint(lx, ly) { if (ROT) return [window.innerWidth - ly, lx]; const r = $('app').getBoundingClientRect(); return [lx + r.left, ly + r.top]; }
 function isStandalone() { return !!(window.navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || document.fullscreenElement || document.webkitFullscreenElement); }
 function canFullscreen() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); }
 function goFullscreen(on) {
@@ -39,8 +52,8 @@ function buildActions() {
 function initJoystick() {
   const j = $('joy'), knob = j.querySelector('i');
   const set = e => {
-    const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
-    let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    const r = j.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = j.offsetWidth / 2;
+    const sdx = e.clientX - cx, sdy = e.clientY - cy; let dx = (ROT ? sdy : sdx) / R, dy = (ROT ? -sdx : sdy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
     JOY.x = dx; JOY.y = dy; knob.style.transform = 'translate(' + (dx * R * 0.55) + 'px,' + (dy * R * 0.55) + 'px)';
   };
   const end = e => { if (JOY.id !== e.pointerId) return; JOY.id = null; JOY.x = JOY.y = 0; knob.style.transform = ''; };
@@ -97,16 +110,31 @@ function initTouchTips() {
     clearTimeout(timer); clearTimeout(hideT); tip.hidden = true;
     const t = e.target.closest ? e.target.closest('[data-tip]') : null; if (!t) return; const touch = e.touches[0]; const x0 = touch.clientX, y0 = touch.clientY;
     timer = setTimeout(() => {
-      tip.innerHTML = t.dataset.tip; tip._for = null; tip.hidden = false; const r = $('app').getBoundingClientRect();
-      let x = x0 - r.left - tip.offsetWidth / 2, y = y0 - r.top - tip.offsetHeight - 26; if (y < 4) y = y0 - r.top + 30;
-      tip.style.left = clamp(x, 4, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(y, 4, r.height - tip.offsetHeight - 4) + 'px';
+      tip.innerHTML = t.dataset.tip; tip._for = null; tip.hidden = false; const app = $('app'), lp = localPoint(x0, y0);
+      let x = lp[0] - tip.offsetWidth / 2, y = lp[1] - tip.offsetHeight - 26; if (y < 4) y = lp[1] + 30;
+      tip.style.left = clamp(x, 4, app.offsetWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(y, 4, app.offsetHeight - tip.offsetHeight - 4) + 'px';
       hideT = setTimeout(() => { tip.hidden = true; }, 3500);
     }, 420);
   }, { passive: true });
   const cancel = () => clearTimeout(timer);
   document.addEventListener('touchmove', cancel, { passive: true }); document.addEventListener('touchend', cancel, { passive: true });
 }
+// While rotated, the browser's own scrolling runs along the wrong axis, so lists are dragged by hand.
+function initRotScroll() {
+  let sc = null;
+  document.addEventListener('touchstart', e => {
+    sc = null; if (!ROT) return; let el = e.target;
+    while (el && el !== document.body && el.nodeType === 1) { const cs = getComputedStyle(el); if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) break; el = el.parentElement; }
+    if (!el || el === document.body || el.nodeType !== 1) return; sc = { el, x: e.touches[0].clientX, top: el.scrollTop, moved: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!ROT || !sc) return; const d = e.touches[0].clientX - sc.x; if (Math.abs(d) > 6) sc.moved = true;
+    if (sc.moved) { sc.el.scrollTop = sc.top + d; if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  document.addEventListener('touchend', () => { sc = null; }, { passive: true });
+}
 function initMobile() {
+  initRotScroll();
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   initJoystick(); initTouchTips();
   setTouchMode(!!coarse);
@@ -130,6 +158,6 @@ function mobileTitleNote() {
   if (isStandalone()) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (canFullscreen() && !ios) return '<button class="btn" data-t="fs">Fullscreen</button>';
-  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there and turn the phone sideways.</p>';
+  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there. The game always plays sideways.</p>';
   return '';
 }

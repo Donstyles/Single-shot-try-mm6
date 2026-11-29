@@ -17,8 +17,8 @@ function initUI() {
     const t = e.target.closest ? e.target.closest('[data-tip]') : null; const tip = $('tip');
     if (!t) { tip.hidden = true; return; }
     if (tip._for !== t) { tip.innerHTML = t.dataset.tip; tip._for = t; }
-    tip.hidden = false; const r = $('app').getBoundingClientRect(); let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
-    if (x + tip.offsetWidth > r.width - 4) x = e.clientX - r.left - tip.offsetWidth - 10; if (y + tip.offsetHeight > r.height - 4) y = e.clientY - r.top - tip.offsetHeight - 10;
+    tip.hidden = false; const app = $('app'), lp = localPoint(e.clientX, e.clientY); let x = lp[0] + 14, y = lp[1] + 14;
+    if (x + tip.offsetWidth > app.offsetWidth - 4) x = lp[0] - tip.offsetWidth - 10; if (y + tip.offsetHeight > app.offsetHeight - 4) y = lp[1] - tip.offsetHeight - 10;
     tip.style.left = Math.max(2, x) + 'px'; tip.style.top = Math.max(2, y) + 'px';
   });
   document.addEventListener('mousedown', () => { $('tip').hidden = true; $('tip')._for = null; });

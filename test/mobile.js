@@ -9,7 +9,8 @@ async function run(name, dev, insets, vp0) {
   p.on('console', m => { if (m.type() === 'error' && !/manifest|sw\.js|ERR_FILE_NOT_FOUND/.test(m.text())) { errs++; console.log('ERR', m.text().slice(0, 200)); } });
   p.on('pageerror', e => { errs++; console.log('PAGEERR', e.message); });
   await p.goto('file://' + process.cwd() + '/' + (process.env.GAME || 'index.html')); await p.waitForTimeout(600);
-  if (insets) await p.addStyleTag({ content: ':root{--sat:' + insets[0] + 'px;--sar:' + insets[1] + 'px;--sab:' + insets[2] + 'px;--sal:' + insets[3] + 'px}' });
+  if (insets) await p.addStyleTag({ content: ':root,body.rot{--sat:' + insets[0] + 'px;--sar:' + insets[1] + 'px;--sab:' + insets[2] + 'px;--sal:' + insets[3] + 'px}' });
+  console.log(name, 'rotated to landscape:', await p.evaluate(() => document.body.classList.contains('rot')), 'game box', await p.evaluate(() => [document.getElementById('app').offsetWidth, document.getElementById('app').offsetHeight]));
   const shot = n => p.screenshot({ path: S + '/' + name + '_' + n + '.png' });
   const ev = f => p.evaluate(f);
   const vp = p.viewportSize(); console.log(name, vp, 'touch mode:', await ev(() => document.body.classList.contains('touch')));
@@ -38,6 +39,13 @@ async function run(name, dev, insets, vp0) {
   await ev(() => { __T.closeAllWins(); __T.openChar(0, 'inv'); }); await p.waitForTimeout(250); await shot('inventory');
   console.log('  window fits:', await ev(() => { const r = document.querySelector('.win').getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.right <= innerWidth + 0.5; }));
   await ev(() => { __T.closeAllWins(); __T.openChar(3, 'spells'); }); await p.waitForTimeout(250); await shot('spells');
+  // dragging a long list must scroll it (in forced landscape the drag runs along the screen's other axis)
+  await ev(() => { __T.closeAllWins(); __T.openBuilding('hs_guild_el'); }); await p.waitForTimeout(250);
+  { const rot = await ev(() => document.body.classList.contains('rot')); const r = await ev(() => { const b = document.querySelector('.win .body').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    const cdp2 = await ctx.newCDPSession(p); await cdp2.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r[0], y: r[1], id: 5 }] });
+    for (let k = 1; k <= 6; k++) await cdp2.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: r[0] + (rot ? 15 * k : 0), y: r[1] - (rot ? 0 : 15 * k), id: 5 }] });
+    await cdp2.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(300);
+    console.log('  list scrolled by drag:', await ev(() => document.querySelector('.win .body').scrollTop > 20)); }
   await ev(() => { __T.closeAllWins(); __T.openDialog('reeve'); }); await p.waitForTimeout(250); await shot('dialog');
   // a fight: hold the attack button
   await ev(() => { __T.closeAllWins(); const m = __T.getMap('warren'); __T.enterMap('warren', m.start[0], m.start[1]); __T.closeAllWins(); const P_ = G.party; for (const mo of G.map.mons) mo.hp = 0; for (const d of [[2, 0], [2, 1]]) { const g = __T.mkMon('gob1', P_.x + d[0], P_.y + d[1]); g.state = 'hunt'; G.map.mons.push(g); } __T.rebuildOcc(G.map); });
@@ -58,4 +66,6 @@ async function run(name, dev, insets, vp0) {
   await run('android', devices['Pixel 7 landscape'], null, { width: 915, height: 412 });
   // small phone: iPhone SE from the home screen
   await run('iphonese', devices['iPhone SE landscape'], [0, 0, 0, 0], { width: 667, height: 375 });
+  // phone held upright with rotation lock on: the game must still come out landscape (notch ends up on the left)
+  await run('upright', devices['iPhone 14'], [0, 34, 0, 47], { width: 390, height: 844 });
 })();
