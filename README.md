@@ -22,6 +22,9 @@ install needed. Saves are kept in the browser's local storage.
   to a bay in the south, and Millhaven is spread along both banks with four bridges, lanes to every door, farms,
   goblin camps, ruins and an island cache. Walking from the village to the edge of the map takes over half a
   minute; crossing it takes more than one. The view is fixed and cannot be zoomed.
+  The land is cut into level benches four steps apart with sheer earth walls between them: mountains in the
+  north with the goblin warren twenty-three levels above the village, a river gorge crossed by a high bridge,
+  and Millhaven stepped up both sides of its valley. Roads and footpaths ramp between the levels.
 - **The Bell Stair**: a mountain climbed by causeways one pace wide, with flights of steps, plank spans over
   open air and a summit about a thousand pixels above the door. Height fades into haze above and below, archers
   loose down from higher ledges, and a strong blow at the edge sends a foe over it. "Climb the Bell Stair" on

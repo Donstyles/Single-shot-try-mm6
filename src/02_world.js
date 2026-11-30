@@ -3,9 +3,9 @@ const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, IC
 // Tiles come from the 32px sheet (index = picture number in the pack). im = variants picked per tile,
 // tint = recoloured copy of the sheet (TILE_TINTS), liq = liquid (drawn sunk, not walkable), col = minimap colour.
 const TILE_TINTS = {
-  sand: [{ set: 40, s: 1.25, l: 1.42 }], snow: [{ only: [50, 175], set: 200, s: 0.12, l: 1.62 }],
-  dry: [{ only: [50, 175], h: -30, s: 0.72, l: 0.95 }], dead: [{ only: [50, 175], set: 285, s: 0.2, l: 0.72 }],
-  lava: [{ only: [175, 265], set: 14, s: 1.7, l: 1.75 }], mire: [{ only: [175, 265], set: 96, s: 0.62, l: 1.25 }],
+  sand: [{ set: 40, s: 1.25, l: 1.42 }], snow: [{ only: [50, 175], set: 205, s: 0.14, l: 2.55 }],
+  dry: [{ only: [50, 175], h: -34, s: 0.8, l: 1.3 }], dead: [{ only: [50, 175], set: 285, s: 0.25, l: 1.05 }],
+  lava: [{ only: [175, 265], set: 16, s: 1.8, l: 0.92 }], mire: [{ only: [175, 265], set: 92, s: 0.7, l: 0.66 }],
   warm: [{ set: 36, s: 3.4, l: 1.12 }], red: [{ set: 6, s: 2.0, l: 1.22 }], blue: [{ set: 214, s: 1.5, l: 1.15 }], gold: [{ set: 44, s: 2.4, l: 1.5 }],
   gloom: [{ set: 252, s: 0.55, l: 0.6 }], pale: [{ set: 230, s: 0.5, l: 1.08 }],
   frost: [{ only: [270, 360], set: 205, s: 1.1, l: 1.1 }], ember: [{ set: 12, s: 1.5, l: 0.8 }], night: [{ set: 265, s: 0.9, l: 0.7 }],
@@ -15,21 +15,21 @@ const TILEDEF = [
   { n: 'void' },
   { n: 'dirt', im: [0, 1, 2, 4, 5, 6, 8, 9, 10], walk: 1, col: '#a06a4e' }, { n: 'grass', im: GRASS_IM, walk: 1, col: '#9cc24c' },
   { n: 'rock', im: [11, 12, 13, 14, 15, 16], walk: 1, col: '#8c6450' }, { n: 'sand', im: [0, 1, 2, 4, 5, 6, 8, 9, 10], tint: 'sand', walk: 1, col: '#dcc078' },
-  { n: 'water', im: WATER_IM, liq: 1, col: '#2c4a78' }, { n: 'snow', im: GRASS_IM, tint: 'snow', walk: 1, col: '#e8eef4' },
-  { n: 'ice', im: [104, 105, 106, 107, 108, 109, 110, 111, 112, 113], walk: 1, col: '#78bcd8' }, { n: 'lava', im: WATER_IM, tint: 'lava', liq: 1, col: '#e0541c', glow: 1 },
-  { n: 'dry grass', im: GRASS_IM, tint: 'dry', walk: 1, col: '#a8a848' }, { n: 'mire', im: WATER_IM, tint: 'mire', liq: 1, col: '#4c6a3c' },
-  { n: 'road', im: [11, 12, 14, 15, 16], walk: 1, col: '#b08868', road: 1 }, { n: 'trail', im: [17, 18], walk: 1, col: '#7a4a30', road: 1 },
+  { n: 'water', im: WATER_IM, liq: 1, col: '#4f8fba' }, { n: 'snow', im: [40], tint: 'snow', walk: 1, col: '#e8eef4' },
+  { n: 'ice', im: [114], walk: 1, col: '#a8c8e0' }, { n: 'lava', im: WATER_IM, tint: 'lava', liq: 1, col: '#e0541c', glow: 1 },
+  { n: 'dry grass', im: [40], tint: 'dry', walk: 1, col: '#a8a848' }, { n: 'mire', im: WATER_IM, tint: 'mire', liq: 1, col: '#4c6a3c' },
+  { n: 'road', im: [0, 1, 2, 4, 5, 6, 8, 9, 10], walk: 1, col: '#b08868', road: 1 }, { n: 'trail', im: [3], walk: 1, col: '#7a4a30', road: 1 },
   { n: 'sandstone', im: [61], tint: 'warm', walk: 1, col: '#b89c70' }, { n: 'cobbles', im: [61], walk: 1, col: '#788888' },
   { n: 'doorstep', im: [25], tint: 'red', walk: 1, col: '#a04030' }, { n: 'planks', im: [25], walk: 1, col: '#6a4434' },
   { n: 'flagstone', im: [63], walk: 1, col: '#889898', road: 1 }, { n: 'cobble', im: [61], walk: 1, col: '#788888', road: 1 },
   { n: 'boardwalk', im: [25, 26], walk: 1, col: '#6a4434', road: 1 }, { n: 'pavers', im: [63], tint: 'warm', walk: 1, col: '#b89c70', road: 1 },
   { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 }, { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 },
-  { n: 'dark earth', im: [17, 18, 19, 20, 21], walk: 1, col: '#6a3c28' }, { n: 'deep grass', im: [40], walk: 1, col: '#3c7a34' }, { n: 'withered grass', im: GRASS_IM, tint: 'dead', walk: 1, col: '#6a5a70' },
+  { n: 'dark earth', im: [17, 18, 19, 20, 21], walk: 1, col: '#6a3c28' }, { n: 'deep grass', im: [40], walk: 1, col: '#3c7a34' }, { n: 'withered grass', im: [40], tint: 'dead', walk: 1, col: '#6a5a70' },
   { n: 'crag', im: [11, 12, 13, 14, 15, 16], tint: 'gloom', col: '#2a2638', fill: 11, fillN: 6, ft: 1 }, { n: 'causeway', im: [63], tint: 'pale', walk: 1, col: '#a8b0c0', road: 1, fill: 61, fillN: 1, ft: 1 }, { n: 'stair', im: [61], tint: 'pale', walk: 1, col: '#8890a4', road: 1 },
 ];
-for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].fillN = 3; TILEDEF[k].edge = [22, 23, 24]; }
-TILEDEF[T.DGRASS].edge = [40];
-const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45, OAK: 46 };
+for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].fillN = 3; }
+TILEDEF[T.GRASS].edge = [22, 23, 24];
+const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45, OAK: 46, TGRASS: 47 };
 // im = sheet picture drawn one level above the ground tile; w = hand-drawn sprite (drawn double size); flat = drawn in place of the tile surface
 const PROPDEF = [
   null,
@@ -42,7 +42,7 @@ const PROPDEF = [
   { im: 75, flat: 1 }, { w: 'web' }, { w: 'banner', block: 1 }, { w: 'barrel', block: 1 }, { w: 'crate', block: 1 }, { w: 'statue', block: 1 },
   { w: 'tent', block: 1 }, { w: 'well', block: 1 }, { w: 'gold' }, { im: 43 }, { w: 'fountain', block: 1 },
   { im: 29, block: 1 }, { im: 32, block: 1 }, { im: 35, block: 1 }, { im: 27, block: 1 }, { im: 55, block: 1 }, { im: 57, block: 1 }, { im: 60, block: 1 },
-  { im: 72, flat: 1, block: 1 }, { im: 78, flat: 1, block: 1 }, { im: 43 }, { im: 47 }, { im: 49, block: 1 }, { im: 30, block: 1 }, { im: 52, block: 1, top: [29, 36, 3], big: 1, tall: 1 },
+  { im: 72, flat: 1, block: 1 }, { im: 78, flat: 1, block: 1 }, { im: 43 }, { im: 47 }, { im: 49, block: 1 }, { im: 30, block: 1 }, { im: 52, block: 1, top: [29, 36, 3], big: 1, tall: 1 }, { im: 36 },
 ];
 // buildings and walls are stacks of 8px slabs: n wall slabs of `wall`, capped by one `roof` slab
 const STRUCT = [

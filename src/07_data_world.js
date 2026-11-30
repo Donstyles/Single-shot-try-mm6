@@ -152,10 +152,10 @@ function region(id, name, biome, wx, wy, seed, o) { REGIONS[id] = Object.assign(
 // (t, o): t = distance down the diagonal, o = distance to the right of the river line; tile = (t + o, t - o).
 const P2 = (t, o) => [t + o, t - o];
 region('greenhollow', 'Greenhollow', 'meadow', 1, 1, 101, { lvl: 1, size: 320, wideRoads: 1,
-  land: { scale: 46, amp: 1.9, base: 4, liqAt: 0.13, g2at: 0.7 },
-  river: { from: 44, bay: 276, calmAt: 160, calm: 28, a1: 13, l1: 21, a2: 6, l2: 8.7, w0: 1.3, wk: 0.012, hill: 98, hillK: 10, isles: [[289, 9, 6], [296, -17, 4.5], [283, -8, 2.8], [301, 3, 3]] },
+  land: { scale: 50, amp: 5.2, base: 7, liqAt: 0.13, g2at: 0.7 }, relief: { step: 4, soft: -1, mid: 2.2, hill: 112, hillK: 5.2, rim: 10, trails: 34 },
+  river: { from: 44, bay: 276, calmAt: 160, calm: 28, a1: 13, l1: 21, a2: 6, l2: 8.7, w0: 1.3, wk: 0.012, hill: 98, hillK: 10, gorge: 2.4, gorgeTo: 128, isles: [[289, 9, 6], [296, -17, 4.5], [283, -8, 2.8], [301, 3, 3]] },
   towns: [{ id: 'millhaven', name: 'Millhaven', x: 169, y: 140, r: 30,
-    plan: { t: 160, dt: 42, rt: 31, ro: 49,
+    plan: { t: 160, dt: 42, rt: 31, ro: 49, steps: [[19, 3], [34, 3]], knolls: [[108, -24, 8, 2]],
       // lane junctions; the two pairs marked across the river become the village bridges. [t, o, follows the river's bends, not a lane end]
       nodes: { sq_e: [118, 9], sq_w: [118, -9], lo_e: [139, 8], lo_w: [139, -8], up_e: [100, 9], up_w: [100, -9], mk: [116, 23], out_e: [128, 34], out_w: [122, -34],
         n_road: [94, 30], e_road: [142, 36], w_road: [97, -33], s_road: [143, -33], f_e: [52, 7, 1, 1], f_w: [52, -7, 1, 1], d_e: [196, 9, 1, 1], d_w: [196, -9, 1, 1] },

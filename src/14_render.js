@@ -25,7 +25,7 @@ function resizeView() {
 // world tile (float) -> world pixel of the surface centre
 function wpx(x, y) { return (x - y) * 16 + 16; }
 function wpy(x, y, z) { return (x + y) * 8 - z * 8 + 16; }
-function tileH(m, x, y) { const xi = Math.round(x), yi = Math.round(y); if (!inMap(m, xi, yi)) return 0; const i = yi * m.w + xi; return m.h[i] - (TILEDEF[m.t[i]].liq ? 1 : 0); }
+function tileH(m, x, y) { const xi = Math.round(x), yi = Math.round(y); if (!inMap(m, xi, yi)) return 0; const i = yi * m.w + xi; return m.h[i] - (TILEDEF[m.t[i]].liq ? 0.5 : 0); }
 function facingFrom(dx, dy, prev) {
   const sx = dx - dy, sy = dx + dy; let back = prev & 2 ? 1 : 0, flip = prev & 1;
   if (sy > 0) back = 0; else if (sy < 0) back = 1;
@@ -43,7 +43,7 @@ function pickTile(m, px, py) {
     const yy = wy + z * 8 - 16, xx = wx - 16;
     const x = Math.round((xx / 16 + yy / 8) / 2), y = Math.round((yy / 8 - xx / 16) / 2);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
-    const h = m.h[i] - (TILEDEF[m.t[i]].liq ? 1 : 0), top = h + structTop(m, i);
+    const h = m.h[i] - (TILEDEF[m.t[i]].liq ? 0.5 : 0), top = h + structTop(m, i);
     if (top >= z && z >= h - 1) return { x, y };
   }
   return null;
@@ -58,16 +58,19 @@ function addParts(x, y, z, n, col, opt) {
 }
 function addRing(x, y, z, col, rad) { FX.rings.push({ x, y, z, col, t: 0, rad: rad || 2 }); }
 function tileIm(ctx, sheet, k, dx, dy) { ctx.drawImage(sheet, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, dx, dy, 32, 32); }
-const WATER_SET = [[95, 96, 95, 98], [96, 97, 98, 97], [99, 100, 102, 103, 101, 100]];
-// how far each liquid tile is from the shore (0 = touching land), for shallow / deep water pictures
-function waterDepth(m) {
-  const w = m.w, d = m.d, wv = new Uint8Array(w * d);
+// Water uses the pack's slabs, whose surface lies half a level below the land beside them. Shallows are the light
+// blue slabs, chosen so that their foam edge faces whichever neighbours are land; water more than five tiles from
+// any shore is the dark slab, mostly plain. One picture number per tile is worked out once per map.
+const FOAM = [104, 106, 105, 109, 107, 106, 112, 109, 108, 111, 105, 109, 110, 110, 113, 113]; // by land mask: 1 = toward -x, 2 = toward -y, 4 = toward +x, 8 = toward +y
+function waterTiles(m) {
+  const w = m.w, d = m.d, out = new Uint8Array(w * d), land = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= d) return 0; const t = m.t[y * w + x]; return t && !TILEDEF[t].liq && !TILEDEF[t].bridge ? 1 : 0; };
   for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x; if (!m.t[i] || !TILEDEF[m.t[i]].liq) continue; let best = 2;
-    for (let oy = -2; oy <= 2 && best; oy++) for (let ox = -2; ox <= 2; ox++) { const nx = x + ox, ny = y + oy; if (nx < 0 || ny < 0 || nx >= w || ny >= d) continue; const t = m.t[ny * w + nx]; if (t && !TILEDEF[t].liq) { const r = Math.max(Math.abs(ox), Math.abs(oy)) - 1; if (r < best) best = r; } }
-    wv[i] = best;
+    const i = y * w + x; if (!m.t[i] || !TILEDEF[m.t[i]].liq) continue;
+    const mask = land(x - 1, y) | (land(x, y - 1) << 1) | (land(x + 1, y) << 2) | (land(x, y + 1) << 3);
+    let deep = !mask; for (let oy = -5; oy <= 5 && deep; oy++) for (let ox = -5; ox <= 5; ox++) if (land(x + ox, y + oy)) { deep = false; break; }
+    const v = m.v[i]; out[i] = deep ? (v < 196 ? 92 : v < 222 ? 93 : v < 246 ? 94 : 90) : FOAM[mask];
   }
-  return wv;
+  return out;
 }
 function drawWorld(dt) {
   const ctx = RN.ctx, m = G.map, W = RN.W, H = RN.H; if (!m) return;
@@ -82,14 +85,15 @@ function drawWorld(dt) {
   RN.cx = camX; RN.cy = camY;
   ctx.globalAlpha = 1; ctx.fillStyle = m.outdoor ? '#15151f' : (m.amb || '#0a0810'); ctx.fillRect(0, 0, W, H);
   const base = IMG.tiles32, w = m.w, hgt = m.h, mt = m.t, ms = m.s, mp = m.p, mv = m.v;
-  const wv = m.wv || (m.wv = waterDepth(m));
+  const wimg = m.wimg || (m.wimg = waterTiles(m));
   const uMin = Math.floor((camX - 32) / 16), uMax = Math.ceil((camX + W) / 16);
-  const tall = m.tall ? 1 : 0, VD = tall ? 26 : 2, LD = tall ? 26 : 10;
+  const tall = m.tall ? 1 : 0, relief = m.relief ? 1 : 0, VD = tall ? 26 : 2, LD = tall ? 26 : relief ? 16 : 10;
   const dMin = Math.floor((camY - 48) / 8) + Math.min(0, m.zBot || 0), dMax = Math.ceil((camY + H + 190) / 8) + (m.zTop || 0);
   // tall maps: everything well below the party sinks into haze, everything far above dims to a silhouette
-  let lzf = lz; if (tall && P_.mv) lzf = lerp(tileH(m, lead.fx, lead.fy), tileH(m, lead.tx, lead.ty), Math.min(1, P_.mv.t));
+  let lzf = lz; if ((tall || relief) && P_.mv) lzf = lerp(tileH(m, lead.fx, lead.fy), tileH(m, lead.tx, lead.ty), Math.min(1, P_.mv.t));
   const fogOf = z => { const dz = z - lzf; if (dz < 0) { const f = (-dz - 3) / 22; return f <= 0 ? 0 : f >= 1 ? 8 : Math.round(f * 8); } const f = (dz - 6) / 26; return f <= 0 ? 0 : Math.min(6, Math.round(f * 8)); };
-  const SH = tall ? (tint, z) => { const k = fogOf(z); return k >= 8 ? null : fogSheet(tint, k, m.fog); } : tint => tileSheet(tint);
+  // in hill country, ground well below the party lies in a little shadow, so that looking down reads as depth
+  const SH = tall ? (tint, z) => { const k = fogOf(z); return k >= 8 ? null : fogSheet(tint, k, m.fog); } : relief ? (tint, z) => { const dz = lzf - z - 2; return dz < 2 ? tileSheet(tint) : fogSheet(tint, dz >= 14 ? 3 : dz >= 8 ? 2 : 1, '#141c34'); } : tint => tileSheet(tint);
   const TI = (sh, k, dx, dy) => { if (sh) ctx.drawImage(sh, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, dx, dy, 32, 32); };
   // entity buckets
   const nb = dMax - dMin + 1; const buckets = RN.buckets || (RN.buckets = []); for (let i = 0; i < nb; i++) { if (buckets[i]) buckets[i].length = 0; else buckets[i] = []; }
@@ -113,24 +117,29 @@ function drawWorld(dt) {
       let fr = h - VD, fl = h - VD;
       if (x + 1 < w && mt[i + 1]) fr = hgt[i + 1] - (TILEDEF[mt[i + 1]].liq ? 1 : 0);
       if (y + 1 < m.d && mt[i + w]) fl = hgt[i + w] - (TILEDEF[mt[i + w]].liq ? 1 : 0);
-      let low = Math.max(fr < fl ? fr : fl, h - LD); if (td.bridge && low < h - 2) low = h - 2; const s = ms[i], v = mv[i];
+      let low = Math.max(fr < fl ? fr : fl, h - LD), veil = false; if (td.bridge && low < h - 2) low = h - 2; const s = ms[i], v = mv[i];
       if (s) { // the ground under a wall is the wall itself
         const sd = STRUCT[s];
         for (let z = low + 1; z <= h; z++) TI(SH(sd.wt, z), sd.wall, ax, d * 8 - z * 8 - camY);
       } else if (td.liq) {
-        const sh = tileSheet(td.tint), set = WATER_SET[wv[i]];
-        tileIm(ctx, sh, set[(v + ((time * 0.45 + (v & 15) * 0.21) | 0)) % set.length], ax, ay);
-        if (((v + ((time * 1.5) | 0)) & 31) === 0) tileIm(ctx, sh, 82 + (v & 3), ax, ay + 6);
-        if (td.glow && (x + y) % 3 === 0) lights.push(ax + 16, ay + 22, 46, 1);
+        const sh = tileSheet(td.tint), wi = wimg[i] || 104;
+        tileIm(ctx, sh, wi, ax, ay);
+        if (wi < 104 && ((v + ((time * 1.2) | 0)) & 31) === 0) tileIm(ctx, sh, 82 + (v & 3), ax, ay - 4);
+        if (td.glow && (x + y) % 3 === 0) lights.push(ax + 16, ay + 20, 46, 1);
       } else {
-        if (h - 1 > low) { const ft = td.fill != null && !td.ft ? null : td.tint, fim = td.fill != null ? td.fill : td.im[0], fn = td.fillN || 1; for (let z = low + 1; z < h; z++) TI(SH(ft, z), fim + (fn > 1 ? (v + z * 5) % fn : 0), ax, d * 8 - z * 8 - camY); }
+        if (td.bridge && m.under && m.under[i] != null && h > m.under[i] + 1) { const uh = m.under[i]; tileIm(ctx, base, 104, ax, d * 8 - uh * 8 - camY); low = h - 2; }
+        // ground in front of the party that would stand over them is drawn thin, so they are never lost behind a hill
+        const kd = d - pd, cut = relief && kd > 0 && kd < 16 && h > lz + kd - 2 && Math.abs(u - pu) <= 2 ? lz + kd - 2 : 1e9;
+        if (h - 1 > low) { const ft = td.fill != null && !td.ft ? null : td.tint, fim = td.fill != null ? td.fill : td.im[0], fn = td.fillN || 1, rock = td.fill === 0;
+          for (let z = low + 1; z < h; z++) { if (z > cut) ctx.globalAlpha = 0.28; TI(SH(ft, z), fim + (fn > 1 ? (v + z * 5) % fn : 0), ax, d * 8 - z * 8 - camY); } }
         const set = td.edge && (fr < h || fl < h) ? td.edge : td.im;
-        TI(SH(td.tint, h), set[v % set.length], ax, ay);
+        if (h > cut) { ctx.globalAlpha = 0.28; veil = true; }
+        TI(SH(td.tint, h), set[v % set.length], ax, ay); ctx.globalAlpha = 1;
       }
-      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.22; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; } }
-      if (indoor && m.vis[i] === 0 && !s) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; }
+      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.22; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 4 : 0)); ctx.globalAlpha = 1; } }
+      if (indoor && m.vis[i] === 0 && !s) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 4 : 0)); ctx.globalAlpha = 1; }
       // hover / markers on surface
-      const my = ay + (td.liq ? 16 : 8);
+      const my = ay + (td.liq ? 12 : 8);
       if (hov && hov.x === x && hov.y === y && !s) ctx.drawImage(MK, hov.gold ? 16 : 0, 16, 16, 9, ax, my - 1, 32, 18);
       if (i === mkT) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14); else if (i === mkP) ctx.drawImage(MK, 16, 8, 16, 7, ax, my + 1, 32, 14); else if (i === mkD) ctx.drawImage(MK, 0, 0, 16, 7, ax, my + 1, 32, 14);
       const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14);
@@ -151,16 +160,17 @@ function drawWorld(dt) {
       }
       const p = mp[i];
       if (p) {
-        const pdf = PROPDEF[p]; if (pdf.light) lights.push(ax + 16, ay + 6, 76, 0);
-        if (pdf.w) { if (tall && fogOf(h) >= 5) continue; const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
-        else if (pdf.flat) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay);
+        const pdf = PROPDEF[p]; if (pdf.light) lights.push(ax + 16, ay + 6, 76, 0); if (veil) ctx.globalAlpha = 0.28;
+        if (pdf.w) { if (tall && fogOf(h) >= 5) continue; const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 4 : 0), 32, 34); }
+        else if (pdf.flat) { if (wimg[i] && wimg[i] < 104) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay - 4); } // rocks stand in deep water only
         else {
-          const py = ay - 8 + (td.liq ? 8 : 0); let fade = false;
+          const py = ay - 8 + (td.liq ? 4 : 0); let fade = false;
           if (pdf.tall) { const k = d - pd; if (k > 0 && k <= (pdf.big ? 9 : 5) && Math.abs(u - pu) <= (pdf.big ? 2 : 1)) { fade = true; ctx.globalAlpha = 0.35; } }
           if (pdf.top) { const tsh = SH(pdf.toptint, h) || base, nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.big) { ctx.drawImage(TRUNK, ax, py - 14); for (const [qx, qy, qv] of [[-15, 8, 0], [15, 7, 2], [0, 12, 4], [-8, -5, 1], [8, -6, 3], [0, -16, 5]]) tileIm(ctx, tsh, t0 + (v >> qv) % nv, ax + qx, py - r + qy); } else if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
           else TI(SH(pdf.tint, h + 1), pdf.im, ax, py);
           if (fade) ctx.globalAlpha = 1;
         }
+        if (veil) ctx.globalAlpha = 1;
       }
     }
     const b = buckets[d - dMin]; if (b && b.length) for (let q = 0; q < b.length; q++) drawEntity(ctx, b[q], camX, camY, time);

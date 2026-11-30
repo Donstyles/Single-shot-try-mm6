@@ -188,7 +188,7 @@ function tileSheet(tint) { if (!tint) return IMG.tiles32; return TILE_SHEETS[tin
 // copies of a tile sheet washed toward the fog colour, for depth and height haze (idx 0 = clear)
 const FOG_SHEETS = {};
 function fogSheet(tint, idx, col) {
-  if (!idx) return tileSheet(tint); const arr = FOG_SHEETS[tint || '-'] || (FOG_SHEETS[tint || '-'] = []); let c = arr[idx];
+  if (!idx) return tileSheet(tint); const key = (tint || '-') + col, arr = FOG_SHEETS[key] || (FOG_SHEETS[key] = []); let c = arr[idx];
   if (!c) { const src = tileSheet(tint); c = mkCanvas(src.width, src.height); const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = idx / 8; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); arr[idx] = c; }
   return c;
 }
