@@ -17,9 +17,9 @@ const { chromium } = require('playwright');
       if (!T.canStand(m, sx, sy)) msgs.push('town start not standable');
       const reach = (x, y, lbl) => { const pth = T.findPath(m, sx, sy, x, y, { max: 20000 }); if (!pth) msgs.push('NO PATH to ' + lbl + ' ' + x + ',' + y); };
       for (const k in m.ev) { const e = m.ev[k]; reach(k % m.w, (k / m.w) | 0, e.type + ':' + e.id); }
-      for (const d of ['N', 'S', 'W', 'E']) if (m.open[d]) { const g = T.GATE[d]; reach(g[0], g[1], 'gate ' + d); }
-      for (const s of m.spawn) if (s.k !== 'mon' && s.k !== 'camp' && s.k !== 'oasis' && s.k !== 'ruin' && s.k !== 'circle') { const pth = T.findPath(m, sx, sy, s.x, s.y, { max: 20000, adjacent: true }); if (!pth) msgs.push('NO PATH to obj ' + s.k + ':' + s.id); }
-      if (dt > 400) msgs.push('slow gen ' + Math.round(dt) + 'ms');
+      for (const d of ['N', 'S', 'W', 'E']) if (m.open[d]) { const g = m.gates[d]; reach(g[0], g[1], 'gate ' + d); }
+      for (const s of m.spawn) if (s.k !== 'mon' && s.k !== 'camp' && s.k !== 'oasis' && s.k !== 'ruin' && s.k !== 'circle') { const pth = T.findPath(m, sx, sy, s.x, s.y, { max: 400000, adjacent: true }); if (!pth) msgs.push('NO PATH to obj ' + s.k + ':' + s.id); }
+      if (dt > 400 * Math.max(1, m.w * m.d / 12800)) msgs.push('slow gen ' + Math.round(dt) + 'ms');
       return msgs.join('; ');
     });
     for (const id in T.DUNGEONS) tryIt('dungeon ' + id, () => {

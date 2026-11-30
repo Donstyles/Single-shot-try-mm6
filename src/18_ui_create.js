@@ -86,7 +86,7 @@ function startExpedition() {
   for (const id of ['pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_blue', 'pot_blue']) giveItem(mkItem(id));
   getMap('stonereach'); const out = DUNGEONS.bellstair.out; enterMap('stonereach', out.x, out.y, { noSave: 1 });
   startQuest('sq_bell'); uiDirty = true;
-  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the doorway to go in. Pinch to see more of the climb.' : 'Step onto the doormat to go in. Use the mouse wheel or <kbd>-</kbd> to see more of the climb.') + '</p>', () => { autosave(); });
+  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the doorway to go in.' : 'Step onto the doormat to go in.') + '</p>', () => { autosave(); });
 }
 function startPlay() { G.mode = 'play'; $('title').hidden = true; $('title').innerHTML = ''; $('hud').hidden = false; $('log').innerHTML = ''; resizeView(); uiDirty = true; }
 function showEnding() {

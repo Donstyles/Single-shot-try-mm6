@@ -45,9 +45,9 @@ const { chromium } = require('playwright');
   await p.keyboard.press('Escape');
 
   // 5. Clicking a tile on the map edge offers travel.
-  await ev(() => { const T = __T; T.closeAllWins(); T.enterMap('greenhollow', 40, 3); T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; });
+  await ev(() => { const T = __T; T.closeAllWins(); { const g = T.getMap('greenhollow').gates.N; T.enterMap('greenhollow', g[0], g[1] + 3); } T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; });
   await p.waitForTimeout(300);
-  const s = await ev(() => __T.tileScreen(40, 0)); await p.mouse.click(s[0], s[1]); await p.waitForTimeout(1500);
+  const s = await ev(() => (g => __T.tileScreen(g[0], g[1]))(G.map.gates.N)); await p.mouse.click(s[0], s[1]); await p.waitForTimeout(1500);
   console.log('edge click: prompt =', await ev(() => (__T.WINS.length ? __T.WINS[0].body.textContent.slice(0, 40) : 'none')));
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   console.log('  now in', await ev(() => G.map.id));

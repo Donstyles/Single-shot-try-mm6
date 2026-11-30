@@ -87,7 +87,6 @@ function onKey(e) {
   else if (k === 'c' || k === 'b') openSpellbook(CLASSES[P_.members[P_.sel].cls].sp ? P_.sel : (P_.lastCaster != null ? P_.lastCaster : P_.sel));
   else if (k === 'i') openChar(P_.sel, 'inv'); else if (k === 'j') openJournal(); else if (k === 'm') openMap(); else if (k === 'r') openRest();
   else if (k === 'e') interactNearby(); else if (k === 'Tab') cycleTarget();
-  else if (k === '=' || k === '+') { RN.userZoom++; resizeView(); } else if (k === '-') { RN.userZoom--; resizeView(); }
   else if ((k === ' ' || k === 'f') && !nearestTarget()) { if (G.tb) passTurn(); else log('No enemy in sight.', 'dim'); }
   else if (k === 'p') passTurn();
 }

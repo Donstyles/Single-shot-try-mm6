@@ -31,7 +31,7 @@ async function run(name, dev, insets, vp0) {
   console.log('  joystick moved party', pos0, '->', await ev(() => [G.party.x, G.party.y]));
   // tap to walk, tap a building door
   const hall = await ev(() => __T.tileScreen(__T.BUILDINGS.mh_hall.x, __T.BUILDINGS.mh_hall.y));
-  await ev(() => { __T.enterMap('greenhollow', 40, 46); __T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; }); await p.waitForTimeout(400);
+  await ev(() => { __T.enterMap('greenhollow', ...(t => [t.x, t.y + 2])(__T.REGIONS.greenhollow.towns[0])); __T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; }); await p.waitForTimeout(400);
   const hs = await ev(() => __T.tileScreen(__T.BUILDINGS.mh_hall.x, __T.BUILDINGS.mh_hall.y));
   await p.touchscreen.tap(hs[0], hs[1]); await p.waitForTimeout(2600);
   console.log('  tap door ->', await ev(() => (__T.WINS.length ? __T.WINS[0].head.textContent : 'no window')));

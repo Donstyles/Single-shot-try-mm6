@@ -8,11 +8,11 @@ const { chromium } = require('playwright');
   await p.click('[data-t="new"]'); await p.click('[data-c="go"]'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   const ev = f => p.evaluate(f); const st = () => ev(() => [G.map.id, G.party.x, G.party.y, __T.WINS.length, G.mode, G.party.gold]);
   // 1. edge travel north
-  await ev(() => { __T.enterMap('greenhollow', 40, 2); __T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; });
+  await ev(() => { { const g = __T.getMap('greenhollow').gates.N; __T.enterMap('greenhollow', g[0], g[1] + 2); } __T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; });
   await p.keyboard.down('w'); await p.keyboard.down('d'); await p.waitForTimeout(1500); await p.keyboard.up('w'); await p.keyboard.up('d'); await p.waitForTimeout(400);
   console.log('edge N ->', await st());
   // 2. stable travel
-  await ev(() => { __T.enterMap('greenhollow', 40, 46); __T.closeAllWins(); G.party.gold = 5000; __T.openBuilding('mh_stable'); });
+  await ev(() => { __T.enterMap('greenhollow', ...(t => [t.x, t.y + 2])(__T.REGIONS.greenhollow.towns[0])); __T.closeAllWins(); G.party.gold = 5000; __T.openBuilding('mh_stable'); });
   await p.click('[data-a="travel"]'); await p.waitForTimeout(600); console.log('stable ->', await st());
   // 3. dungeon enter by walking on the mat + confirm, then leave by stairs
   await ev(() => { const d = __T.DUNGEONS.warren; __T.enterMap('greenhollow', d.out.x, d.out.y); __T.closeAllWins(); for (const mo of G.map.mons) mo.hp = 0; });

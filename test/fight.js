@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   p.on('console', m => { if (m.type() === 'error') console.log('ERR', m.text().slice(0, 300)); }); p.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   await p.goto('file://' + process.cwd() + '/' + (process.env.GAME || 'index.html')); await p.waitForTimeout(500);
   await p.click('[data-t="new"]'); await p.click('[data-c="go"]'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
-  await p.evaluate(() => { __T.enterMap('greenhollow', 21, 38); __T.closeAllWins(); });
+  await p.evaluate(() => { { const c = __T.getMap('greenhollow').spawn.find(s => s.k === 'camp'); __T.enterMap('greenhollow', c.x + 3, c.y + 4); } __T.closeAllWins(); });
   await p.waitForTimeout(300);
   await p.keyboard.down('w'); await p.waitForTimeout(450); await p.keyboard.up('w');
   await p.keyboard.down(' ');

@@ -18,6 +18,10 @@ install needed. Saves are kept in the browser's local storage.
 - **Towns** with weaponsmiths, armourers, alchemists, general stores, guilds of magic, temples, training yards,
   taverns, banks, stables and docks, town halls with monthly bounties.
 - **32 quests**: a main story in six acts, twelve promotion quests and side quests.
+- **Greenhollow, the first region, at four times the width of the others**: a river runs from the northern hills
+  to a bay in the south, and Millhaven is spread along both banks with four bridges, lanes to every door, farms,
+  goblin camps, ruins and an island cache. Walking from the village to the edge of the map takes over half a
+  minute; crossing it takes more than one. The view is fixed and cannot be zoomed.
 - **The Bell Stair**: a mountain climbed by causeways one pace wide, with flights of steps, plank spans over
   open air and a summit about a thousand pixels above the door. Height fades into haze above and below, archers
   loose down from higher ledges, and a strong blow at the edge sends a foe over it. "Climb the Bell Stair" on
@@ -38,14 +42,14 @@ install needed. Saves are kept in the browser's local storage.
 | Use what is next to you | `E`, or walk into it |
 | Inventory, journal, map, rest | `I`, `J`, `M`, `R` |
 | Next target, inspect a monster | `Tab`, right-click |
-| Zoom, menu | `+` / `-` or mouse wheel, `Esc` |
+| Menu | `Esc` |
 
 ## Phones and tablets
 
 The game detects touch and switches to a thumb layout: a movement stick bottom-left, an action pad bottom-right
 (Attack, Quick, Cast, Use, Target, Turns), the party between them. Tap the ground to walk, tap a door, person or
 monster to use or attack it, hold **Attack** to keep fighting, long-press a monster to inspect it or anything
-else for its description, pinch to zoom.
+else for its description. The view is fixed; there is no zoom.
 
 - **Always landscape:** a phone or tablet held upright (or with rotation lock on) still gets the landscape
   game: the whole screen is turned a quarter turn and touches are mapped to match, so you just hold the device

@@ -2,7 +2,7 @@
 var G = { mode: 'title', party: null, map: null, time: 480, flags: {}, quests: {}, kills: {}, mapState: {}, buffs: {}, visited: {}, shops: {}, notes: [], tb: false, target: null, opts: { sfx: 1, music: 1, diff: 1 }, nightK: 0, duskK: 0, waterWalk: false, stats: { kills: 0, steps: 0 } };
 window.G = G;
 const MAPS = {};
-const PARTY_SPEED = 6.5;
+const PARTY_SPEED = 4.8; // tiles per second: a walk, so that distance means something
 const DIR_NAME = { N: 'north-east', S: 'south-west', W: 'north-west', E: 'south-east' }; // screen-relative: north is up
 function hint(key, text) { if (!G.flags) return; if (G.flags['h_' + key]) return; G.flags['h_' + key] = 1; if (typeof uiHint === 'function') uiHint(text); }
 function log(text, cls) { if (typeof uiLog === 'function') uiLog(text, cls); }
@@ -49,7 +49,7 @@ function spawnMonsters(m, st) {
       const x = 3 + Math.floor(R() * (m.w - 6)), y = 3 + Math.floor(R() * (m.d - 6)), i = y * m.w + x;
       if (!free(x, y) || m.fix[i]) continue;
       if ((m.towns || []).some(t => cheb(x, y, t.x, t.y) < t.r + 7)) continue;
-      if (cheb(x, y, 40, 0) < 9 || cheb(x, y, 40, 79) < 9 || cheb(x, y, 0, 40) < 9 || cheb(x, y, 79, 40) < 9) continue;
+      if (['N', 'S', 'W', 'E'].some(g => cheb(x, y, m.gates[g][0], m.gates[g][1]) < 9)) continue;
       // small packs
       const id = tbl[Math.floor(R() * tbl.length)]; const pack = 1 + Math.floor(R() * 3);
       for (let k = 0; k < pack && n > 0; k++) { const px = x + (k ? Math.floor(R() * 5) - 2 : 0), py = y + (k ? Math.floor(R() * 5) - 2 : 0); if (free(px, py) && !m.fix[py * m.w + px]) { out.push(mkMon(k && R() < 0.4 ? tbl[Math.floor(R() * tbl.length)] : id, px, py)); n--; } }
@@ -185,8 +185,8 @@ function edgeTravel(nx, ny) {
   if (ny < 0) dir = 'N'; else if (ny >= m.d) dir = 'S'; else if (nx < 0) dir = 'W'; else if (nx >= m.w) dir = 'E';
   const nb = dir && regionNeighbor(def, dir); if (!nb) return;
   if (anyHostileNear(6)) { log('You cannot leave while enemies are upon you!', 'bad'); return; }
-  const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = GATE[opp];
-  const tx = clamp(g[0], 1, 78), ty = clamp(g[1], 1, 78);
+  const opp = { N: 'S', S: 'N', W: 'E', E: 'W' }[dir]; const g = gateOf(nb, opp), S2 = nb.size || 80;
+  const tx = clamp(g[0], 1, S2 - 2), ty = clamp(g[1], 1, S2 - 2);
   advanceTime(hired('guide') ? 120 : 240); log('You travel ' + DIR_NAME[dir] + ' into ' + nb.name + '.', 'note');
   enterMap(nb.id, tx, ty);
 }
@@ -194,7 +194,7 @@ function afterStep() {
   const P_ = G.party, m = G.map, i = P_.y * m.w + P_.x;
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
-  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
+  if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, m.gates[d][0], m.gates[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
   if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You gather ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
@@ -225,7 +225,7 @@ function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
 function tryEnterDungeon(id) {
   const d = DUNGEONS[id];
   if (d.req && d.req.item && !countItem(d.req.item)) { msgBox(d.name, d.req.msg); return; }
-  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); if (m.vista) hint('ledge', 'The stair is narrow and the fall is long. A strong blow can drive a foe over the edge, and archers above can loose down on you. Zoom out to see more of the climb.'); else hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
+  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); if (m.vista) hint('ledge', 'The stair is narrow and the fall is long. A strong blow can drive a foe over the edge, and archers above can loose down on you.'); else hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];

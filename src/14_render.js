@@ -8,7 +8,7 @@ function resizeView() {
   // fingers need bigger tiles than a mouse does
   let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6);
   if (G.map && G.map.tall && z > 2) z--; // stand further back where the climb itself is the sight
-  z = clamp(z + RN.userZoom, 1, 8);
+  z = clamp(z + RN.userZoom, 1, 8); // the view is fixed: the world is meant to be bigger than the window (userZoom is for the test scripts)
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
@@ -156,8 +156,8 @@ function drawWorld(dt) {
         else if (pdf.flat) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay);
         else {
           const py = ay - 8 + (td.liq ? 8 : 0); let fade = false;
-          if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 5 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.35; } }
-          if (pdf.top) { const tsh = SH(pdf.toptint, h) || base, nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
+          if (pdf.tall) { const k = d - pd; if (k > 0 && k <= (pdf.big ? 9 : 5) && Math.abs(u - pu) <= (pdf.big ? 2 : 1)) { fade = true; ctx.globalAlpha = 0.35; } }
+          if (pdf.top) { const tsh = SH(pdf.toptint, h) || base, nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.big) { ctx.drawImage(TRUNK, ax, py - 14); for (const [qx, qy, qv] of [[-15, 8, 0], [15, 7, 2], [0, 12, 4], [-8, -5, 1], [8, -6, 3], [0, -16, 5]]) tileIm(ctx, tsh, t0 + (v >> qv) % nv, ax + qx, py - r + qy); } else if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
           else TI(SH(pdf.tint, h + 1), pdf.im, ax, py);
           if (fade) ctx.globalAlpha = 1;
         }

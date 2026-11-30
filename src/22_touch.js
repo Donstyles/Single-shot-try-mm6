@@ -67,7 +67,7 @@ function joyDir() {
   const a = Math.atan2(JOY.y, JOY.x), k = Math.round(a / (Math.PI / 4));
   return [Math.round(Math.cos(k * Math.PI / 4)), Math.round(Math.sin(k * Math.PI / 4))];
 }
-// world canvas: mouse acts on press; touch acts on tap, long-press inspects, two fingers pinch-zoom
+// world canvas: mouse acts on press; touch acts on tap, long-press inspects
 function initPointer(view) {
   const pts = new Map(); let tapOK = false, lpTimer = null, pinch0 = 0, lpFired = false;
   const setMouse = e => { const p = screenToLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.in = true; };
@@ -75,11 +75,6 @@ function initPointer(view) {
     if (e.pointerType !== 'touch') { setMouse(e); return; }
     const t = pts.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY;
     if (Math.hypot(t.x - t.sx, t.y - t.sy) > 14) { tapOK = false; clearTimeout(lpTimer); }
-    if (pts.size === 2) {
-      const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch0 && d > pinch0 * 1.3) { RN.userZoom = clamp(RN.userZoom + 1, -3, 4); pinch0 = d; resizeView(); }
-      else if (pinch0 && d < pinch0 * 0.77) { RN.userZoom = clamp(RN.userZoom - 1, -3, 4); pinch0 = d; resizeView(); }
-    }
   });
   view.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') mouse.in = false; });
   view.addEventListener('pointerdown', e => {
@@ -101,7 +96,7 @@ function initPointer(view) {
   };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
   view.addEventListener('contextmenu', e => e.preventDefault());
-  view.addEventListener('wheel', e => { if (G.mode !== 'play' || uiBusy()) return; RN.userZoom = clamp(RN.userZoom + (e.deltaY < 0 ? 1 : -1), -3, 4); resizeView(); e.preventDefault(); }, { passive: false });
+  view.addEventListener('wheel', e => e.preventDefault(), { passive: false });
 }
 // long-press shows the tooltip that a mouse would get by hovering
 function initTouchTips() {

@@ -1,7 +1,7 @@
 // ===== Map generation: outdoor regions (seeded terrain + stamped towns/roads/POIs) and dungeons =====
 const BIOME = {
   meadow: { g: T.GRASS, g2: T.DGRASS, g2at: 0.74, road: T.PATH, liq: T.WATER, liqAt: 0.3, beach: T.SAND, amp: 1.3, base: 3, town: T.SLAB1,
-    props: [[P.TREE1, 2.5, 'f'], [P.TREE2, 0.6, 'f'], [P.TREE1, 22, 'F'], [P.BUSH1, 3, 'F'], [P.BERRY, 1.1], [P.FLOWER, 0.9], [P.TUFT, 3], [P.FERN, 0.5], [P.PETALS, 0.8], [P.ROCKS, 0.7], [P.BOULDER, 0.4], [P.STUMP, 0.4], [P.BUSH2, 0.5], [P.REEDS, 14, 'w'], [P.LILY, 3, 'L'], [P.WROCK, 1.5, 'L']] },
+    props: [[P.TREE1, 2.5, 'f'], [P.TREE2, 0.6, 'f'], [P.OAK, 0.5, 'f'], [P.TREE1, 20, 'F'], [P.OAK, 6, 'F'], [P.BUSH1, 3, 'F'], [P.BERRY, 1.1], [P.FLOWER, 0.9], [P.TUFT, 3], [P.FERN, 0.5], [P.PETALS, 0.8], [P.ROCKS, 0.7], [P.BOULDER, 0.4], [P.STUMP, 0.4], [P.BUSH2, 0.5], [P.REEDS, 14, 'w'], [P.LILY, 3, 'L'], [P.WROCK, 1.5, 'L']] },
   forest: { g: T.GRASS, g2: T.DGRASS, g2at: 0.46, road: T.SPATH, liq: T.WATER, liqAt: 0.25, amp: 1.4, base: 3, town: T.SLAB3,
     props: [[P.TREE1, 6, 'f'], [P.TREE2, 3, 'f'], [P.TREE1, 30, 'F'], [P.TREE2, 12, 'F'], [P.BUSH3, 4, 'F'], [P.STUMP, 1.5], [P.LOG, 0.8], [P.LOGPILE, 0.3], [P.MUSHROOM, 1.1], [P.BERRY, 1.2], [P.FLOWER, 0.6], [P.FERN, 2.5], [P.BUSH1, 1.5], [P.HEDGE, 0.8], [P.TUFT, 3], [P.ROCKS, 0.6], [P.REEDS, 10, 'w'], [P.WROCK2, 2, 'L']] },
   swamp: { g: T.DRY, g2: T.EARTH, g2at: 0.5, road: T.SLAB3, liq: T.SWAMP, liqAt: 0.44, amp: 1.0, base: 3, town: T.SLAB3,
@@ -17,7 +17,8 @@ const BIOME = {
   shadow: { g: T.DEAD, g2: T.EARTH, g2at: 0.5, road: T.SLAB2, liq: T.SWAMP, liqAt: 0.3, amp: 1.5, base: 3, town: T.SLAB2,
     props: [[P.TREE3, 8], [P.TOMB, 1.4], [P.BONES, 1.8], [P.SPIKE, 1.8], [P.DEADBUSH, 4], [P.MUSHROOM, 1], [P.BOULDER, 0.8], [P.STUMP, 1]] },
 };
-const GATE = { N: [40, 0], S: [40, 79], W: [0, 40], E: [79, 40] }; // N=-y, S=+y, W=-x, E=+x
+const GATE = { N: [40, 0], S: [40, 79], W: [0, 40], E: [79, 40] }; // N=-y, S=+y, W=-x, E=+x (for the usual 80-tile region)
+function gateOf(def, d) { const S = (def && def.size) || 80, H = S >> 1; return d === 'N' ? [H, 0] : d === 'S' ? [H, S - 1] : d === 'W' ? [0, H] : [S - 1, H]; }
 function regionNeighbor(def, dir) {
   const d = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[dir];
   for (const k in REGIONS) { const r = REGIONS[k]; if (r.wx === def.wx + d[0] && r.wy === def.wy + d[1]) return r; }
@@ -28,7 +29,7 @@ function setDecal(m, x, y, name, lvl) { const i = y * m.w + x; (m.decals[i] || (
 function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
   bw = bw || 3; bd = bd || 3;
   const fx0 = face === 'y' ? dx - (bw >> 1) : dx - bd, fy0 = face === 'y' ? dy - bd : dy - (bw >> 1); const fw = face === 'y' ? bw : bd, fh = face === 'y' ? bd : bw;
-  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = T.BSTONE; m.fix[i] = 1; if (fw > 2 && fh > 2 && x > fx0 && y > fy0 && x < fx0 + fw - 1 && y < fy0 + fh - 1) (m.rise || (m.rise = new Uint8Array(m.w * m.d)))[i] = 1; }
+  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = T.BSTONE; m.fix[i] = 1; const rz = Math.min(2, x - fx0, y - fy0, fx0 + fw - 1 - x, fy0 + fh - 1 - y); if (rz > 0) (m.rise || (m.rise = new Uint8Array(m.w * m.d)))[i] = rz; }
   const n = STRUCT[sid].n, top = Math.max(0, n - 1);
   if (face === 'y') {
     setDecal(m, dx, dy - 1, (decal || 'door') + 'l', 0);
@@ -37,8 +38,8 @@ function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
     setDecal(m, dx - 1, dy, (decal || 'door') + 'r', 0);
     if (n >= 1 && !decal) { setDecal(m, dx - 1, dy - 1, 'winr', top); setDecal(m, dx - 1, dy + 1, 'winr', top); setDecal(m, dx - 2, dy + 1, 'winl', top); }
   }
-  const mi = dy * m.w + dx; m.t[mi] = T.CARPET; m.h[mi] = hgt; m.p[mi] = 0; m.s[mi] = 0; m.fix[mi] = 1; m.ev[mi] = ev;
-  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + n + 1, icon: sign, face, bid: ev.id });
+  const mi = dy * m.w + dx; m.t[mi] = T.CARPET; m.h[mi] = hgt; m.p[mi] = 0; m.s[mi] = 0; m.fix[mi] = 1; if (ev) m.ev[mi] = ev;
+  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + n + 1, icon: sign, face, bid: ev && ev.id });
 }
 const TOWN_SLOTS = (() => {
   const s = [];
@@ -48,13 +49,14 @@ const TOWN_SLOTS = (() => {
 const BLD_SIGN = { weapon: 'sheet:2:0', armor: 'sheet:0:0', magic: 'potion:purple', general: 'food', guild: 'book:blue', temple: 'relic:yellow', training: 'sheet:1:1', tavern: 'cup', bank: 'coin', stable: 'horn', dock: 'map', townhall: 'crown', house: null, castle: 'crown' };
 const BLD_STRUCT = { weapon: 1, armor: 1, magic: 9, general: 1, guild: 5, temple: 13, training: 5, tavern: 9, bank: 5, stable: 10, dock: 10, townhall: 5, house: 2, castle: 11 };
 function genRegion(def) {
-  const S = 80, m = newMap(def.id, S, S); m.name = def.name; m.biome = def.biome; m.signs = []; m.fix = new Uint8Array(S * S);
-  const B = BIOME[def.biome], seed = def.seed, R = mulberry32(seed * 7919 + 13);
+  const S = def.size || 80, HS = S >> 1, m = newMap(def.id, S, S); m.name = def.name; m.biome = def.biome; m.signs = []; m.fix = new Uint8Array(S * S);
+  const B = Object.assign({}, BIOME[def.biome], def.land || {}), seed = def.seed, R = mulberry32(seed * 7919 + 13), TS = B.scale || 24;
   const liqH = Math.round((B.liqAt - 0.5) * 2 * B.amp + B.base);
+  const GT = { N: gateOf(def, 'N'), S: gateOf(def, 'S'), W: gateOf(def, 'W'), E: gateOf(def, 'E') }; m.gates = GT;
   const open = { N: !!regionNeighbor(def, 'N'), S: !!regionNeighbor(def, 'S'), W: !!regionNeighbor(def, 'W'), E: !!regionNeighbor(def, 'E') };
   m.open = open; m.liqH = liqH;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x; let n = fbm(x / 24, y / 24, seed, 2);
+    const i = y * S + x; let n = fbm(x / TS, y / TS, seed, 2);
     // spread distribution
     n = clamp((n - 0.5) * 1.7 + 0.5, 0, 1);
     let h = Math.round((n - 0.5) * 2 * B.amp + B.base), t = B.g;
@@ -66,12 +68,34 @@ function genRegion(def) {
     const eN = y, eS = S - 1 - y, eW = x, eE = S - 1 - x;
     let wall = 0;
     const chk = (e, isOpen, along, gate) => { if (e < 4 && (!isOpen || Math.abs(along - gate) > 4 + e)) wall = Math.max(wall, 4 - e); };
-    chk(eN, open.N, x, 40); chk(eS, open.S, x, 40); chk(eW, open.W, y, 40); chk(eE, open.E, y, 40);
+    chk(eN, open.N, x, HS); chk(eS, open.S, x, HS); chk(eW, open.W, y, HS); chk(eE, open.E, y, HS);
     if (wall) {
       if (def.biome === 'coast' || def.sea) { t = T.WATER; h = liqH; }
       else { t = def.biome === 'snow' ? T.SNOW : def.biome === 'desert' ? T.SAND : T.STONE; h = Math.max(h, B.base) + wall + 2 + ((hash2(x, y, seed) * 2) | 0); m.fix[i] = 2; }
     }
     m.t[i] = t; m.h[i] = clamp(h, 0, 30); m.v[i] = (hash2(x, y, seed + 5) * 256) | 0;
+  }
+  if (def.river) {
+    // a river runs down the map's long diagonal from the northern hills to a bay in the southern corner.
+    // t = distance down that diagonal, o = distance to the right of it (both in half-steps of x and y)
+    const rv = def.river, off = t => clamp((Math.abs(t - rv.calmAt) - rv.calm) / 24, 0, 1) * (rv.a1 * Math.sin(t / rv.l1) + rv.a2 * Math.sin(t / rv.l2 + 1.3));
+    m.riverOff = off;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = y * S + x, t = (x + y) / 2, o = (x - y) / 2, n1 = hash2(x, y, seed + 3);
+      if (t > rv.bay + 5 * Math.sin(o / 9) + n1 * 2) {
+        let isl = 0; for (const [it, io, ir] of rv.isles || []) { const q = ((t - it) * (t - it) + (o - io) * (o - io)) / (ir * ir); if (q < 1 + n1 * 0.25) isl = q < 0.45 ? 2 : 1; }
+        if (isl) { m.t[i] = isl > 1 ? B.g : T.SAND; m.h[i] = liqH + (isl > 1 ? 1 : 0); m.fix[i] = 0; } else { m.t[i] = B.liq; m.h[i] = liqH; m.fix[i] = 0; }
+        continue;
+      }
+      if (m.fix[i] === 2) continue;
+      const liq = TILEDEF[m.t[i]].liq;
+      if (t < rv.hill && !liq) m.h[i] += Math.round((rv.hill - t) / rv.hillK); // the land climbs toward the northern corner
+      if (t < rv.from) continue;
+      const d = Math.abs(o - off(t)), hw = rv.w0 + (t - rv.from) * rv.wk + (hash2(x >> 1, y >> 1, seed + 6) - 0.5) * 0.8;
+      if (d <= hw) { m.t[i] = B.liq; m.h[i] = liqH; continue; }
+      if (liq && d < hw + 12) { m.t[i] = B.g; m.h[i] = liqH; }
+      if (!TILEDEF[m.t[i]].liq) { m.h[i] = Math.max(liqH, Math.min(m.h[i], liqH + 1 + Math.floor((d - hw) / 3))); if (t > rv.bay - 4 || (d < hw + 1.5 && n1 < 0.35)) m.t[i] = T.SAND; }
+    }
   }
   const flat = (cx, cy, r, tile, hT) => {
     if (hT == null) hT = Math.max(liqH + 1, m.h[cy * S + cx]);
@@ -82,9 +106,31 @@ function genRegion(def) {
     }
     return hT;
   };
-  const anchors = { N: GATE.N, S: GATE.S, W: GATE.W, E: GATE.E };
+  const anchors = { N: GT.N, S: GT.S, W: GT.W, E: GT.E };
   // --- towns ---
+  const lanes = [];
   for (const tw of def.towns || []) {
+    if (tw.plan) { // a village laid out by hand along both banks of the river, rather than on the street grid
+      const pl = tw.plan, hT = liqH + 1, DT = pl.dt || 0, P2 = (t, o, rel) => { t += DT; const f = rel ? m.riverOff(t) : 0; return [Math.round(t + o + f), Math.round(t - o - f)]; };
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = y * S + x, k = Math.max(Math.abs((x + y) / 2 - pl.t) - pl.rt, Math.abs((x - y) / 2) - pl.ro);
+        if (k > 6 || TILEDEF[m.t[i]].liq || m.fix[i] === 2) continue;
+        if (k <= 0) { m.h[i] = hT; m.fix[i] = 7; if (m.t[i] === T.SAND || m.t[i] === B.g2) m.t[i] = B.g; } else m.h[i] = Math.round(lerp(hT, m.h[i], k / 7));
+      }
+      tw.h = hT; anchors[tw.id] = [tw.x, tw.y + 1];
+      for (const nm in pl.nodes) anchors[nm] = P2(pl.nodes[nm][0], pl.nodes[nm][1], pl.nodes[nm][2]);
+      const near = (x, y) => { let best = null, bd = 1e9; for (const nm in pl.nodes) { if (pl.nodes[nm][3]) continue; const a = anchors[nm], sameBank = (a[0] - a[1] > 0) === (x - y > 0), d = Math.abs(a[0] - x) + Math.abs(a[1] - y) + (sameBank ? 0 : 500); if (d < bd) { bd = d; best = nm; } } return best; };
+      for (const e of pl.b) {
+        const [dx, dy] = P2(e.t, e.o), b = e.id ? BUILDINGS[e.id] : null, sid = e.s || (b && (b.struct || BLD_STRUCT[b.kind])) || 2, f = e.f || (e.o > 0 ? 'y' : 'x');
+        stampBuilding(m, dx, dy, f, sid, hT, b ? { type: 'bld', id: e.id } : null, b ? BLD_SIGN[b.kind] : null, null, e.w || 3, e.d || 3);
+        if (b) { b.map = def.id; b.x = dx; b.y = dy; }
+        const key = e.id || ('cot' + dx + '_' + dy); anchors[key] = f === 'y' ? [dx, dy + 1] : [dx + 1, dy]; lanes.push([key, near(dx, dy)]);
+      }
+      for (const [pr, t, o] of pl.decor || []) { const [x, y] = P2(t, o), i = y * S + x; if (!m.s[i] && !m.ev[i] && !TILEDEF[m.t[i]].liq) { m.p[i] = pr; m.fix[i] = 1; } }
+      for (const [id, t, o] of pl.people || []) { const [x, y] = P2(t, o); m.spawn.push({ k: 'npc', id, x, y }); }
+      m.towns = m.towns || []; m.towns.push({ id: tw.id, name: tw.name, x: tw.x, y: tw.y, r: tw.r || 30, plan: pl });
+      continue;
+    }
     const cx = tw.x, cy = tw.y, r = tw.r || (((tw.buildings || []).length > 12) ? 17 : (tw.buildings || []).length > 4 ? 15 : 11);
     const hT = flat(cx, cy, r, null); tw.h = hT; anchors[tw.id] = [cx, cy + 1];
     const street = tw.street || B.town;
@@ -135,13 +181,18 @@ function genRegion(def) {
   }
   // --- roads (4-connected Dijkstra, bridges across liquid) ---
   const roadCost = new Float32Array(S * S), rfrom = new Int32Array(S * S);
-  const carve = (a, b, quiet) => {
-    if (!a || !b) return;
-    roadCost.fill(1e9); rfrom.fill(-1);
-    const si = a[1] * S + a[0], ti = b[1] * S + b[0]; roadCost[si] = 0; const open = [si]; let guard = 0;
-    while (open.length && guard++ < 40000) {
-      let bi = 0; for (let k = 1; k < open.length; k++) if (roadCost[open[k]] < roadCost[open[bi]]) bi = k;
-      const cur = open.splice(bi, 1)[0]; if (cur === ti) break;
+  const heap = [], hpush = (c, i) => { heap.push([c, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; const t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } };
+  const hpop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let q = k; if (l < heap.length && heap[l][0] < heap[q][0]) q = l; if (r < heap.length && heap[r][0] < heap[q][0]) q = r; if (q === k) break; const t = heap[q]; heap[q] = heap[k]; heap[k] = t; k = q; } } return top; };
+  const HW = S > 100 ? 0.8 : 0.33; // how hard the search leans toward its goal: big maps trade a little wandering for speed
+  // a straight plank bridge (or paved strip on land) between two points, for crossings that must exist
+  const span = (a, b) => { let x = a[0], y = a[1]; const pts = [[x, y]]; while (x !== b[0] || y !== b[1]) { const ex = Math.abs(b[0] - x), ey = Math.abs(b[1] - y); if (ex >= ey) x += sign(b[0] - x); else y += sign(b[1] - y); pts.push([x, y]); }
+    pts.forEach(([px, py], k) => { for (const [qx, qy] of [[px, py], [px + 1, py]]) { const i = qy * S + qx; if (m.s[i] || m.ev[i]) continue; const alongX = k + 1 < pts.length ? pts[k + 1][0] !== px : pts[k - 1][0] !== px; if (TILEDEF[m.t[i]].liq) { m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; } else if (!TILEDEF[m.t[i]].bridge) { m.t[i] = B.road; if (!m.fix[i]) m.fix[i] = 4; } m.p[i] = 0; } }); };
+  const carve = (a, b, quiet, surf, toRoad) => {
+    if (!a || !b) return; let end = -1;
+    roadCost.fill(1e9); rfrom.fill(-1); heap.length = 0;
+    const si = a[1] * S + a[0], ti = b[1] * S + b[0]; roadCost[si] = 0; hpush(0, si); const bx = b[0], by = b[1];
+    while (heap.length) {
+      const top = hpop(), cur = top[1]; if (cur === ti || (toRoad && cur !== si && (m.fix[cur] === 4 || m.fix[cur] === 7))) { end = cur; break; } if (top[0] > roadCost[cur] + HW * (Math.abs(cur % S - bx) + Math.abs(((cur / S) | 0) - by)) + 0.01) continue;
       const cx = cur % S, cy = (cur / S) | 0;
       for (let d = 0; d < 4; d++) {
         const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1]; if (!inMap(m, nx, ny)) continue; const ni = ny * S + nx;
@@ -149,19 +200,19 @@ function genRegion(def) {
         if (m.ev[ni] && ni !== ti) continue;
         const td = TILEDEF[m.t[ni]];
         let c = 1 + Math.abs(m.h[ni] - m.h[cur]) * 1.5 + hash2(nx, ny, seed + 31) * 1.2;
-        if (td.liq) c += m.t[ni] === T.LAVA ? 9 : 5; if (td.road) c *= 0.35;
+        if (td.liq) c += m.t[ni] === T.LAVA ? 9 : 5; if (td.road || td.bridge) c *= 0.35;
         if (m.p[ni] === P.FOUNTAIN) c += 50;
-        const nc = roadCost[cur] + c; if (nc < roadCost[ni]) { if (roadCost[ni] > 1e8) open.push(ni); roadCost[ni] = nc; rfrom[ni] = cur; }
+        const nc = Math.fround(roadCost[cur] + c); if (nc < roadCost[ni]) { roadCost[ni] = nc; rfrom[ni] = cur; hpush(nc + HW * (Math.abs(nx - bx) + Math.abs(ny - by)), ni); }
       }
     }
-    const path = []; let c = ti; while (c >= 0 && c !== si) { path.push(c); c = rfrom[c]; } path.push(si); path.reverse();
+    const path = []; let c = end < 0 ? ti : end; while (c >= 0 && c !== si) { path.push(c); c = rfrom[c]; } path.push(si); path.reverse();
     // tiles
     for (let k = 0; k < path.length; k++) {
       const i = path[k]; if (m.ev[i]) continue; const td = TILEDEF[m.t[i]];
       if (td.liq && quiet && m.t[i] !== T.LAVA) { m.t[i] = B.beach || B.g2 || B.g; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
       else if (td.liq) { const prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)]; const alongX = Math.abs((nxt % S) - (prev % S)) > 0; m.t[i] = alongX ? T.BRIDGEX : T.BRIDGEY; m.h[i] = liqH; m.fix[i] = 3; m.p[i] = 0; }
       else if (quiet) { m.p[i] = 0; }
-      else if (!td.road) { m.t[i] = B.road; if (m.fix[i] === 2) { m.fix[i] = 0; } m.p[i] = 0; }
+      else if (!td.road) { m.t[i] = surf || B.road; if (m.fix[i] === 2) { m.fix[i] = 0; } m.p[i] = 0; }
       else m.p[i] = m.p[i] === P.FOUNTAIN ? P.FOUNTAIN : 0;
     }
     // ramp heights along path (anchors: fixed tiles)
@@ -170,11 +221,21 @@ function genRegion(def) {
       for (let k = path.length - 2; k >= 0; k--) { const i = path[k], j = path[k + 1]; if (m.fix[i] === 1 || m.fix[i] === 3) continue; m.h[i] = clamp(m.h[i], m.h[j] - 1, m.h[j] + 1); }
     }
     for (const i of path) if (!m.fix[i]) m.fix[i] = 4;
+    // highways are two paces wide: pave the tile beside each step of the path (and widen bridges to match)
+    if (def.wideRoads && !quiet && !surf) for (let k = 0; k < path.length; k++) {
+      const i = path[k], prev = path[Math.max(0, k - 1)], nxt = path[Math.min(path.length - 1, k + 1)], alongX = (nxt % S) !== (prev % S), j = alongX ? i + S : i + 1;
+      if (j >= S * S || (!alongX && (i % S) === S - 1) || m.ev[i] || m.ev[j] || m.s[j] || m.fix[j] === 1 || m.fix[j] === 2 || m.fix[j] === 3 || m.fix[j] === 5) continue;
+      const tj = TILEDEF[m.t[j]], ti2 = TILEDEF[m.t[i]];
+      if (ti2.bridge) { if (tj.liq) { m.t[j] = m.t[i]; m.h[j] = m.h[i]; m.fix[j] = 3; m.p[j] = 0; } continue; }
+      if (tj.liq || tj.bridge || tj.road || !ti2.road) continue;
+      m.t[j] = m.t[i]; m.h[j] = m.h[i]; m.p[j] = 0; if (!m.fix[j]) m.fix[j] = 4;
+    }
   };
-  for (const [a, b] of def.roads || []) carve(anchors[a], anchors[b]);
+  for (const [a, b, surf] of def.roads || []) { if (surf === 'span') span(anchors[a], anchors[b]); else carve(anchors[a], anchors[b], false, surf); }
+  for (const [a, b] of lanes) carve(anchors[a], anchors[b], false, T.SPATH); // every door in a hand-laid village gets a lane
   // every other feature gets an unmarked but walkable approach
   { const roaded = new Set(); for (const [a, b] of def.roads || []) { roaded.add(a); roaded.add(b); } const hub = def.towns && def.towns[0] ? anchors[def.towns[0].id] : null;
-    if (hub) for (const f of def.features || []) { const key = f.id || (f.t + f.x); if (roaded.has(key) || !anchors[key] || f.t === 'circle' || f.t === 'ruin') continue; const a = anchors[key]; let tgt = a; if (m.s[a[1] * S + a[0]] || (m.p[a[1] * S + a[0]] && PROPDEF[m.p[a[1] * S + a[0]]].block)) continue; carve(hub, tgt, true); } }
+    if (hub) for (const f of def.features || []) { const key = f.id || (f.t + f.x); if (roaded.has(key) || !anchors[key] || f.t === 'circle' || f.t === 'ruin') continue; const a = anchors[key]; let tgt = a; if (m.s[a[1] * S + a[0]] || (m.p[a[1] * S + a[0]] && PROPDEF[m.p[a[1] * S + a[0]]].block)) continue; if (S > 100) carve(tgt, hub, true, null, true); else carve(hub, tgt, true); } }
   // soften terrain next to roads so you can step off them
   for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
     const i = y * S + x; if (m.fix[i] !== 4) continue;
@@ -182,8 +243,10 @@ function genRegion(def) {
   }
   // --- props ---
   for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
-    const i = y * S + x; if (m.fix[i] || m.p[i] || m.s[i] || m.ev[i]) continue;
+    const i = y * S + x; if (m.p[i] || m.s[i] || m.ev[i]) continue;
     const td = TILEDEF[m.t[i]];
+    if (m.fix[i] === 7 && !td.liq && !td.road && !td.bridge) { const r = R() * 100; if (r < 1.0) m.p[i] = P.TREE1; else if (r < 1.5) m.p[i] = P.OAK; else if (r < 4.5) m.p[i] = P.TUFT; else if (r < 5.3) m.p[i] = P.BUSH1; else if (r < 6.1) m.p[i] = P.PETALS; else if (r < 6.6) m.p[i] = P.FLOWER; else if (r < 7) m.p[i] = P.BERRY; continue; }
+    if (m.fix[i]) continue;
     const forest = fbm(x / 11 + 200, y / 11 + 200, seed + 7, 2);
     let nearW = false; if (!td.liq) for (let d = 0; d < 4; d++) { const j = (y + DIRS8[d][1]) * S + x + DIRS8[d][0]; if (TILEDEF[m.t[j]].liq) nearW = true; }
     const r = R() * 100; let acc = 0;
@@ -196,7 +259,7 @@ function genRegion(def) {
       acc += (mode === 'F' || mode === 'w' || mode === 'L') ? pct : pct * 0.55; if (r < acc) { m.p[i] = pid; break; }
     }
   }
-  m.safe = new Uint8Array(S * S); for (const t of m.towns || []) for (let y = t.y - t.r; y <= t.y + t.r; y++) for (let x = t.x - t.r; x <= t.x + t.r; x++) if (inMap(m, x, y)) m.safe[y * S + x] = 1;
+  m.safe = new Uint8Array(S * S); for (const t of m.towns || []) { if (t.plan) { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.abs((x + y) / 2 - t.plan.t) <= t.plan.rt + 4 && Math.abs((x - y) / 2) <= t.plan.ro + 4) m.safe[y * S + x] = 1; } else for (let y = t.y - t.r; y <= t.y + t.r; y++) for (let x = t.x - t.r; x <= t.x + t.r; x++) if (inMap(m, x, y)) m.safe[y * S + x] = 1; }
   m.anchors = anchors;
   return m;
 }

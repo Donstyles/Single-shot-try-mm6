@@ -29,7 +29,7 @@ const TILEDEF = [
 ];
 for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].fillN = 3; TILEDEF[k].edge = [22, 23, 24]; }
 TILEDEF[T.DGRASS].edge = [40];
-const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45 };
+const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45, OAK: 46 };
 // im = sheet picture drawn one level above the ground tile; w = hand-drawn sprite (drawn double size); flat = drawn in place of the tile surface
 const PROPDEF = [
   null,
@@ -42,7 +42,7 @@ const PROPDEF = [
   { im: 75, flat: 1 }, { w: 'web' }, { w: 'banner', block: 1 }, { w: 'barrel', block: 1 }, { w: 'crate', block: 1 }, { w: 'statue', block: 1 },
   { w: 'tent', block: 1 }, { w: 'well', block: 1 }, { w: 'gold' }, { im: 43 }, { w: 'fountain', block: 1 },
   { im: 29, block: 1 }, { im: 32, block: 1 }, { im: 35, block: 1 }, { im: 27, block: 1 }, { im: 55, block: 1 }, { im: 57, block: 1 }, { im: 60, block: 1 },
-  { im: 72, flat: 1, block: 1 }, { im: 78, flat: 1, block: 1 }, { im: 43 }, { im: 47 }, { im: 49, block: 1 }, { im: 30, block: 1 },
+  { im: 72, flat: 1, block: 1 }, { im: 78, flat: 1, block: 1 }, { im: 43 }, { im: 47 }, { im: 49, block: 1 }, { im: 30, block: 1 }, { im: 52, block: 1, top: [29, 36, 3], big: 1, tall: 1 },
 ];
 // buildings and walls are stacks of 8px slabs: n wall slabs of `wall`, capped by one `roof` slab
 const STRUCT = [
@@ -65,6 +65,9 @@ const STRUCT = [
   { wall: 25, roof: 25, n: 2 },                        // 16 wooden wall
   { wall: 61, wt: 'night', roof: 63, rt: 'night', n: 3 }, // 17 obsidian wall
   { wall: 61, wt: 'gloom', roof: 63, rt: 'gloom', n: 15 }, // 18 the Bell Stair's gate tower and summit stones
+  { wall: 61, roof: 25, n: 8 }, // 19 mill
+  { wall: 25, roof: 25, rt: 'red', n: 4 }, // 20 timber house
+  { wall: 61, wt: 'warm', roof: 25, n: 4 }, // 21 plastered house
 ];
 function newMap(id, w, h) {
   const n = w * h;
