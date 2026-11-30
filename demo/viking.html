@@ -94,7 +94,8 @@ const cell = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: '
 // the near arm hangs from the right-rear of the torso and is drawn over the body, the far arm is drawn behind it.
 const ARM = { down: [135, 108, 6, 11], long: [113, 84, 6, 13], back: [67, 109, 7, 12], fwd: [63, 85, 8, 12], far: [137, 85, 7, 9] };
 const arm = (k, cx, cy, label) => ({ r: ARM[k], dx: cx - 17, dy: cy - 38, name: (label || 'near') + ' arm "' + k + '"' });
-const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name });
+// a whole pose stands on its own lowest drawn row: the rectangle is trimmed to the pixels inside it when the sheet loads
+const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name, fit: 1, lift: lift || 0 });
 const ANIM = {
   frontIdle: { fps: 1, frames: [[cell(2, 1), arm('down', 19, 16)]] },
   frontWalk: { fps: 7, frames: [[arm('far', 8, 15, 'far'), cell(0, 1), arm('back', 20, 16)], [cell(2, 1), arm('down', 19, 16)], [cell(1, 1), arm('fwd', 15, 16)], [cell(2, 1), arm('down', 19, 16)]] },
@@ -221,6 +222,7 @@ Promise.all([load(SHEET_URL), load(TILES_URL)]).then(([vk, tiles]) => {
   // the sheet's background is pure black; make it transparent once
   sheetCv = document.createElement('canvas'); sheetCv.width = vk.width; sheetCv.height = vk.height; const c = sheetCv.getContext('2d'); c.drawImage(vk, 0, 0);
   const id = c.getImageData(0, 0, vk.width, vk.height), px = id.data; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] === 0) px[i + 3] = 0; c.putImageData(id, 0, 0);
+  for (const k in ANIM) for (const f of ANIM[k].frames) for (const q of f) if (q.fit) { let [x, y, w, h] = q.r, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (px[(yy * vk.width + xx) * 4 + 3]) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } if (x1 >= 0) { q.r = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; q.dx = -Math.round(q.r[2] / 2); q.dy = -q.r[3] + q.lift; } }
   SHEET = sheetCv; buildStrips(); requestAnimationFrame(tick);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPose('tour');
 });
