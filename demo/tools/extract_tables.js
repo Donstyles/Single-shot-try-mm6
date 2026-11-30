@@ -1,11 +1,11 @@
-// Reads the unit shape table (TYPE2.SHP) and a sequence table (TYPE1.SEQ) and writes demo/viking_tables.json:
+// Reads the unit shape table (TYPE2.SHP) and its sequence table (TYPE3.SEQ) and writes demo/viking_tables.json:
 // the frame definitions and the animation sequences the demo plays.
 //
-//   node demo/tools/extract_tables.js <TYPE2.SHP> <TYPE1.SEQ>
+//   node demo/tools/extract_tables.js <TYPE2.SHP> <TYPE3.SEQ>
 //
-// The two input files are data tables of the unit-sheet format. They are not kept in this repository; copies ship with the
-// open-source ShishiSpriteEditor (github.com/Glain/FFTPatcher, ShishiSpriteEditor/Resources). The layouts read here follow
-// that editor and FFTae (github.com/mrgudenheim/FFTae):
+// The two input files are data tables from the BATTLE folder of the game disc. They are not kept in this repository.
+// TYPE2 sprites take their shapes from TYPE2.SHP and their sequences from TYPE3.SEQ (TYPE2.SEQ is not used by the game).
+// The layouts read here follow ShishiSpriteEditor (github.com/Glain/FFTPatcher) and FFTae (github.com/mrgudenheim/FFTae):
 //   SHP  u32 pointer to the submerged frame set, u16 index of the first frame cut from the lower half of the sheet,
 //        a pointer table from 0x0C, frame data from 0x40A. A frame is a count byte (low 3 bits, plus one) and a flag byte,
 //        then 4 bytes per piece: s8 x, s8 y, u16 = sheet column (5 bits, x8) | sheet row (5 bits, x8) | size index (4 bits)
@@ -41,37 +41,62 @@ function parseSEQ(b) {
     return ops;
   });
 }
-// The sequence file is numbered for the TYPE1 shape table. TYPE2's table matches it frame for frame up to 54, and its
-// frames 60-65 are TYPE1's 68-73. Everything else is numbered differently, so sequences that use it are left out.
-const mapFrame = f => f < 55 ? f : (f >= 68 && f <= 73) ? f - 8 : null;
 const MOVES = { 0xcb: [0, -2], 0xcc: [0, -1], 0xcd: [2, 0], 0xce: [1, 0], 0xcf: [0, 2], 0xd0: [0, 1], 0xd1: [-2, 0], 0xd2: [-1, 0] }; // x for a figure facing left
-function compile(ops) {
-  const out = [];
-  for (const o of ops) {
-    if (o.op === undefined) { const f = mapFrame(o.f); if (f === null) return null; out.push([f, o.d]); }
+const bytesOf = o => o.op === undefined ? 2 : 2 + o.a.length;
+// Turns one parsed sequence into the steps the demo plays: [frame, ticks], ['m', dx, dy], ['flip'], ['loop'], ['end'].
+// Loop-back commands are unrolled here: 0xFC replays the bytes before it a set number of times, and 0xD6 replays them
+// while the game waits about ten ticks for the weapon. Sound, weapon, item and distortion commands play no part.
+function compile(ops, frames) {
+  const out = []; let shift = 0, bad = false;
+  const emit = o => {
+    if (o.op === undefined) { const f = o.f + shift, fr = frames[f]; if (!fr || (f > 0 && fr.length === 1 && fr[0][2] === 8)) bad = true; out.push([f, o.d]); }
     else if (MOVES[o.op]) out.push(['m', ...MOVES[o.op]]);
     else if (o.op === 0xee) out.push(['m', -o.a[0], 0]);        // forward (+) or back along the facing
     else if (o.op === 0xef) out.push(['m', 0, o.a[0]]);         // down (+) or up
     else if (o.op === 0xf0) out.push(['m', o.a[0], 0]);         // sideways
+    else if (o.op === 0xd8) shift = o.a[0];                     // add this to every frame number that follows
+    else if (o.op === 0xec) out.push(['flip']);                 // mirror the figure
     else if (o.op === 0xd5) out.push(['loop']);
     else if (o.op === 0xff || o.op === 0xfe) out.push(['end']);
-    // everything else (sound, weapon, item and distortion commands) has no part in this demo
-  }
-  return out.some(o => typeof o[0] === 'number') ? out : null;
+  };
+  ops.forEach((o, i) => {
+    if (o.op === 0xfc || o.op === 0xd6) {
+      if (o.a[0] >= 0) return;
+      const span = []; for (let j = i - 1, n = 0; j >= 0 && n < -o.a[0]; j--) { span.unshift(ops[j]); n += bytesOf(ops[j]); }
+      const ticks = span.reduce((t, q) => t + (q.op === undefined ? q.d : 0), 0);
+      const times = o.op === 0xfc ? o.a[1] : ticks ? Math.ceil(10 / ticks) : 0;
+      for (let k = 0; k < times; k++) span.forEach(emit);
+    } else emit(o);
+  });
+  return !bad && out.some(o => typeof o[0] === 'number') ? out : null;
 }
-// [key, label, front sequence id]; the back view is always the next id
+// [key, label, front sequence id or a chain of them]; the back view is always the next id.
+// A chain is a list of [id, times]: the game strings these sequences together itself (casting: begin, chant, release).
+const AIM = ['high', 'level', 'low'];
+const aimed = (key, label, id) => AIM.map((a, i) => [key + i, label, id + i * 2]);
 const WANT = [['walk', 'Walk', 6], ['walkFast', 'Walk, hasted', 8], ['walkSlow', 'Walk, slowed', 10], ['float', 'Float', 18], ['spin', 'Spin', 42], ['critical', 'Critical', 44], ['defend', 'Defend', 46],
   ['evade', 'Evade', 48], ['hurt', 'Taking damage', 50], ['down', 'Knocked out', 52], ['jumpUp', 'Jump up', 56], ['jumpDown', 'Jump down', 58], ['highJump', 'High jump', 60], ['land', 'Landing', 64], ['charge', 'Charging', 68],
-  ['frozen', 'Frozen', 70], ['sleep', 'Sleep', 72], ['confused', 'Confused', 74], ['sing', 'Singing', 80], ['dance', 'Dancing', 82], ['pickup', 'Pick up', 102], ['death', 'Death', 104], ['revive', 'Revive', 106],
-  ['shake', 'Shaken', 112], ['teleport', 'Teleport', 120], ['armsUp', 'Two arms up', 202], ['collapse', 'Fall to critical', 218], ['danceEnd', 'Dance finish', 222], ['steal', 'Steal', 226]];
+  ['frozen', 'Frozen', 70], ['sleep', 'Sleep', 72], ['confused', 'Confused', 74], ['sing', 'Singing', 80], ['dance', 'Dancing', 82], ['cast', 'Cast', [[84, 1], [86, 4], [88, 1]]], ['pickup', 'Pick up', 102], ['death', 'Death', 104], ['revive', 'Revive', 106],
+  ['shake', 'Shaken', 112], ['teleport', 'Teleport', 120],
+  ...aimed('punch', 'Punch', 122), ...aimed('swing', 'Swing', 128), ...aimed('thrust', 'Thrust', 154), ...aimed('shoot', 'Shoot', 160), ...aimed('bow', 'Draw a bow', 166), ...aimed('block', 'Shield block', 176),
+  ['throw', 'Throw', 152], ['book', 'Read a spell', 172], ['harp', 'Play an instrument', 174], ['switch', 'Flip a switch', 200], ['armsUp', 'Two arms up', 202], ['armUp', 'One arm up', 204], ['spinPunch', 'Spin punch', 206],
+  ['pummel', 'Pummel', 208], ['layHands', 'Lay on hands', 210], ['rush', 'Rush', 212], ['collapse', 'Fall to critical', 218], ['danceEnd', 'Dance finish', 222], ['steal', 'Steal', 226], ['stealHeart', 'Steal heart', 228]];
 if (require.main === module) {
   const [shpPath, seqPath] = process.argv.slice(2);
-  if (!shpPath || !seqPath) { console.error('usage: node extract_tables.js <TYPE2.SHP> <TYPE1.SEQ>'); process.exit(1); }
+  if (!shpPath || !seqPath) { console.error('usage: node extract_tables.js <TYPE2.SHP> <TYPE3.SEQ>'); process.exit(1); }
   const shp = parseSHP(fs.readFileSync(shpPath)), seq = parseSEQ(fs.readFileSync(seqPath)), seqs = {};
-  for (const [key, label, id] of WANT) {
-    const f = compile(seq[id]), b = compile(seq[id + 1]);
-    if (!f || !b) { console.warn('skipped', key, id); continue; }
-    seqs[key] = { label, id, f, b };
+  const build = (spec, back) => {
+    if (typeof spec === 'number') return compile(seq[spec + back], shp.frames);
+    const out = [];
+    for (const [id, times] of spec) { const c = compile(seq[id + back], shp.frames); if (!c) return null;
+      const body = c.filter(o => o[0] !== 'loop' && o[0] !== 'end').map(o => typeof o[0] === 'number' && o[1] === 0 ? [o[0], 12] : o); // a held frame inside a chain gets a short wait
+      for (let k = 0; k < times; k++) out.push(...body); }
+    return out.concat([['end']]);
+  };
+  for (const [key, label, spec] of WANT) {
+    const f = build(spec, 0), b = build(spec, 1);
+    if (!f || !b) { console.warn('skipped', key, spec); continue; }
+    seqs[key] = { label, id: typeof spec === 'number' ? spec : spec[0][0], chain: typeof spec === 'number' ? 0 : spec.map(c => c[0]), f, b };
   }
   const out = { lower: shp.lower, frames: shp.frames, seqs };
   const file = path.join(__dirname, '..', 'viking_tables.json');

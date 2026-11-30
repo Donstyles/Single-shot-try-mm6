@@ -46,7 +46,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <canvas id="portrait" width="32" height="48" aria-label="The portrait stored in the sprite file"></canvas>
     <div>
       <h1>Viking Sprite Workshop</h1>
-      <p>The sprite file itself, decoded in the page: five palettes, and 188 frames put together piece by piece from the shape table of its format. The animations play from the format&rsquo;s sequence table at its own timing.</p>
+      <p>The sprite file itself, decoded in the page: five palettes, and 188 frames put together piece by piece from the shape table of its format. Every button plays a sequence from the format&rsquo;s own table, at its own timing.</p>
     </div>
   </header>
 
@@ -61,9 +61,10 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
         <div style="display:grid;gap:8px">
           <div class="row" id="palettes" aria-label="Palette"></div>
           <div class="row" id="pace" aria-label="Walking pace"><button data-pace="walk" aria-pressed="true">Walk</button><button data-pace="walkFast">Hasted</button><button data-pace="walkSlow">Slowed</button></div>
+          <div class="row" id="aim" aria-label="Height of the target"><button data-aim="0">Aim high</button><button data-aim="1" aria-pressed="true">Level</button><button data-aim="2">Aim low</button></div>
         </div>
       </div>
-      <p class="hint">Click or tap the ground to walk there. Arrow keys or W A S D step along the tile diagonals. Every button below plays for whichever way she is facing.</p>
+      <p class="hint">Click or tap the ground to walk there. Arrow keys or W A S D step along the tile diagonals. Every button below plays for whichever way she is facing; the attacks follow the aim.</p>
       <div id="anims" style="display:grid;gap:8px"></div>
     </section>
 
@@ -76,14 +77,14 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
 
   <section class="panel" aria-label="Frame table">
     <h2>Every frame in the shape table</h2>
-    <p class="hint">Pick any frame to put it on the stage and see its pieces on the sheet. The action frames have no sequence here yet, so they can only be stepped through in table order.</p>
+    <p class="hint">Pick any frame to put it on the stage and see its pieces on the sheet.</p>
     <div id="groups" style="display:grid;gap:10px"></div>
   </section>
 
   <section class="notes">
-    <div><h4>How a frame is built</h4><p>The shape table lists each frame as one to four rectangles of the sheet, each with an exact offset from the point where the unit stands, drawn back to front: far arm, body, near arm, and on the action frames a separate head. Nothing on this page is placed by eye any more.</p></div>
-    <div><h4>What plays from the sequence table</h4><p>Walking at three paces, turning, defending, evading, jumping, kneeling, falling, reviving, singing, dancing and the rest of the buttons marked with a sequence number: each is a list of frame numbers and waits in 59ths of a second, with small nudges up, down, forward and back.</p></div>
-    <div><h4>What is still missing</h4><p>This sprite type takes its shapes from TYPE2.SHP and its sequences from TYPE3.SEQ. The sequences here come from TYPE1.SEQ, which shares the first 54 frames and six more, so everything built on those is right. The weapon and unarmed attacks use the action frames, which are numbered differently; with TYPE3.SEQ they would play exactly too. Casting is shown with its true frames in an assumed order.</p></div>
+    <div><h4>How a frame is built</h4><p>The shape table lists each frame as one to four rectangles of the sheet, each with an exact offset from the point where the unit stands, drawn back to front: far arm, body, near arm, and on the action frames a separate head. Nothing on this page is placed by eye.</p></div>
+    <div><h4>How a sequence plays</h4><p>A sequence is a list of frame numbers and waits in 59ths of a second, with small nudges up, down, forward and back, a mirror command for the spin punch, and short repeats while a blow lands. Each exists twice, seen from the front and from behind; the other two facings are mirrors.</p></div>
+    <div><h4>Which files</h4><p>The sprite is the .spr file. Its type takes shapes from TYPE2.SHP and sequences from TYPE3.SEQ, both read from the game disc. Attacks come at three heights, chosen in the game by where the target stands. Weapons, shields and spell effects live on other sheets, so her hands are empty here.</p></div>
   </section>
 
   <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. File layouts after ShishiSpriteEditor and FFTae. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
@@ -133,14 +134,15 @@ const PORTRAIT_TURN = 1;
 // ---- frames and sequences ----
 // A frame is a list of pieces [sheet x, sheet y, w, h, offset x, offset y, mirror], back to front, placed from the point
 // where the unit stands. A sequence is a list of steps: [frame, ticks], ['m', dx, dy] (a nudge, x for a figure facing
-// left), ['loop'] or ['end']. A wait of 0 holds the frame.
+// left), ['flip'] (mirror the figure), ['loop'] or ['end']. A wait of 0 holds the frame.
 const FRAMES = TABLES.frames, LOWER = TABLES.lower, SEQS = TABLES.seqs, TICKS = 59;
-// casting: the format's own casting frames for this sprite type, in an assumed order (the matching sequence file is not here)
-SEQS.cast = { label: 'Cast', id: 0, f: [[11, 4], [55, 6], [57, 8], [56, 8], [57, 8], [56, 8], [57, 8], [56, 8], [57, 8], [55, 6], ['end']], b: [[16, 4], [58, 6], [59, 56], [58, 6], ['end']] };
 const BUTTONS = [['Moving', ['stand', 'tour', 'spin', 'float', 'jumpUp', 'jumpDown', 'highJump', 'land', 'teleport']],
-  ['In battle', ['defend', 'evade', 'hurt', 'shake', 'critical', 'collapse', 'down', 'death', 'revive']],
-  ['Acting', ['armsUp', 'pickup', 'steal', 'charge', 'cast', 'sing', 'dance', 'danceEnd']],
+  ['Attacking', ['punch', 'swing', 'thrust', 'shoot', 'bow', 'throw', 'spinPunch', 'pummel', 'rush']],
+  ['In battle', ['defend', 'block', 'evade', 'hurt', 'shake', 'critical', 'collapse', 'down', 'death', 'revive']],
+  ['Acting', ['cast', 'book', 'harp', 'sing', 'dance', 'danceEnd', 'charge', 'steal', 'stealHeart', 'layHands', 'pickup', 'switch', 'armUp', 'armsUp']],
   ['Afflicted', ['frozen', 'sleep', 'confused']]];
+let aim = 1; // 0 high, 1 level, 2 low
+const seqOf = key => SEQS[key] || SEQS[key + aim];
 const STAND_F = 2, STAND_B = 8; // the frames the format uses for facing front and facing away
 
 // ---- stage: a small meadow from the tile pack ----
@@ -165,7 +167,7 @@ const tileIm = (k, dx, dy) => sx.drawImage(TILES, (k % 12) * 32, ((k / 12) | 0) 
 
 // ---- the character ----
 const hero = { x: 6, y: 9, fx: 6, fy: 9, tx: 6, ty: 9, k: 1, back: 0, flip: 0, path: [], mode: 'stand', key: 'stand', pace: 'walk', frame: STAND_F, run: null, runT: 0 };
-const newPlay = ops => ({ ops, i: 0, wait: 0, ox: 0, oy: 0, f: 0, d: 0, done: false, rest: 0 });
+const newPlay = ops => ({ ops, i: 0, wait: 0, ox: 0, oy: 0, f: 0, d: 0, flip: 0, done: false, rest: 0 });
 let play = null, walkPlay = null;
 // advance a sequence by dt seconds
 function advance(p, dt) {
@@ -176,7 +178,8 @@ function advance(p, dt) {
     if (!o || o[0] === 'end') { p.done = true; break; }
     if (o[0] === 'loop') { p.i = 0; continue; }
     p.i++;
-    if (o[0] === 'm') { p.ox += o[1]; p.oy += o[2]; continue; }
+    if (o[0] === 'm') { p.ox += p.flip ? -o[1] : o[1]; p.oy += o[2]; continue; }
+    if (o[0] === 'flip') { p.flip ^= 1; continue; }
     p.f = o[0]; p.d = o[1]; if (o[1] === 0) { p.done = true; p.hold = true; break; }
     p.wait += o[1];
   }
@@ -193,7 +196,7 @@ function setAnim(key) {
   hero.path = []; hero.run = null; hero.key = key; play = null;
   if (key === 'stand') hero.mode = 'stand';
   else if (key === 'tour') { hero.mode = 'stand'; hero.path = [[6, 12], [11, 12], [11, 9], [6, 9], [6, 5], [3, 5], [3, 9], [6, 9]].reduce((acc, wp) => { const from = acc.length ? acc[acc.length - 1] : [hero.tx, hero.ty]; return acc.concat(findPath(from[0], from[1], wp[0], wp[1])); }, []); }
-  else { hero.mode = 'seq'; play = newPlay(SEQS[key][hero.back ? 'b' : 'f']); }
+  else { hero.mode = 'seq'; play = newPlay(seqOf(key)[hero.back ? 'b' : 'f']); play.seq = seqOf(key); }
   press(key);
 }
 function showFrame(f, run) { hero.path = []; hero.mode = 'frame'; hero.key = ''; hero.frame = f; hero.run = run || null; hero.runT = 0; play = null; if (f >= LOWER) hero.back = f >= BACK_FROM ? 1 : 0; press(''); }
@@ -207,7 +210,7 @@ function drawFrame(ctx, f, ox, oy, flip, sheet) {
 // which frame is showing, and how far the sequence has nudged it
 function current() {
   if (hero.k < 1 && walkPlay) return { f: walkPlay.f, ox: 0, oy: 0, label: SEQS[hero.pace].label, seq: SEQS[hero.pace].id + hero.back, d: walkPlay.d };
-  if (hero.mode === 'seq' && play) return { f: play.f, ox: play.ox, oy: play.oy, label: SEQS[hero.key].label, seq: SEQS[hero.key].id ? SEQS[hero.key].id + hero.back : 0, d: play.d };
+  if (hero.mode === 'seq' && play) return { f: play.f, ox: play.ox, oy: play.oy, flip: play.flip, label: play.seq.label, seq: play.seq.id + hero.back, chain: play.seq.chain, d: play.d };
   if (hero.mode === 'frame') return { f: hero.frame, ox: 0, oy: 0, label: 'Frame ' + hero.frame, seq: -1, d: 0 };
   return { f: hero.back ? STAND_B : STAND_F, ox: 0, oy: 0, label: 'Stand', seq: hero.back ? 4 : 2, d: 0 };
 }
@@ -225,14 +228,15 @@ stage.addEventListener('pointerdown', e => {
   const p = findPath(hero.tx, hero.ty, x, y); if (p.length) { toWalk(); hero.path = p; }
 });
 $('pace').addEventListener('click', e => { const b = e.target.closest('[data-pace]'); if (!b) return; hero.pace = b.dataset.pace; for (const q of $('pace').children) q.setAttribute('aria-pressed', q === b ? 'true' : 'false'); });
+$('aim').addEventListener('click', e => { const b = e.target.closest('[data-aim]'); if (!b) return; aim = +b.dataset.aim; for (const q of $('aim').children) q.setAttribute('aria-pressed', q === b ? 'true' : 'false'); if (hero.mode === 'seq' && !SEQS[hero.key]) setAnim(hero.key); });
 
 // ---- sheet inspector ----
 const shCv = $('sheet'), shx = shCv.getContext('2d'); let lastKey = '';
 function drawSheet(cur) {
-  const key = cur.f + '|' + cur.label + '|' + palette + '|' + hero.flip + '|' + cur.d; if (key === lastKey) return; lastKey = key; const frame = FRAMES[cur.f];
+  const key = cur.f + '|' + cur.label + '|' + palette + '|' + hero.flip + '|' + (cur.flip || 0) + '|' + cur.d; if (key === lastKey) return; lastKey = key; const frame = FRAMES[cur.f];
   shx.imageSmoothingEnabled = false; shx.clearRect(0, 0, 512, 976); shx.globalAlpha = 0.5; shx.drawImage(SHEET, 0, 0, 512, 976); shx.globalAlpha = 1;
   for (const [x, y, w, h] of frame) { shx.drawImage(SHEET, x, y, w, h, x * 2, y * 2, w * 2, h * 2); shx.strokeStyle = '#6fd3c7'; shx.lineWidth = 2; shx.strokeRect(x * 2 - 1, y * 2 - 1, w * 2 + 2, h * 2 + 2); }
-  const head = '<b>' + cur.label + '</b>' + (cur.seq > 0 ? ', sequence ' + cur.seq : cur.seq === 0 ? ', order assumed' : '') + (hero.flip ? ', mirrored' : '') + '\nframe ' + cur.f + (cur.d ? ' for ' + cur.d + ' ticks' : '');
+  const head = '<b>' + cur.label + '</b>' + (cur.chain ? ', sequences ' + cur.chain.map(c => c + hero.back).join(', ') : cur.seq > 0 ? ', sequence ' + cur.seq : '') + (hero.flip ^ (cur.flip || 0) ? ', mirrored' : '') + '\nframe ' + cur.f + (cur.d ? ' for ' + cur.d + ' ticks' : '');
   $('readout').innerHTML = head + '\n' + frame.map(([x, y, w, h, dx, dy, m]) => w + ' × ' + h + ' from (' + x + ', ' + y + ') placed at (' + dx + ', ' + dy + ')' + (m & 1 ? ', mirrored' : '')).join('\n');
   const first = frame[frame.length - 1], box = shCv.parentElement; if (first[1] * 2 < box.scrollTop || first[1] * 2 > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, first[1] * 2 - 80);
 }
@@ -276,7 +280,7 @@ function draw() {
     if (d === hd) {
       const [hx, hy] = scr(hxf, hyf, 1), gx = hx + 16, gy = hy + 16; // the centre of the tile top: the point the frame offsets are measured from
       sx.fillStyle = 'rgba(0,0,0,0.28)'; sx.fillRect(Math.round(gx - 8), Math.round(gy + 2), 16, 4); sx.fillRect(Math.round(gx - 6), Math.round(gy + 1), 12, 6);
-      drawFrame(sx, cur.f, gx + (hero.flip ? -cur.ox : cur.ox), gy + cur.oy, hero.flip);
+      drawFrame(sx, cur.f, gx + (hero.flip ? -cur.ox : cur.ox), gy + cur.oy, hero.flip ^ (cur.flip || 0));
     }
   }
   drawSheet(cur);
@@ -297,10 +301,10 @@ function tick(now) {
 load(TILES_URL).then(tiles => {
   TILES = tiles; SPR = decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0)));
   for (let p = 0; p < 5; p++) { SHEETS.push(paint(SPR, p)); const b = el('button', { className: 'swatch', title: 'Palette ' + (p + 1) }); b.dataset.p = p; b.setAttribute('aria-label', 'Palette ' + (p + 1)); for (const i of [9, 13, 5, 3]) { const c = SPR.pal[p][i]; b.append(el('i', { style: 'background:rgb(' + c.join(',') + ')' })); } b.addEventListener('click', () => setPalette(p)); $('palettes').append(b); }
-  for (const [title, keys] of BUTTONS) { const row = el('div', { className: 'row' }); for (const k of keys) { const s = SEQS[k], b = el('button', { textContent: k === 'stand' ? 'Stand' : k === 'tour' ? 'Walk a lap' : s.label + (s.id ? '' : ' *') }); b.dataset.key = k; b.setAttribute('aria-pressed', 'false'); if (s && s.id) b.title = 'Sequence ' + s.id + ' and ' + (s.id + 1); b.addEventListener('click', () => setAnim(k)); row.append(b); } $('anims').append(el('h3', {}, title), row); }
+  for (const [title, keys] of BUTTONS) { const row = el('div', { className: 'row' }); for (const k of keys) { const s = seqOf(k), b = el('button', { textContent: k === 'stand' ? 'Stand' : k === 'tour' ? 'Walk a lap' : s.label }); b.dataset.key = k; b.setAttribute('aria-pressed', 'false'); if (s) b.title = SEQS[k] ? 'Sequence ' + s.id + ' and ' + (s.id + 1) : 'Sequences ' + SEQS[k + 0].id + ' to ' + (SEQS[k + 2].id + 1) + ', by aim'; b.addEventListener('click', () => setAnim(k)); row.append(b); } $('anims').append(el('h3', {}, title), row); }
   buildTable(); setPalette(0); setAnim('stand'); requestAnimationFrame(tick);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setAnim('tour');
 });
-window.__viking = { hero, FRAMES, SEQS, setAnim, showFrame, setPalette, current, drawFrame };
+window.__viking = { hero, FRAMES, SEQS, setAnim, showFrame, setPalette, current, drawFrame, setAim: a => { aim = a; } };
 })();
 </script>
