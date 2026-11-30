@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Jersey+15&display=swap">
 <style>
-/* layout: a workbench. The stage on the left, the cutting board (sheet + assembled frames) on the right; one column on a phone. */
+/* layout: a workbench. The stage on the left, the sheet on the right, the full frame table below; one column on a phone. */
 :root {
   --bg: #15121b; --panel: #1f1a28; --line: #382f47; --ink: #ece4d6; --dim: #a79bb4; --accent: #e8a13c; --part: #6fd3c7;
   --display: "Jersey 15", "Courier New", monospace; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -10,12 +10,15 @@
 }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: flex; gap: 16px; align-items: center; }
 header h1 { font: 400 44px/1 var(--display); letter-spacing: .5px; margin: 0 0 6px; color: var(--accent); text-wrap: balance; }
 header p { margin: 0; color: var(--dim); max-width: 68ch; }
+#portrait { width: 64px; height: 96px; flex: none; border: 1px solid var(--line); border-radius: 4px; background: #0f1a14; }
 .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 820px) { .bench { grid-template-columns: minmax(0, 1fr); } header h1 { font-size: 36px; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0; display: grid; gap: 10px; }
 h2 { font: 400 24px/1.1 var(--display); margin: 0; letter-spacing: .4px; }
+h3 { font: 500 12px/1.2 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 4px 0 0; }
 canvas { image-rendering: pixelated; display: block; max-width: 100%; }
 #stage { width: 100%; height: auto; border-radius: 4px; background: #0f1a14; cursor: pointer; touch-action: none; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -23,24 +26,28 @@ button { font: 500 14px/1 var(--body); color: var(--ink); background: #2a2336; b
 button:hover { border-color: var(--accent); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed="true"] { background: var(--accent); color: #1b1408; border-color: var(--accent); }
 .pad { display: grid; grid-template-columns: repeat(2, 44px); gap: 6px; } .pad button { padding: 0; height: 44px; font-size: 20px; }
+.swatch { padding: 6px; display: flex; gap: 2px; } .swatch i { display: block; width: 10px; height: 20px; }
 .hint { color: var(--dim); font-size: 13px; margin: 0; }
-.readout { font: 400 13px/1.5 var(--mono); color: var(--dim); margin: 0; min-height: 3em; white-space: pre-wrap; }
+.readout { font: 400 13px/1.5 var(--mono); color: var(--dim); margin: 0; min-height: 6em; white-space: pre-wrap; }
 .readout b { color: var(--part); font-weight: 500; }
 .sheetbox { overflow: auto; max-height: 430px; border: 1px solid var(--line); border-radius: 4px; background: #000; }
-.strips { display: grid; gap: 10px; }
-.strip { display: grid; gap: 4px; } .strip span { font: 400 12px/1.2 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
-.strip canvas { background: #0f1a14; border-radius: 4px; }
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.fr { padding: 2px 2px 4px; display: grid; justify-items: center; gap: 2px; font: 400 11px/1 var(--mono); color: var(--dim); background: #171320; }
+.fr canvas { width: 64px; height: 72px; }
+.fr[aria-pressed="true"] { background: #2f2740; color: var(--accent); border-color: var(--accent); }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 24px; }
-.notes h3 { font: 600 14px/1.3 var(--body); margin: 0 0 4px; color: var(--accent); }
+.notes h4 { font: 600 14px/1.3 var(--body); margin: 0 0 4px; color: var(--accent); }
 .notes p { margin: 0; color: var(--dim); font-size: 14px; }
 footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
-footer a { color: var(--ink); }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Viking Sprite Workshop</h1>
-    <p>One 256 &times; 488 sheet, cut into 173 pieces and put back together as a walking, turning, kneeling character. Walk her around the meadow and watch which pieces each frame uses.</p>
+    <canvas id="portrait" width="32" height="48" aria-label="The portrait stored in the sprite file"></canvas>
+    <div>
+      <h1>Viking Sprite Workshop</h1>
+      <p>The sprite file itself, decoded in the page: five palettes, and 188 frames put together piece by piece from the shape table of its format. The animations play from the format&rsquo;s sequence table at its own timing.</p>
+    </div>
   </header>
 
   <div class="bench">
@@ -51,11 +58,13 @@ footer a { color: var(--ink); }
           <button id="mvNW" aria-label="Walk up-left">&#8598;</button><button id="mvNE" aria-label="Walk up-right">&#8599;</button>
           <button id="mvSW" aria-label="Walk down-left">&#8601;</button><button id="mvSE" aria-label="Walk down-right">&#8600;</button>
         </div>
-        <div class="row" id="poses">
-          <button data-pose="stand" aria-pressed="true">Stand</button><button data-pose="face">Face you</button><button data-pose="nod">Nod</button><button data-pose="shake">Shake head</button><button data-pose="lookup">Look up</button><button data-pose="raise">Raise arm</button><button data-pose="cheer">Cheer</button><button data-pose="point">Point</button><button data-pose="strike">Strike</button><button data-pose="push">Push</button><button data-pose="kneel">Kneel</button><button data-pose="crouch">Crouch</button><button data-pose="fall">Fall</button><button data-pose="hit">Take a hit</button><button data-pose="tour">Walk a lap</button>
+        <div style="display:grid;gap:8px">
+          <div class="row" id="palettes" aria-label="Palette"></div>
+          <div class="row" id="pace" aria-label="Walking pace"><button data-pace="walk" aria-pressed="true">Walk</button><button data-pace="walkFast">Hasted</button><button data-pace="walkSlow">Slowed</button></div>
         </div>
       </div>
-      <p class="hint">Click or tap the ground to walk there. Arrow keys or W A S D step along the tile diagonals.</p>
+      <p class="hint">Click or tap the ground to walk there. Arrow keys or W A S D step along the tile diagonals. Every button below plays for whichever way she is facing.</p>
+      <div id="anims" style="display:grid;gap:8px"></div>
     </section>
 
     <section class="panel" aria-label="Sheet">
@@ -65,82 +74,74 @@ footer a { color: var(--ink); }
     </section>
   </div>
 
-  <section class="panel" aria-label="Assembled animations">
-    <h2>What is assembled, frame by frame</h2>
-    <div class="strips" id="strips"></div>
+  <section class="panel" aria-label="Frame table">
+    <h2>Every frame in the shape table</h2>
+    <p class="hint">Pick any frame to put it on the stage and see its pieces on the sheet. The action frames have no sequence here yet, so they can only be stepped through in table order.</p>
+    <div id="groups" style="display:grid;gap:10px"></div>
   </section>
 
   <section class="notes">
-    <div><h3>How the sheet works</h3><p>Most of it is parts: bodies without arms, loose heads, and about a hundred arm pieces fanned through every angle. A frame is stacked in a fixed order: far arm, body, near arm, and the head last, so the top of the arm tucks under it. That is what the loose heads are for; each is the head of one pose, level, bowed or thrown back, front and back.</p></div>
-    <div><h3>What is measured</h3><p>Two complete figures in the top row, one front and one back, are bare bodies with arms drawn over them, pixel for pixel. Fitting the loose arm pieces to those arms gives the shoulder points and the stacking order for both views, and the loose heads match every body at one fixed spot. Every arm here is pinned so its shoulder end lands on those same pixels.</p></div>
-    <div><h3>What is inferred</h3><p>Which arm angle goes with which step, and the choice of pieces for the attack and the raised arm. The format&rsquo;s animation tables would settle the order and timing; the attachment itself no longer depends on them.</p></div>
+    <div><h4>How a frame is built</h4><p>The shape table lists each frame as one to four rectangles of the sheet, each with an exact offset from the point where the unit stands, drawn back to front: far arm, body, near arm, and on the action frames a separate head. Nothing on this page is placed by eye any more.</p></div>
+    <div><h4>What plays from the sequence table</h4><p>Walking at three paces, turning, defending, evading, jumping, kneeling, falling, reviving, singing, dancing and the rest of the buttons marked with a sequence number: each is a list of frame numbers and waits in 59ths of a second, with small nudges up, down, forward and back.</p></div>
+    <div><h4>What is still missing</h4><p>This sprite type takes its shapes from TYPE2.SHP and its sequences from TYPE3.SEQ. The sequences here come from TYPE1.SEQ, which shares the first 54 frames and six more, so everything built on those is right. The weapon and unarmed attacks use the action frames, which are numbered differently; with TYPE3.SEQ they would play exactly too. Casting is shown with its true frames in an assumed order.</p></div>
   </section>
 
-  <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
+  <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. File layouts after ShishiSpriteEditor and FFTae. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
 </div>
 
 <script>
 (() => {
 'use strict';
-const SHEET_URL = '__VIKING__', TILES_URL = '__TILES__';
+const SPR_B64 = '__SPR__', TILES_URL = '__TILES__', TABLES = __TABLES__;
 const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
 const load = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
 
-// ---- animation data: every frame is a list of sheet rectangles placed relative to the feet (0,0) ----
-// cell(col,row): a whole 32x40 cell from the top two rows, anchored at its feet point (17,38)
-const cell = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: 'body, row ' + (r + 1) + ' col ' + (c + 1) });
-// How a frame is built, all of it measured on the sheet rather than placed by eye:
-//  - the loose front head matches the head of every front body at cell (13,3) pixel for pixel; the back head likewise;
-//  - two complete figures in row 1 (col 2, front; col 4, back) are bare bodies from row 2 with two arms drawn over them.
-//    Fitting the loose arm pieces to those arms gives the shoulder points and the stacking order:
-//    far arm, body, near arm, then the head on top (the arm's top pixels hide under it);
-//  - every other arm piece is pinned so the pixels of its shoulder end land on the same pixels as the fitted piece.
-// Row 3 of the sheet is the fan of arms for front views, row 4 the fan for back views (they are shaded differently).
-const part = (x, y, w, h, cx, cy, name) => ({ r: [x, y, w, h], dx: cx - 17, dy: cy - 38, name });
-// a body cell with its own head removed (the loose head's outline is cut out when the sheet loads), for poses that wear another head
-const bare = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: 'body with its head removed, row ' + (r + 1) + ' col ' + (c + 1), nh: 1 });
-const HEAD_F = part(233, 43, 11, 14, 13, 3, 'head, front'), HEAD_B = part(233, 27, 11, 12, 13, 3, 'head, back'), HEAD_ATK = part(229, 258, 11, 15, 13, 3, 'head, attack stance');
-const HEAD_BOW = part(232, 236, 11, 12, 13, 5, 'head, bowed'), HEAD_UP = part(226, 286, 13, 12, 13, 4, 'head, thrown back');
-const HEAD_SIDE = part(11, 2, 14, 14, 11, 2, 'head turned away (from the side-on figure, row 1 col 1)'), HEAD_FRONT = part(76, 2, 12, 15, 12, 2, 'head turned toward you (from the front-on figure, row 1 col 3)');
-const NEAR = { back: part(160, 84, 7, 13, 19, 16, 'near arm, swung back'), down: part(113, 84, 6, 13, 18, 16, 'near arm, down'), fwd: part(63, 85, 8, 12, 15, 15, 'near arm, swung forward'),
-  bent: part(110, 133, 11, 8, 11, 16, 'near arm, bent forward'), up: part(163, 130, 7, 15, 19, 5, 'near arm, raised') };
-const FAR = { fwd: part(137, 85, 7, 9, 8, 14, 'far arm, swung forward'), mid: part(89, 84, 6, 10, 9, 13, 'far arm, hanging'), down: part(42, 85, 5, 12, 11, 14, 'far arm, back'),
-  up: part(138, 130, 6, 16, 9, 2, 'far arm, raised'), out: part(87, 135, 11, 8, 4, 12, 'far arm, stretched forward') };
-const BNEAR = { fwd: part(160, 108, 8, 13, 8, 16, 'near arm, swung forward (back view)'), down: part(114, 108, 7, 14, 11, 16, 'near arm, down (back view)'), back: part(67, 109, 7, 12, 13, 16, 'near arm, trailing (back view)') };
-const BFAR = part(174, 317, 9, 12, 18, 15, 'far arm (back view)');
-const POINT1 = part(2, 121, 23, 27, 2, 2, 'pointing figure, head to waist'), POINT2 = part(2, 153, 23, 27, 2, 2, 'pointing figure, second frame');
-// a whole pose stands on its own lowest drawn row: the rectangle is trimmed to the pixels inside it when the sheet loads
-const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name, fit: 1, lift: lift || 0 });
-const ANIM = {
-  frontIdle: { fps: 1, frames: [[FAR.mid, cell(2, 1), NEAR.down, HEAD_F]] },
-  // step order read off the feet: far foot forward, feet together, near foot forward, feet together.
-  // The far arm stays in view through the whole stride, swinging against the near arm.
-  frontWalk: { fps: 7, frames: [[FAR.fwd, cell(0, 1), NEAR.back, HEAD_F], [FAR.mid, cell(2, 1), NEAR.down, HEAD_F], [FAR.down, cell(1, 1), NEAR.fwd, HEAD_F], [FAR.mid, cell(2, 1), NEAR.down, HEAD_F]] },
-  backIdle: { fps: 1, frames: [[cell(6, 1), BNEAR.down, HEAD_B]] },
-  // back view: left foot forward, drawing back, left foot behind (the artist's own pairing of arms), feet together
-  backWalk: { fps: 7, frames: [[cell(3, 1), BNEAR.back, HEAD_B], [cell(4, 1), BNEAR.down, HEAD_B], [BFAR, cell(5, 1), BNEAR.fwd, HEAD_B], [cell(6, 1), BNEAR.down, HEAD_B]] },
-  // head swaps on the standing body
-  nod: { fps: 3, frames: [[FAR.mid, bare(2, 1), NEAR.down, HEAD_F], [FAR.mid, bare(2, 1), NEAR.down, HEAD_BOW], [FAR.mid, bare(2, 1), NEAR.down, HEAD_BOW], [FAR.mid, bare(2, 1), NEAR.down, HEAD_F]] },
-  shake: { fps: 4, frames: [[FAR.mid, bare(2, 1), NEAR.down, HEAD_F], [FAR.mid, bare(2, 1), NEAR.down, HEAD_FRONT], [FAR.mid, bare(2, 1), NEAR.down, HEAD_F], [FAR.mid, bare(2, 1), NEAR.down, HEAD_SIDE]] },
-  lookup: { fps: 1, frames: [[FAR.mid, bare(2, 1), NEAR.down, HEAD_UP]] },
-  // a raised arm passes in front of the head, so it is drawn after it
-  raise: { fps: 1, frames: [[FAR.mid, cell(2, 1), HEAD_F, NEAR.up]] },
-  cheer: { fps: 1, frames: [[cell(2, 1), HEAD_F, FAR.up, NEAR.up]] },
-  point: { fps: 2, frames: [[cell(2, 1), POINT1], [cell(2, 1), POINT2]] },
-  // the two lunging bodies in row 1 are the front body on attacking legs: arm up, then both arms driven forward
-  strike: { fps: 5, hold: 1, frames: [[FAR.mid, cell(5, 0), HEAD_ATK, NEAR.up], [FAR.mid, cell(5, 0), HEAD_ATK, NEAR.up], [FAR.out, cell(6, 0), NEAR.bent, HEAD_ATK], [FAR.out, cell(6, 0), NEAR.bent, HEAD_ATK], [FAR.out, cell(6, 0), NEAR.bent, HEAD_ATK]] },
-  push: { fps: 4, frames: [[FAR.out, cell(5, 0), NEAR.bent, HEAD_ATK], [FAR.out, cell(6, 0), NEAR.bent, HEAD_ATK]] },
-  crouch: { fps: 1.5, frames: [[whole(10, 187, 14, 28, 'crouching, back view')], [whole(10, 219, 14, 28, 'crouching, back view, second frame')]] },
-  face: { fps: 1, frames: [[cell(2, 0)]] },
-  kneelF: { fps: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')]] },
-  kneelB: { fps: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')]] },
-  fallF: { fps: 2.5, hold: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')], [whole(163, 159, 33, 21, 'fallen, front', 3)]] },
-  fallB: { fps: 2.5, hold: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')], [whole(205, 158, 29, 23, 'fallen, back', 3)]] },
-  // Reeling from a blow: head thrown back, one hand flung out, feet splayed. It is two pieces on the sheet, a skirt and an
-  // upper body one above the other, joined here with the waist tucked five rows into the skirt.
-  reel: { fps: 1, frames: [[{ r: [134, 176, 23, 16], dx: -12, dy: -16, name: 'reeling skirt' }, { r: [134, 156, 23, 19], dx: -12, dy: -30, name: 'reeling upper body' }]] },
-};
-const STRIPS = [['Walk, facing front: far arm, body, near arm, head', 'frontWalk'], ['Walk, facing away: the back-view arm fan', 'backWalk'], ['Nod', 'nod'], ['Shake head', 'shake'], ['Strike: arm up on the lunging body, then both arms driven forward', 'strike'], ['Push', 'push'], ['Point', 'point'], ['Crouch', 'crouch'], ['Single poses', ['frontIdle', 'face', 'lookup', 'raise', 'cheer', 'kneelF', 'kneelB', 'fallF', 'fallB', 'reel']]];
+// ---- the sprite file: 16 palettes of 16 colours (15-bit), then 4-bit pixels, 256 wide ----
+// 288 rows are stored plain (256 of sprite, then a 32-row strip that holds the portrait); the last 200 rows are packed
+// with a run-length code for transparent pixels. The sheet as editors show it is: sprite rows, packed rows, strip.
+function decodeSPR(b) {
+  const pal = []; for (let p = 0; p < 16; p++) { const c = []; for (let i = 0; i < 16; i++) { const v = b[p * 32 + i * 2] | (b[p * 32 + i * 2 + 1] << 8); c.push([(v & 31) << 3, ((v >> 5) & 31) << 3, ((v >> 10) & 31) << 3]); } pal.push(c); }
+  const d = b.subarray(512), px = new Uint8Array(256 * 488), nib = [], out = [];
+  for (let i = 0; i < 256 * 128; i++) { px[i * 2] = d[i] & 15; px[i * 2 + 1] = d[i] >> 4; }
+  for (let i = 0; i < 256 * 16; i++) { const v = d[256 * 128 + i]; px[256 * 456 + i * 2] = v & 15; px[256 * 456 + i * 2 + 1] = v >> 4; }
+  for (let i = 36864; i < d.length; i++) nib.push(d[i] >> 4, d[i] & 15);
+  for (let j = 0; j < nib.length; j++) {
+    if (nib[j]) { out.push(nib[j]); continue; }
+    if (j + 1 >= nib.length) continue;
+    const s = nib[j + 1]; let l = s;
+    if (s === 7 && j + 3 < nib.length) { l = nib[j + 2] + (nib[j + 3] << 4); j += 2; }
+    else if (s === 8 && j + 4 < nib.length) { l = nib[j + 2] + (nib[j + 3] << 4) + (nib[j + 4] << 8); j += 3; }
+    else if (s === 0 && j + 2 < nib.length) { l = nib[j + 2]; j++; }
+    j++; for (let k = 0; k < l; k++) out.push(0);
+  }
+  for (let i = 0; i + 1 < out.length && i < 256 * 200; i += 2) { px[256 * 256 + i] = out[i + 1]; px[256 * 256 + i + 1] = out[i]; }
+  return { pal, px };
+}
+function paint(spr, p) { // the whole sheet in one palette; colour 0 is transparent
+  const cv = el('canvas', { width: 256, height: 488 }), c = cv.getContext('2d'), id = c.createImageData(256, 488), o = id.data, pal = spr.pal[p];
+  for (let i = 0; i < spr.px.length; i++) { const v = spr.px[i]; if (!v) continue; o[i * 4] = pal[v][0]; o[i * 4 + 1] = pal[v][1]; o[i * 4 + 2] = pal[v][2]; o[i * 4 + 3] = 255; }
+  c.putImageData(id, 0, 0); return cv;
+}
+function paintPortrait(spr, p) { // 48 x 32 on the sheet, lying on its side; stood upright here
+  const cv = $('portrait'), c = cv.getContext('2d'), id = c.createImageData(32, 48), o = id.data, pal = spr.pal[8 + p];
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) { const v = spr.px[(456 + (PORTRAIT_TURN ? x : 31 - x)) * 256 + 80 + (PORTRAIT_TURN ? 47 - y : y)], k = (y * 32 + x) * 4; if (!v) continue; o[k] = pal[v][0]; o[k + 1] = pal[v][1]; o[k + 2] = pal[v][2]; o[k + 3] = 255; }
+  c.putImageData(id, 0, 0);
+}
+const PORTRAIT_TURN = 1;
+
+// ---- frames and sequences ----
+// A frame is a list of pieces [sheet x, sheet y, w, h, offset x, offset y, mirror], back to front, placed from the point
+// where the unit stands. A sequence is a list of steps: [frame, ticks], ['m', dx, dy] (a nudge, x for a figure facing
+// left), ['loop'] or ['end']. A wait of 0 holds the frame.
+const FRAMES = TABLES.frames, LOWER = TABLES.lower, SEQS = TABLES.seqs, TICKS = 59;
+// casting: the format's own casting frames for this sprite type, in an assumed order (the matching sequence file is not here)
+SEQS.cast = { label: 'Cast', id: 0, f: [[11, 4], [55, 6], [57, 8], [56, 8], [57, 8], [56, 8], [57, 8], [56, 8], [57, 8], [55, 6], ['end']], b: [[16, 4], [58, 6], [59, 56], [58, 6], ['end']] };
+const BUTTONS = [['Moving', ['stand', 'tour', 'spin', 'float', 'jumpUp', 'jumpDown', 'highJump', 'land', 'teleport']],
+  ['In battle', ['defend', 'evade', 'hurt', 'shake', 'critical', 'collapse', 'down', 'death', 'revive']],
+  ['Acting', ['armsUp', 'pickup', 'steal', 'charge', 'cast', 'sing', 'dance', 'danceEnd']],
+  ['Afflicted', ['frozen', 'sleep', 'confused']]];
+const STAND_F = 2, STAND_B = 8; // the frames the format uses for facing front and facing away
 
 // ---- stage: a small meadow from the tile pack ----
 const N = 14, T = { GRASS: 40, DIRT: 0, DIRT2: 3, LUSH: 22 };
@@ -159,11 +160,27 @@ const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? null : map[y * N + x
 
 const stage = $('stage'), sx = stage.getContext('2d'), SW = stage.width, SH = stage.height; let OX = SW / 2 - 16, OY = 26; // the view follows the character
 const scr = (x, y, h) => [Math.round(OX) + (x - y) * 16, Math.round(OY) + (x + y) * 8 - h * 8];
-let SHEET, SHEETNH, TILES, sheetCv;
+let SPR, SHEETS = [], SHEET, TILES, palette = 0;
 const tileIm = (k, dx, dy) => sx.drawImage(TILES, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, Math.round(dx), Math.round(dy), 32, 32);
 
 // ---- the character ----
-const hero = { x: 6, y: 9, fx: 6, fy: 9, tx: 6, ty: 9, k: 1, back: 0, flip: 0, path: [], pose: 'stand', poseT: 0, t: 0, dist: 0 };
+const hero = { x: 6, y: 9, fx: 6, fy: 9, tx: 6, ty: 9, k: 1, back: 0, flip: 0, path: [], mode: 'stand', key: 'stand', pace: 'walk', frame: STAND_F, run: null, runT: 0 };
+const newPlay = ops => ({ ops, i: 0, wait: 0, ox: 0, oy: 0, f: 0, d: 0, done: false, rest: 0 });
+let play = null, walkPlay = null;
+// advance a sequence by dt seconds
+function advance(p, dt) {
+  if (p.done) { p.rest += dt; return; }
+  p.wait -= dt * TICKS; let guard = 0;
+  while (p.wait <= 0 && !p.done && guard++ < 200) {
+    const o = p.ops[p.i];
+    if (!o || o[0] === 'end') { p.done = true; break; }
+    if (o[0] === 'loop') { p.i = 0; continue; }
+    p.i++;
+    if (o[0] === 'm') { p.ox += o[1]; p.oy += o[2]; continue; }
+    p.f = o[0]; p.d = o[1]; if (o[1] === 0) { p.done = true; p.hold = true; break; }
+    p.wait += o[1];
+  }
+}
 const DIRS = { SW: [0, 1], SE: [1, 0], NW: [-1, 0], NE: [0, -1] };
 const walkable = (x, y) => { const t = at(x, y); return !!t && !t.block; };
 function findPath(x0, y0, x1, y1) {
@@ -171,59 +188,81 @@ function findPath(x0, y0, x1, y1) {
   while (q.length) { const [x, y] = q.shift(); if (x === x1 && y === y1) break; for (const d of Object.values(DIRS)) { const nx = x + d[0], ny = y + d[1]; if (walkable(nx, ny) && !prev.has(key(nx, ny))) { prev.set(key(nx, ny), key(x, y)); q.push([nx, ny]); } } }
   if (!prev.has(key(x1, y1))) return []; const out = []; let c = key(x1, y1); while (c !== key(x0, y0)) { out.push([c % N, (c / N) | 0]); c = prev.get(c); } return out.reverse();
 }
-function setPose(p) { hero.pose = p; hero.poseT = 0; if (p !== 'tour') hero.path = []; for (const b of $('poses').children) b.setAttribute('aria-pressed', b.dataset.pose === p ? 'true' : 'false'); if (p === 'tour') hero.path = [[6, 12], [11, 12], [11, 9], [6, 9], [6, 5], [3, 5], [3, 9], [6, 9]].reduce((acc, wp) => { const from = acc.length ? acc[acc.length - 1] : [hero.tx, hero.ty]; return acc.concat(findPath(from[0], from[1], wp[0], wp[1])); }, []); }
-function step(dx, dy) { if (hero.k < 1) return false; hero.back = (dx < 0 || dy < 0) ? 1 : 0; hero.flip = (dx > 0 || dy < 0) ? 1 : 0; if (!walkable(hero.tx + dx, hero.ty + dy)) return false; hero.fx = hero.tx; hero.fy = hero.ty; hero.tx += dx; hero.ty += dy; hero.k = 0; return true; }
-const FRONT_ONLY = { nod: 'nod', shake: 'shake', lookup: 'lookup', raise: 'raise', cheer: 'cheer', point: 'point', strike: 'strike', push: 'push', face: 'face', hit: 'reel' };
-function currentAnim() {
-  const moving = hero.k < 1;
-  if (!moving && FRONT_ONLY[hero.pose]) hero.back = 0; // these are built for the front views
-  if (!moving && hero.pose === 'crouch') hero.back = 1; // the sheet only has the crouch from behind
-  const b = hero.back;
-  if (moving) return b ? 'backWalk' : 'frontWalk';
-  if (FRONT_ONLY[hero.pose]) return FRONT_ONLY[hero.pose];
-  if (hero.pose === 'kneel') return b ? 'kneelB' : 'kneelF'; if (hero.pose === 'fall') return b ? 'fallB' : 'fallF'; if (hero.pose === 'crouch') return 'crouch';
-  return b ? 'backIdle' : 'frontIdle';
+function press(key) { for (const b of document.querySelectorAll('#anims [data-key]')) b.setAttribute('aria-pressed', b.dataset.key === key ? 'true' : 'false'); for (const b of document.querySelectorAll('.fr')) b.setAttribute('aria-pressed', hero.mode === 'frame' && +b.dataset.f === hero.frame ? 'true' : 'false'); for (const b of document.querySelectorAll('[data-run]')) b.setAttribute('aria-pressed', hero.run && hero.run[0] === +b.dataset.run ? 'true' : 'false'); }
+function setAnim(key) {
+  hero.path = []; hero.run = null; hero.key = key; play = null;
+  if (key === 'stand') hero.mode = 'stand';
+  else if (key === 'tour') { hero.mode = 'stand'; hero.path = [[6, 12], [11, 12], [11, 9], [6, 9], [6, 5], [3, 5], [3, 9], [6, 9]].reduce((acc, wp) => { const from = acc.length ? acc[acc.length - 1] : [hero.tx, hero.ty]; return acc.concat(findPath(from[0], from[1], wp[0], wp[1])); }, []); }
+  else { hero.mode = 'seq'; play = newPlay(SEQS[key][hero.back ? 'b' : 'f']); }
+  press(key);
 }
-function frameOf(name, t) { const a = ANIM[name], n = a.frames.length; let i = Math.floor(t * a.fps); i = a.hold ? Math.min(n - 1, i) : i % n; return a.frames[i]; }
-function drawFrame(ctx, frame, fx, fy, flip) { ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); if (flip) ctx.scale(-1, 1); for (const p of frame) ctx.drawImage(p.nh ? SHEETNH : SHEET, p.r[0], p.r[1], p.r[2], p.r[3], p.dx, p.dy, p.r[2], p.r[3]); ctx.restore(); }
+function showFrame(f, run) { hero.path = []; hero.mode = 'frame'; hero.key = ''; hero.frame = f; hero.run = run || null; hero.runT = 0; play = null; if (f >= LOWER) hero.back = f >= BACK_FROM ? 1 : 0; press(''); }
+function step(dx, dy) { if (hero.k < 1) return false; const back = (dx < 0 || dy < 0) ? 1 : 0, was = hero.back; hero.back = back; hero.flip = (dx > 0 || dy < 0) ? 1 : 0; if (!walkable(hero.tx + dx, hero.ty + dy)) return false; hero.fx = hero.tx; hero.fy = hero.ty; hero.tx += dx; hero.ty += dy; hero.k = 0; if (!walkPlay || was !== back || walkPlay.pace !== hero.pace) { walkPlay = newPlay(SEQS[hero.pace][back ? 'b' : 'f']); walkPlay.pace = hero.pace; } return true; }
+const paceTicks = () => SEQS[hero.pace].f.reduce((n, o) => n + (typeof o[0] === 'number' ? o[1] : 0), 0) / 2; // one tile per half stride
+function drawFrame(ctx, f, ox, oy, flip, sheet) {
+  ctx.save(); ctx.translate(Math.round(ox), Math.round(oy)); if (flip) ctx.scale(-1, 1);
+  for (const [x, y, w, h, dx, dy, m] of FRAMES[f]) { ctx.save(); ctx.translate(dx + (m & 1 ? w : 0), dy + (m & 2 ? h : 0)); ctx.scale(m & 1 ? -1 : 1, m & 2 ? -1 : 1); ctx.drawImage(sheet || SHEET, x, y, w, h, 0, 0, w, h); ctx.restore(); }
+  ctx.restore();
+}
+// which frame is showing, and how far the sequence has nudged it
+function current() {
+  if (hero.k < 1 && walkPlay) return { f: walkPlay.f, ox: 0, oy: 0, label: SEQS[hero.pace].label, seq: SEQS[hero.pace].id + hero.back, d: walkPlay.d };
+  if (hero.mode === 'seq' && play) return { f: play.f, ox: play.ox, oy: play.oy, label: SEQS[hero.key].label, seq: SEQS[hero.key].id ? SEQS[hero.key].id + hero.back : 0, d: play.d };
+  if (hero.mode === 'frame') return { f: hero.frame, ox: 0, oy: 0, label: 'Frame ' + hero.frame, seq: -1, d: 0 };
+  return { f: hero.back ? STAND_B : STAND_F, ox: 0, oy: 0, label: 'Stand', seq: hero.back ? 4 : 2, d: 0 };
+}
 
 // ---- input ----
 const held = new Set();
 const KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
-addEventListener('keydown', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); e.preventDefault(); if (hero.pose !== 'stand') setPose('stand'); hero.path = []; });
+const toWalk = () => { if (hero.mode !== 'stand' || hero.key !== 'stand') setAnim('stand'); hero.path = []; };
+addEventListener('keydown', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return; held.add(k); e.preventDefault(); toWalk(); });
 addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) held.delete(k); });
-for (const k of ['NW', 'NE', 'SW', 'SE']) { const b = $('mv' + k); const on = e => { e.preventDefault(); held.add(k); if (hero.pose !== 'stand') setPose('stand'); hero.path = []; }, off = () => held.delete(k); b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); }
-$('poses').addEventListener('click', e => { const b = e.target.closest('[data-pose]'); if (b) setPose(b.dataset.pose); });
+for (const k of ['NW', 'NE', 'SW', 'SE']) { const b = $('mv' + k); const on = e => { e.preventDefault(); held.add(k); toWalk(); }, off = () => held.delete(k); b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); }
 stage.addEventListener('pointerdown', e => {
   const r = stage.getBoundingClientRect(), px = (e.clientX - r.left) * SW / r.width, py = (e.clientY - r.top) * SH / r.height;
   const u = (px - Math.round(OX) - 16) / 16, v = (py - Math.round(OY) - 16 + 8) / 8, x = Math.round((u + v) / 2), y = Math.round((v - u) / 2);
-  const p = findPath(hero.tx, hero.ty, x, y); if (p.length) { if (hero.pose !== 'stand') setPose('stand'); hero.path = p; }
+  const p = findPath(hero.tx, hero.ty, x, y); if (p.length) { toWalk(); hero.path = p; }
 });
+$('pace').addEventListener('click', e => { const b = e.target.closest('[data-pace]'); if (!b) return; hero.pace = b.dataset.pace; for (const q of $('pace').children) q.setAttribute('aria-pressed', q === b ? 'true' : 'false'); });
 
 // ---- sheet inspector ----
 const shCv = $('sheet'), shx = shCv.getContext('2d'); let lastKey = '';
-function drawSheet(frame, animName) {
-  const key = animName + frame.map(p => p.r.join()).join('|'); if (key === lastKey) return; lastKey = key;
-  shx.imageSmoothingEnabled = false; shx.clearRect(0, 0, 512, 976); shx.globalAlpha = 0.5; shx.drawImage(sheetCv, 0, 0, 512, 976); shx.globalAlpha = 1;
-  for (const p of frame) { const [x, y, w, h] = p.r; shx.drawImage(sheetCv, x, y, w, h, x * 2, y * 2, w * 2, h * 2); shx.strokeStyle = '#6fd3c7'; shx.lineWidth = 2; shx.strokeRect(x * 2 - 1, y * 2 - 1, w * 2 + 2, h * 2 + 2); }
-  $('readout').innerHTML = '<b>' + animName + '</b>' + (hero.flip ? ', mirrored' : '') + '\n' + frame.map(p => p.name + '  [' + p.r.join(', ') + ']').join('\n');
-  const first = frame[frame.length - 1].r, box = shCv.parentElement; if (first[1] * 2 < box.scrollTop || first[1] * 2 > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, first[1] * 2 - 80);
-}
-function buildStrips() {
-  const host = $('strips');
-  for (const [label, spec] of STRIPS) {
-    const frames = Array.isArray(spec) ? spec.map(n => ANIM[n].frames[ANIM[n].frames.length - 1]) : ANIM[spec].frames;
-    const cv = document.createElement('canvas'), cw = 44, S = 2; cv.width = frames.length * cw * S; cv.height = 48 * S; cv.style.width = Math.min(cv.width, 9999) + 'px';
-    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(S, S); frames.forEach((f, i) => drawFrame(c, f, i * cw + 22, 44, 0));
-    const wrap = document.createElement('div'); wrap.className = 'strip'; const sp = document.createElement('span'); sp.textContent = label; wrap.append(sp, cv); host.append(wrap);
-  }
+function drawSheet(cur) {
+  const key = cur.f + '|' + cur.label + '|' + palette + '|' + hero.flip + '|' + cur.d; if (key === lastKey) return; lastKey = key; const frame = FRAMES[cur.f];
+  shx.imageSmoothingEnabled = false; shx.clearRect(0, 0, 512, 976); shx.globalAlpha = 0.5; shx.drawImage(SHEET, 0, 0, 512, 976); shx.globalAlpha = 1;
+  for (const [x, y, w, h] of frame) { shx.drawImage(SHEET, x, y, w, h, x * 2, y * 2, w * 2, h * 2); shx.strokeStyle = '#6fd3c7'; shx.lineWidth = 2; shx.strokeRect(x * 2 - 1, y * 2 - 1, w * 2 + 2, h * 2 + 2); }
+  const head = '<b>' + cur.label + '</b>' + (cur.seq > 0 ? ', sequence ' + cur.seq : cur.seq === 0 ? ', order assumed' : '') + (hero.flip ? ', mirrored' : '') + '\nframe ' + cur.f + (cur.d ? ' for ' + cur.d + ' ticks' : '');
+  $('readout').innerHTML = head + '\n' + frame.map(([x, y, w, h, dx, dy, m]) => w + ' × ' + h + ' from (' + x + ', ' + y + ') placed at (' + dx + ', ' + dy + ')' + (m & 1 ? ', mirrored' : '')).join('\n');
+  const first = frame[frame.length - 1], box = shCv.parentElement; if (first[1] * 2 < box.scrollTop || first[1] * 2 > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, first[1] * 2 - 80);
 }
 
+// ---- the frame table ----
+let BACK_FROM = FRAMES.length;
+const thumbs = [];
+function buildTable() {
+  for (let i = LOWER; i < FRAMES.length; i++) if (FRAMES[i].some(p => p[2] === 32 && p[0] >= 160)) { BACK_FROM = i; break; } // back-view torsos sit on the right of the sheet
+  let top = LOWER - 1; while (top > 1 && FRAMES[top].length === 1 && FRAMES[top][0][2] === 8) top--;
+  const groups = [['Frames 1 to ' + top + ': standing, walking and whole poses, cut from the top of the sheet', 1, top, 0], ['Frames ' + LOWER + ' to ' + (BACK_FROM - 1) + ': action frames seen from the front, torso, head and two arms each', LOWER, BACK_FROM - 1, 1], ['Frames ' + BACK_FROM + ' to ' + (FRAMES.length - 1) + ': action frames seen from behind', BACK_FROM, FRAMES.length - 1, 1]];
+  for (const [title, a, b, canRun] of groups) {
+    const grid = el('div', { className: 'frames' });
+    for (let f = a; f <= b; f++) {
+      if (FRAMES[f].length === 1 && FRAMES[f][0][2] === 8) continue; // empty placeholder frames
+      const cv = el('canvas', { width: 64, height: 72 }), btn = el('button', { className: 'fr', title: 'Frame ' + f }, cv, String(f)); btn.dataset.f = f; btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', () => showFrame(f)); thumbs.push([f, cv]); grid.append(btn);
+    }
+    const head = el('div', { className: 'row' }, el('h3', {}, title));
+    if (canRun) { const r = el('button', { textContent: 'Step through in table order' }); r.dataset.run = a; r.setAttribute('aria-pressed', 'false'); r.addEventListener('click', () => { if (hero.run && hero.run[0] === a) showFrame(hero.frame); else showFrame(a, [a, b]); }); head.append(r); }
+    $('groups').append(el('div', { style: 'display:grid;gap:6px' }, head, grid));
+  }
+}
+function paintThumbs() { for (const [f, cv] of thumbs) { const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 64, 72); c.save(); c.scale(1.5, 1.5); drawFrame(c, f, 22, 40, 0); c.restore(); } }
+function setPalette(p) { palette = p; SHEET = SHEETS[p]; paintPortrait(SPR, p); paintThumbs(); lastKey = ''; for (const b of $('palettes').children) b.setAttribute('aria-pressed', +b.dataset.p === p ? 'true' : 'false'); }
+
 // ---- drawing the stage ----
-function draw(time) {
+function draw() {
   sx.imageSmoothingEnabled = false; sx.fillStyle = '#0f1a14'; sx.fillRect(0, 0, SW, SH);
-  const hxf = hero.fx + (hero.tx - hero.fx) * hero.k, hyf = hero.fy + (hero.ty - hero.fy) * hero.k, hd = Math.ceil(hxf + hyf - 0.01);
-  const anim = currentAnim(), frame = hero.k < 1 ? ANIM[anim].frames[Math.floor(hero.dist * 2) % 4] : frameOf(anim, hero.poseT);
+  const hxf = hero.fx + (hero.tx - hero.fx) * hero.k, hyf = hero.fy + (hero.ty - hero.fy) * hero.k, hd = Math.ceil(hxf + hyf - 0.01), cur = current();
   { const tx = SW / 2 - 16 - (hxf - hyf) * 16, ty = SH / 2 + 4 - (hxf + hyf) * 8 + 8; OX += (tx - OX) * 0.12; OY += (ty - OY) * 0.12; }
   for (let d = 0; d <= 2 * (N - 1); d++) {
     for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
@@ -235,38 +274,33 @@ function draw(time) {
       if (t.prop) tileIm(t.prop, ax, ay - 8);
     }
     if (d === hd) {
-      const [hx, hy] = scr(hxf, hyf, 1); let lift = 0, shove = 0; if (anim === 'reel') shove = Math.round(4 * Math.exp(-hero.poseT * 7) * Math.cos(hero.poseT * 30)) + (hero.poseT < 0.12 ? 3 : 0);
-      sx.fillStyle = 'rgba(0,0,0,0.28)'; sx.fillRect(Math.round(hx + 16 - 8), Math.round(hy + 16 - 1), 16, 4); sx.fillRect(Math.round(hx + 16 - 6), Math.round(hy + 16 - 2), 12, 6);
-      drawFrame(sx, frame, hx + 16 + (hero.flip ? -shove : shove), hy + 19 - lift, hero.flip);
+      const [hx, hy] = scr(hxf, hyf, 1), gx = hx + 16, gy = hy + 16; // the centre of the tile top: the point the frame offsets are measured from
+      sx.fillStyle = 'rgba(0,0,0,0.28)'; sx.fillRect(Math.round(gx - 8), Math.round(gy + 2), 16, 4); sx.fillRect(Math.round(gx - 6), Math.round(gy + 1), 12, 6);
+      drawFrame(sx, cur.f, gx + (hero.flip ? -cur.ox : cur.ox), gy + cur.oy, hero.flip);
     }
   }
-  drawSheet(frame, anim);
+  drawSheet(cur);
 }
-let last = 0, clock = 0;
+let last = 0;
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; clock += dt; hero.poseT += dt;
-  if (hero.k < 1) { const k0 = hero.k; hero.k = Math.min(1, hero.k + dt / 0.34); hero.dist += hero.k - k0; }
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  if (hero.k < 1) { hero.k = Math.min(1, hero.k + dt * TICKS / paceTicks()); if (walkPlay) advance(walkPlay, dt); }
   if (hero.k >= 1) {
     if (hero.path.length) { const [nx, ny] = hero.path.shift(); step(nx - hero.tx, ny - hero.ty); }
     else if (held.size) { const k = [...held].pop(); step(DIRS[k][0], DIRS[k][1]); }
-    else if (hero.pose === 'tour' || ((hero.pose === 'hit' || hero.pose === 'strike') && hero.poseT > 1.1)) setPose('stand');
+    else { walkPlay = null; if (hero.key === 'tour') setAnim('stand'); }
   }
-  draw(clock); requestAnimationFrame(tick);
+  if (hero.mode === 'seq' && play && hero.k >= 1) { advance(play, dt); if (play.done && !play.hold && play.rest > 0.5) setAnim('stand'); }
+  if (hero.mode === 'frame' && hero.run) { hero.runT += dt; if (hero.runT > 0.22) { hero.runT = 0; let f = hero.frame; do { f = f >= hero.run[1] ? hero.run[0] : f + 1; } while (FRAMES[f].length < 3); hero.frame = f; hero.back = f >= BACK_FROM ? 1 : 0; press(''); } }
+  draw(); requestAnimationFrame(tick);
 }
-Promise.all([load(SHEET_URL), load(TILES_URL)]).then(([vk, tiles]) => {
-  TILES = tiles;
-  // the sheet's background is pure black; make it transparent once
-  sheetCv = document.createElement('canvas'); sheetCv.width = vk.width; sheetCv.height = vk.height; const c = sheetCv.getContext('2d'); c.drawImage(vk, 0, 0);
-  const id = c.getImageData(0, 0, vk.width, vk.height), px = id.data; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] === 0) px[i + 3] = 0; c.putImageData(id, 0, 0);
-  for (const k in ANIM) for (const f of ANIM[k].frames) for (const q of f) if (q.fit) { let [x, y, w, h] = q.r, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (px[(yy * vk.width + xx) * 4 + 3]) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } if (x1 >= 0) { q.r = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; q.dx = -Math.round(q.r[2] / 2); q.dy = -q.r[3] + q.lift; } }
-  { // a second copy of the sheet in which the three front bodies have their heads cut out along the loose head's outline
-    SHEETNH = document.createElement('canvas'); SHEETNH.width = vk.width; SHEETNH.height = vk.height; const nc = SHEETNH.getContext('2d'); nc.drawImage(sheetCv, 0, 0);
-    const nd = nc.getImageData(0, 0, vk.width, vk.height), q = nd.data, W = vk.width;
-    for (const [cx, cy] of [[0, 40], [32, 40], [64, 40]]) for (let y = 0; y < 14; y++) for (let x = 0; x < 11; x++) if (px[((43 + y) * W + 233 + x) * 4 + 3]) q[((cy + 3 + y) * W + cx + 13 + x) * 4 + 3] = 0;
-    nc.putImageData(nd, 0, 0); }
-  SHEET = sheetCv; buildStrips(); requestAnimationFrame(tick);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPose('tour');
+load(TILES_URL).then(tiles => {
+  TILES = tiles; SPR = decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0)));
+  for (let p = 0; p < 5; p++) { SHEETS.push(paint(SPR, p)); const b = el('button', { className: 'swatch', title: 'Palette ' + (p + 1) }); b.dataset.p = p; b.setAttribute('aria-label', 'Palette ' + (p + 1)); for (const i of [9, 13, 5, 3]) { const c = SPR.pal[p][i]; b.append(el('i', { style: 'background:rgb(' + c.join(',') + ')' })); } b.addEventListener('click', () => setPalette(p)); $('palettes').append(b); }
+  for (const [title, keys] of BUTTONS) { const row = el('div', { className: 'row' }); for (const k of keys) { const s = SEQS[k], b = el('button', { textContent: k === 'stand' ? 'Stand' : k === 'tour' ? 'Walk a lap' : s.label + (s.id ? '' : ' *') }); b.dataset.key = k; b.setAttribute('aria-pressed', 'false'); if (s && s.id) b.title = 'Sequence ' + s.id + ' and ' + (s.id + 1); b.addEventListener('click', () => setAnim(k)); row.append(b); } $('anims').append(el('h3', {}, title), row); }
+  buildTable(); setPalette(0); setAnim('stand'); requestAnimationFrame(tick);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setAnim('tour');
 });
-window.__viking = { hero, ANIM, setPose };
+window.__viking = { hero, FRAMES, SEQS, setAnim, showFrame, setPalette, current, drawFrame };
 })();
 </script>

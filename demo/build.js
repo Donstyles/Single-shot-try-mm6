@@ -1,5 +1,9 @@
-// Builds demo/viking.html from demo/viking_src.html by embedding the two images it uses.
+// Builds demo/viking.html from demo/viking_src.html by embedding the sprite file, the frame and sequence tables and the ground tiles.
+// The tables come from demo/tools/extract_tables.js.
 const fs = require('fs'), path = require('path'), d = __dirname;
-const uri = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
-const html = fs.readFileSync(path.join(d, 'viking_src.html'), 'utf8').replace('__VIKING__', uri(path.join(d, 'viking_sheet.png'))).replace('__TILES__', uri(path.join(d, '..', 'assets', 'tiles32.png')));
+const b64 = f => fs.readFileSync(f).toString('base64');
+const html = fs.readFileSync(path.join(d, 'viking_src.html'), 'utf8')
+  .replace('__SPR__', () => b64(path.join(d, 'Viking_F1.spr')))
+  .replace('__TABLES__', () => fs.readFileSync(path.join(d, 'viking_tables.json'), 'utf8'))
+  .replace('__TILES__', () => 'data:image/png;base64,' + b64(path.join(d, '..', 'assets', 'tiles32.png')));
 fs.writeFileSync(path.join(d, 'viking.html'), html); console.log('built demo/viking.html', Math.round(html.length / 1024) + 'KB');
