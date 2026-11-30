@@ -88,6 +88,16 @@ Opening `index.html` straight from disk still works; only the install and offlin
   monsters are palette variants generated at load; small item and prop sprites the sheets do not cover are
   drawn from pixel maps in `src/01_assets.js`.
 
+## Block concept
+
+`concept/castle.html` is a proof of concept for the next look of the world: one map built from stacked half-height
+blocks instead of one height per tile, so walls can have full-height doorways, passages inside them, recessed
+balconies, wall-walks behind battlements, overhangs and clefts. It has a castle with towers, a gatehouse, a keep, a
+cloister and a gallery in a wall; timber houses; a quarter of flat-roofed desert houses; and a cliff. Eight colour
+sets (meadow, autumn, snow, swamp, sandstone, desert, cavern, lava) recolour the same blocks, and trees, palms, cacti
+and mushrooms are assembled from the pack's bushes. Build it with `node concept/build.js`. The game itself still uses
+the height field.
+
 ## Building
 
 ```bash
