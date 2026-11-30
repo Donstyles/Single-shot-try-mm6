@@ -71,9 +71,9 @@ footer a { color: var(--ink); }
   </section>
 
   <section class="notes">
-    <div><h3>How the sheet works</h3><p>Most of it is parts: bodies without arms, loose heads, and about a hundred arm pieces at different angles. The game this format comes from builds each frame from a body plus arms, using two data tables that are not in the picture.</p></div>
-    <div><h3>What is exact here</h3><p>Body frames keep their original 32 &times; 40 cells, so feet and heads sit where the artist put them. One complete figure on the sheet is a bare body with arms drawn over it, pixel for pixel; subtracting the body leaves those arms exactly where they attach, and they are used on every front-facing step. The back views carry no arms, as in the artist&rsquo;s complete back figure. Kneeling and lying poses are used as drawn; the reel from a blow is an upper body joined to its skirt.</p></div>
-    <div><h3>What is missing</h3><p>Arm swing. With one measured arm pose the legs step while the arms hold still. The loose arm pieces would give the swing, attacks and spell-casting, but which piece goes where, and what is drawn over what, is in the tables. I guessed at that before and it looked wrong, so it is left out.</p></div>
+    <div><h3>How the sheet works</h3><p>Most of it is parts: bodies without arms, loose heads, and about a hundred arm pieces fanned through every angle. A frame is stacked in a fixed order: far arm, body, near arm, and the head last, so the top of the arm tucks under it. That is what the loose heads are for; each is the head of one pose, level, bowed or thrown back, front and back.</p></div>
+    <div><h3>What is measured</h3><p>One complete figure on the sheet is a bare body with arms drawn over it, pixel for pixel. Fitting the loose arm pieces to those arms gives the two shoulder points and the stacking order, and the loose head matches every body at one fixed spot. Every arm here is pinned by its shoulder end to those points. Kneeling and lying poses are used as drawn; the reel from a blow is an upper body joined to its skirt.</p></div>
+    <div><h3>What is inferred</h3><p>Which arm angle goes with which step, and the back views: there is no complete back figure with arms to measure, so they use the same pieces mirrored about the head&rsquo;s centre line. Attacks and spell-casting need the format&rsquo;s animation tables and are not attempted.</p></div>
   </section>
 
   <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
@@ -89,20 +89,29 @@ const load = url => new Promise((res, rej) => { const im = new Image(); im.onloa
 // ---- animation data: every frame is a list of sheet rectangles placed relative to the feet (0,0) ----
 // cell(col,row): a whole 32x40 cell from the top two rows, anchored at its feet point (17,38)
 const cell = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: 'body, row ' + (r + 1) + ' col ' + (c + 1) });
-// The arms come from the artist. One complete figure on the sheet (row 1, column 2) is exactly the bare body in row 2,
-// column 2 with two arms drawn over it. Subtracting the body from it leaves those arms where the artist attached them;
-// the three front-facing bodies share an identical upper half, so the same arms sit correctly on each of them.
-// The artist's complete back-facing figure shows no arms at all, so the back views are the bodies as drawn.
-const ARMS = { ov: 1, r: [32, 0, 32, 40], dx: -17, dy: -38, name: 'arms, lifted from the complete figure in row 1 col 2' };
+// How a standing or walking frame is built, all of it measured on the sheet rather than placed by eye:
+//  - the loose front head matches the head of every front body at cell (13,3) pixel for pixel; the back head likewise;
+//  - one complete figure (row 1, col 2) is the bare body of row 2, col 2 with two arms drawn over it. Fitting the loose
+//    arm pieces to those arms puts the near shoulder at cell (20.2, 17.4) and the far shoulder at (12.8, 15.2);
+//  - the fit also shows the order: far arm, body, near arm, then the head on top (the arm's top pixels hide under it).
+// Every arm piece is pinned so that its own shoulder end sits on that shoulder point. The pins below are the results.
+// The back views use the same pieces mirrored about the head's centre line (x = 18).
+const part = (x, y, w, h, cx, cy, name, fl) => ({ r: [x, y, w, h], dx: cx - 17, dy: cy - 38, name, fl: fl ? 1 : 0 });
+const HEAD_F = part(233, 43, 11, 14, 13, 3, 'head, front'), HEAD_B = part(233, 27, 11, 12, 13, 3, 'head, back');
+const NEAR = { back: part(160, 84, 7, 13, 19, 16, 'near arm, swung back'), down: part(113, 84, 6, 13, 19, 16, 'near arm, down'), fwd: part(63, 85, 8, 12, 15, 15, 'near arm, swung forward') };
+const FAR_FWD = part(137, 85, 7, 9, 8, 14, 'far arm, swung forward');
+const BNEAR = { back: part(135, 108, 6, 11, 12, 16, 'near arm, trailing (mirrored)', 1), down: part(113, 84, 6, 13, 11, 16, 'near arm, down (mirrored)', 1), fwd: part(160, 84, 7, 13, 10, 16, 'near arm, swung forward (mirrored)', 1) };
+const BFAR = part(137, 85, 7, 9, 21, 14, 'far arm, trailing (mirrored)', 1);
 // a whole pose stands on its own lowest drawn row: the rectangle is trimmed to the pixels inside it when the sheet loads
 const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name, fit: 1, lift: lift || 0 });
 const ANIM = {
-  frontIdle: { fps: 1, frames: [[cell(2, 1), ARMS]] },
-  // step order read off the feet: far foot forward, feet together, near foot forward, feet together
-  frontWalk: { fps: 7, frames: [[cell(0, 1), ARMS], [cell(2, 1), ARMS], [cell(1, 1), ARMS], [cell(2, 1), ARMS]] },
-  backIdle: { fps: 1, frames: [[cell(6, 1)]] },
+  frontIdle: { fps: 1, frames: [[cell(2, 1), NEAR.down, HEAD_F]] },
+  // step order read off the feet: far foot forward, feet together, near foot forward, feet together.
+  // The first frame is the artist's own pairing (far foot and far arm forward, near arm back).
+  frontWalk: { fps: 7, frames: [[FAR_FWD, cell(0, 1), NEAR.back, HEAD_F], [cell(2, 1), NEAR.down, HEAD_F], [cell(1, 1), NEAR.fwd, HEAD_F], [cell(2, 1), NEAR.down, HEAD_F]] },
+  backIdle: { fps: 1, frames: [[cell(6, 1), BNEAR.down, HEAD_B]] },
   // back view: left foot forward, drawing back, left foot behind, feet together
-  backWalk: { fps: 7, frames: [[cell(3, 1)], [cell(4, 1)], [cell(5, 1)], [cell(6, 1)]] },
+  backWalk: { fps: 7, frames: [[cell(3, 1), BNEAR.back, HEAD_B], [cell(4, 1), BNEAR.down, HEAD_B], [BFAR, cell(5, 1), BNEAR.fwd, HEAD_B], [cell(6, 1), BNEAR.down, HEAD_B]] },
   face: { fps: 1, frames: [[cell(2, 0)]] },
   kneelF: { fps: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')]] },
   kneelB: { fps: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')]] },
@@ -112,7 +121,7 @@ const ANIM = {
   // upper body one above the other, joined here with the waist tucked five rows into the skirt.
   reel: { fps: 1, frames: [[{ r: [134, 176, 23, 16], dx: -12, dy: -16, name: 'reeling skirt' }, { r: [134, 156, 23, 19], dx: -12, dy: -30, name: 'reeling upper body' }]] },
 };
-const STRIPS = [['Walk, facing front (bodies + the artist\u2019s arms)', 'frontWalk'], ['Walk, facing away', 'backWalk'], ['Whole poses', ['frontIdle', 'face', 'kneelF', 'kneelB', 'fallF', 'fallB', 'reel']]];
+const STRIPS = [['Walk, facing front: far arm, body, near arm, head', 'frontWalk'], ['Walk, facing away: the same pieces mirrored', 'backWalk'], ['Whole poses', ['frontIdle', 'face', 'kneelF', 'kneelB', 'fallF', 'fallB', 'reel']]];
 
 // ---- stage: a small meadow from the tile pack ----
 const N = 14, T = { GRASS: 40, DIRT: 0, DIRT2: 3, LUSH: 22 };
@@ -131,7 +140,7 @@ const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? null : map[y * N + x
 
 const stage = $('stage'), sx = stage.getContext('2d'), SW = stage.width, SH = stage.height; let OX = SW / 2 - 16, OY = 26; // the view follows the character
 const scr = (x, y, h) => [Math.round(OX) + (x - y) * 16, Math.round(OY) + (x + y) * 8 - h * 8];
-let SHEET, TILES, sheetCv, ARMCV;
+let SHEET, SHEETF, TILES, sheetCv;
 const tileIm = (k, dx, dy) => sx.drawImage(TILES, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, Math.round(dx), Math.round(dy), 32, 32);
 
 // ---- the character ----
@@ -152,7 +161,7 @@ function currentAnim() {
   return b ? 'backIdle' : 'frontIdle';
 }
 function frameOf(name, t) { const a = ANIM[name], n = a.frames.length; let i = Math.floor(t * a.fps); i = a.hold ? Math.min(n - 1, i) : i % n; return a.frames[i]; }
-function drawFrame(ctx, frame, fx, fy, flip) { ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); if (flip) ctx.scale(-1, 1); for (const p of frame) { if (p.ov) ctx.drawImage(ARMCV, p.dx, p.dy); else ctx.drawImage(SHEET, p.r[0], p.r[1], p.r[2], p.r[3], p.dx, p.dy, p.r[2], p.r[3]); } ctx.restore(); }
+function drawFrame(ctx, frame, fx, fy, flip) { ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); if (flip) ctx.scale(-1, 1); for (const p of frame) { if (p.fl) ctx.drawImage(SHEETF, SHEET.width - p.r[0] - p.r[2], p.r[1], p.r[2], p.r[3], p.dx, p.dy, p.r[2], p.r[3]); else ctx.drawImage(SHEET, p.r[0], p.r[1], p.r[2], p.r[3], p.dx, p.dy, p.r[2], p.r[3]); } ctx.restore(); }
 
 // ---- input ----
 const held = new Set();
@@ -226,10 +235,7 @@ Promise.all([load(SHEET_URL), load(TILES_URL)]).then(([vk, tiles]) => {
   sheetCv = document.createElement('canvas'); sheetCv.width = vk.width; sheetCv.height = vk.height; const c = sheetCv.getContext('2d'); c.drawImage(vk, 0, 0);
   const id = c.getImageData(0, 0, vk.width, vk.height), px = id.data; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] === 0) px[i + 3] = 0; c.putImageData(id, 0, 0);
   for (const k in ANIM) for (const f of ANIM[k].frames) for (const q of f) if (q.fit) { let [x, y, w, h] = q.r, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (px[(yy * vk.width + xx) * 4 + 3]) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } if (x1 >= 0) { q.r = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; q.dx = -Math.round(q.r[2] / 2); q.dy = -q.r[3] + q.lift; } }
-  { // the artist's arms: every pixel of the complete figure (cell 1,0) that the bare body (cell 1,1) does not already have, above the feet
-    ARMCV = document.createElement('canvas'); ARMCV.width = 32; ARMCV.height = 40; const ac = ARMCV.getContext('2d'), out = ac.createImageData(32, 40), W = vk.width;
-    for (let y = 13; y < 30; y++) for (let x = 0; x < 32; x++) { const f = (y * W + 32 + x) * 4, b0 = ((y + 40) * W + 32 + x) * 4, o = (y * 32 + x) * 4; if (px[f + 3] && !(px[b0 + 3] && px[f] === px[b0] && px[f + 1] === px[b0 + 1] && px[f + 2] === px[b0 + 2])) { out.data[o] = px[f]; out.data[o + 1] = px[f + 1]; out.data[o + 2] = px[f + 2]; out.data[o + 3] = 255; } }
-    ac.putImageData(out, 0, 0); }
+  SHEETF = document.createElement('canvas'); SHEETF.width = vk.width; SHEETF.height = vk.height; { const f = SHEETF.getContext('2d'); f.translate(vk.width, 0); f.scale(-1, 1); f.drawImage(sheetCv, 0, 0); }
   SHEET = sheetCv; buildStrips(); requestAnimationFrame(tick);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPose('tour');
 });
