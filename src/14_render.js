@@ -254,6 +254,7 @@ function drawEntity(ctx, e, camX, camY, time) {
     let frame = P_.mv ? ((time * 8) | 0) & 1 : ((time * 2 + e.i * 0.5) | 0) & 1;
     const down = !canAct(ch);
     shadowAt(ctx, fx, fy, 8);
+    if (UNITS[HERO_UNIT]) { drawHeroUnit(ctx, e.i, v, ch, fx, fy, time, P_.sel === e.i && G.mode === 'play' && !down); return; }
     if (v.atk > 0) { const k = v.atk / 0.28; frame = k > 0.5 ? 2 : 3; const lunge = Math.sin((1 - k) * Math.PI) * (v.ranged ? 2 : 10); fx += Math.round(v.adx * lunge); fy += Math.round(v.ady * lunge); }
     const sheet = charSheet(ch.tint), back = v.face & 2 ? 1 : 0, flip = !!(v.face & 1), row = ch.row + back;
     if (down) ctx.globalAlpha = 0.45;

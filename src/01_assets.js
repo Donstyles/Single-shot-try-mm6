@@ -195,6 +195,7 @@ function fogSheet(tint, idx, col) {
 const CRIT_SHEETS = {};
 function critSheet(tint) { const key = tint ? JSON.stringify(tint) : '-'; return CRIT_SHEETS[key] || (CRIT_SHEETS[key] = recolor(IMG.critters, tint)); }
 function buildSprites() {
+  buildUnits();
   WSPR = {};
   for (const k in WORLD_ART) { const c = mkCanvas(16, 17); drawArt(c.getContext('2d'), WORLD_ART[k], 0, 0, TIER_PAL[0]); WSPR[k] = c; }
   let c = mkCanvas(16, 17); c.getContext('2d').drawImage(IMG.chars, 0, 32 * 17, 16, 17, 0, 0, 16, 17); WSPR.tomb = c;

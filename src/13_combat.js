@@ -71,12 +71,14 @@ function heroStrike(i, mo, ranged) {
 function doMelee(i, mo) {
   const P_ = G.party, ch = P_.members[i], v = P_.vis[i];
   const a = aimVec(v, mo.x, mo.y); v.atk = 0.28; v.adx = a[0]; v.ady = a[1]; v.ranged = false; v.face = facingFrom(mo.x - v.x, mo.y - v.y, v.face);
+  { const w = weaponOf(ch, false), d = w && ITEMS[w.id]; heroAct(v, !d ? 'punch' : d.skill === 'spear' ? 'thrust' : 'swing', mo); }
   sfx('swing'); heroStrike(i, mo, false);
   ch.rec = recoveryTime(ch, false); selectNextReady();
 }
 function doRanged(i, mo) {
   const P_ = G.party, ch = P_.members[i], v = P_.vis[i];
   const a = aimVec(v, mo.x, mo.y); v.atk = 0.28; v.adx = a[0]; v.ady = a[1]; v.ranged = true; v.face = facingFrom(mo.x - v.x, mo.y - v.y, v.face);
+  heroAct(v, 'bow', mo);
   const shots = skm(ch, 'bow') >= 3 ? 2 : 1;
   for (let k = 0; k < shots; k++) launch({ x: v.x, y: v.y, mon: mo, col: '#e8e0d0', col2: '#946d39', speed: 16, delay: k * 0.12, onHit: () => { if (mo.hp > 0) heroStrike(i, mo, true); } });
   sfx('bow'); ch.rec = recoveryTime(ch, true); selectNextReady();
@@ -294,7 +296,7 @@ function castSpell(i, id, o) {
   if (s.tgt === 'ally' && o.ally == null) { startPick({ type: 'ally', label: s.name + ': choose a companion (1–4 or click a portrait)', cb: a => castSpell(i, id, Object.assign({}, o, { ally: a })) }); return 'pick'; }
   if (s.tgt === 'tile' && !o.tile) { startPick({ type: 'tile', label: s.name + ': choose a spot', cb: t => castSpell(i, id, Object.assign({}, o, { tile: t })) }); return 'pick'; }
   if (s.tgt === 'item' && !o.item) { startPick({ type: 'item', label: s.name + ': choose an item in ' + ch.name + '’s pack', who: i, cb: it => castSpell(i, id, Object.assign({}, o, { item: it })) }); return 'pick'; }
-  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
+  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; heroAct(v, 'release'); addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
   if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fails under the curse!', 'bad'); sfx('fizzle'); return true; }
   const hz = heroZ(v);
   const K = s.kind;

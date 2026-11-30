@@ -1,5 +1,5 @@
-// Reads the unit shape table (TYPE2.SHP) and its sequence table (TYPE3.SEQ) and writes demo/viking_tables.json:
-// the frame definitions and the animation sequences the demo plays.
+// Reads the unit shape table (TYPE2.SHP) and its sequence table (TYPE3.SEQ) and writes assets/units/type2.json:
+// the frame definitions and the animation sequences that the game and the sprite demo play.
 //
 //   node demo/tools/extract_tables.js <TYPE2.SHP> <TYPE3.SEQ>
 //
@@ -77,7 +77,7 @@ const aimed = (key, label, id) => AIM.map((a, i) => [key + i, label, id + i * 2]
 const WANT = [['walk', 'Walk', 6], ['walkFast', 'Walk, hasted', 8], ['walkSlow', 'Walk, slowed', 10], ['float', 'Float', 18], ['spin', 'Spin', 42], ['critical', 'Critical', 44], ['defend', 'Defend', 46],
   ['evade', 'Evade', 48], ['hurt', 'Taking damage', 50], ['down', 'Knocked out', 52], ['jumpUp', 'Jump up', 56], ['jumpDown', 'Jump down', 58], ['highJump', 'High jump', 60], ['land', 'Landing', 64], ['charge', 'Charging', 68],
   ['frozen', 'Frozen', 70], ['sleep', 'Sleep', 72], ['confused', 'Confused', 74], ['sing', 'Singing', 80], ['dance', 'Dancing', 82], ['cast', 'Cast', [[84, 1], [86, 4], [88, 1]]], ['pickup', 'Pick up', 102], ['death', 'Death', 104], ['revive', 'Revive', 106],
-  ['shake', 'Shaken', 112], ['teleport', 'Teleport', 120],
+  ['release', 'Release a spell', 88], ['shake', 'Shaken', 112], ['teleport', 'Teleport', 120],
   ...aimed('punch', 'Punch', 122), ...aimed('swing', 'Swing', 128), ...aimed('thrust', 'Thrust', 154), ...aimed('shoot', 'Shoot', 160), ...aimed('bow', 'Draw a bow', 166), ...aimed('block', 'Shield block', 176),
   ['throw', 'Throw', 152], ['book', 'Read a spell', 172], ['harp', 'Play an instrument', 174], ['switch', 'Flip a switch', 200], ['armsUp', 'Two arms up', 202], ['armUp', 'One arm up', 204], ['spinPunch', 'Spin punch', 206],
   ['pummel', 'Pummel', 208], ['layHands', 'Lay on hands', 210], ['rush', 'Rush', 212], ['collapse', 'Fall to critical', 218], ['danceEnd', 'Dance finish', 222], ['steal', 'Steal', 226], ['stealHeart', 'Steal heart', 228]];
@@ -99,7 +99,7 @@ if (require.main === module) {
     seqs[key] = { label, id: typeof spec === 'number' ? spec : spec[0][0], chain: typeof spec === 'number' ? 0 : spec.map(c => c[0]), f, b };
   }
   const out = { lower: shp.lower, frames: shp.frames, seqs };
-  const file = path.join(__dirname, '..', 'viking_tables.json');
+  const file = path.join(__dirname, '..', '..', 'assets', 'units', 'type2.json');
   fs.writeFileSync(file, JSON.stringify(out)); console.log('wrote', file, shp.frames.length, 'frames,', Object.keys(seqs).length, 'sequences,', fs.statSync(file).size, 'bytes');
 }
 module.exports = { parseSHP, parseSEQ, compile };

@@ -3,7 +3,7 @@ let KEYS = {};
 let lastT = 0, mouse = { x: 0, y: 0, in: false };
 function animTick(dt) {
   const P_ = G.party, m = G.map; if (!P_ || !m) return;
-  for (const v of P_.vis) { if (v.atk > 0) v.atk -= dt; if (v.flash > 0) v.flash -= dt; }
+  for (const v of P_.vis) { if (v.atk > 0) v.atk -= dt; if (v.flash > 0) v.flash -= dt; if (v.act) { v.actT += dt; if (v.actT > 3) v.act = null; } }
   let gone = false;
   for (const mo of m.mons) { if (mo.flash > 0) mo.flash -= dt; if (mo.atk > 0) mo.atk -= dt; if (mo.alertT > 0) mo.alertT -= dt; if (mo.dieT) { mo.dieT -= dt; if (mo.dieT <= 0) { mo.dieT = 0; mo.gone = true; gone = true; } } }
   if (gone) { if (G.target && G.target.gone) G.target = null; m.mons = m.mons.filter(o => !o.gone); rebuildOcc(m); }

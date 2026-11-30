@@ -6,7 +6,13 @@ const srcs = fs.readdirSync('src').filter(f => f.endsWith('.js')).sort();
 const assets = {};
 for (const f of fs.readdirSync('assets')) if (f.endsWith('.png'))
   assets[f.replace('.png', '')] = 'data:image/png;base64,' + fs.readFileSync('assets/' + f).toString('base64');
-const js = '(function(){\n"use strict";\nconst ASSET_DATA=' + JSON.stringify(assets) + ';\n' +
+// Unit sprites: sheets in the 256-wide unit format, plus the frame and sequence tables of their type.
+const units = { spr: {}, tables: {} };
+if (fs.existsSync('assets/units')) for (const f of fs.readdirSync('assets/units')) {
+  if (f.endsWith('.spr')) units.spr[f.replace('.spr', '')] = fs.readFileSync('assets/units/' + f).toString('base64');
+  if (f.endsWith('.json')) units.tables[f.replace('.json', '')] = JSON.parse(fs.readFileSync('assets/units/' + f, 'utf8'));
+}
+const js = '(function(){\n"use strict";\nconst ASSET_DATA=' + JSON.stringify(assets) + ';\nconst UNIT_DATA=' + JSON.stringify(units) + ';\n' +
   srcs.map(f => '// ---- ' + f + '\n' + fs.readFileSync('src/' + f, 'utf8')).join('\n') + '\n})();';
 const css = fs.readFileSync('src/style.css', 'utf8');
 const body = fs.readFileSync('src/body.html', 'utf8');

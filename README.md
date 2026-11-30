@@ -75,7 +75,15 @@ Opening `index.html` straight from disk still works; only the install and offlin
   from the pack's stone, plank and ice blocks; sand, snow, lava, mire and coloured roofs are recoloured copies
   made at load. `tools/pack_assets.py` packs the downloaded pack into `assets/tiles32.png` and
   `assets/critters.png`.
-- **Heroes, townsfolk, other monsters and the interface** come from the sprite sheets in `assets/`
+- **The party on the map** is one fully animated unit sprite, “Viking F-1” by **LIJJ** (from the ffhacktics.com
+  sprite community), in the unit-sheet format of Final Fantasy Tactics: `assets/units/viking_f1.spr`. Each frame is
+  assembled from the sheet by the format’s shape table and animated by its sequence table
+  (`assets/units/type2.json`, made by `demo/tools/extract_tables.js` from the game’s `TYPE2.SHP` and `TYPE3.SEQ`,
+  which are not kept here). The four heroes wear four of the sprite’s palettes. They walk, strike by weapon and by
+  the height of the target, draw a bow, cast, flinch, kneel when badly hurt and fall. `src/09a_units.js` holds the
+  loader and player; `demo/viking.html` is a workbench that shows every frame and sequence. This sprite is another
+  artist’s work and needs their permission before any public release.
+- **Townsfolk, other monsters, portraits and the interface** come from the sprite sheets in `assets/`
   (`chars.png`, `charso.png`, `ui.png`, `marks.png`), drawn at double size to match the larger tiles. Extra
   monsters are palette variants generated at load; small item and prop sprites the sheets do not cover are
   drawn from pixel maps in `src/01_assets.js`.
