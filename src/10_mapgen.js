@@ -1,21 +1,21 @@
 // ===== Map generation: outdoor regions (seeded terrain + stamped towns/roads/POIs) and dungeons =====
 const BIOME = {
-  meadow: { g: T.GRASS, g2: T.DIRT, g2at: 0.8, road: T.PATH, liq: T.WATER, liqAt: 0.3, beach: T.SAND, amp: 2.2, base: 4, town: T.SLAB1,
-    props: [[P.TREE1, 2.5, 'f'], [P.TREE2, 0.6, 'f'], [P.TREE1, 22, 'F'], [P.BERRY, 1.1], [P.FLOWER, 0.9], [P.ROCKS, 0.8], [P.BOULDER, 0.4], [P.STUMP, 0.4], [P.REEDS, 14, 'w'], [P.LILY, 4, 'L']] },
-  forest: { g: T.DRY, g2: T.GRASS, g2at: 0.55, road: T.SPATH, liq: T.WATER, liqAt: 0.25, amp: 2.4, base: 4, town: T.SLAB3,
-    props: [[P.TREE1, 6, 'f'], [P.TREE2, 3, 'f'], [P.TREE1, 34, 'F'], [P.TREE2, 10, 'F'], [P.STUMP, 1.5], [P.LOG, 0.8], [P.MUSHROOM, 1.1], [P.BERRY, 1.2], [P.FLOWER, 0.6], [P.ROCKS, 0.6], [P.REEDS, 10, 'w']] },
-  swamp: { g: T.GRASS, g2: T.DIRT, g2at: 0.5, road: T.SLAB3, liq: T.SWAMP, liqAt: 0.44, amp: 1.6, base: 3, town: T.SLAB3,
-    props: [[P.DEADBUSH, 5], [P.TREE3, 6], [P.REEDS, 16, 'w'], [P.MUSHROOM, 1.6], [P.BONES, 0.5], [P.STUMP, 1], [P.BERRY, 0.5], [P.LILY, 5, 'L']] },
-  desert: { g: T.SAND, g2: T.STONE, g2at: 0.85, road: T.SLAB4, liq: T.WATER, liqAt: 0.12, amp: 3.0, base: 4, town: T.SLAB4,
-    props: [[P.CACTUS, 2.4], [P.ROCKS, 1.6], [P.BOULDER, 0.8], [P.DEADBUSH, 1.6], [P.BONES, 0.5], [P.FLOWER, 0.25]] },
-  snow: { g: T.SNOW, g2: T.ICE, g2at: 0.72, road: T.SLAB2, liq: T.WATER, liqAt: 0.22, amp: 2.8, base: 4, town: T.SLAB2,
-    props: [[P.CRYSTAL, 1.2], [P.SPIKE, 1.2], [P.TREE3, 3.5], [P.BOULDER, 1], [P.ROCKS, 1], [P.STUMP, 0.5]] },
-  volcanic: { g: T.STONE, g2: T.DIRT, g2at: 0.62, road: T.SLAB2, liq: T.LAVA, liqAt: 0.36, amp: 3.0, base: 4, town: T.SLAB2,
-    props: [[P.SPIKE, 3.5], [P.BOULDER, 1.6], [P.FIRE, 0.5], [P.DEADBUSH, 1.6], [P.BONES, 1], [P.ROCKS, 1.4]] },
-  coast: { g: T.GRASS, g2: T.SAND, g2at: 0.7, road: T.PATH, liq: T.WATER, liqAt: 0.46, beach: T.SAND, amp: 2.0, base: 3, town: T.SLAB1,
-    props: [[P.TREE1, 3, 'f'], [P.TREE2, 14, 'F'], [P.REEDS, 12, 'w'], [P.ROCKS, 1.2], [P.BERRY, 0.8], [P.FLOWER, 1], [P.BOULDER, 0.5], [P.LILY, 2, 'L']] },
-  shadow: { g: T.DIRT, g2: T.STONE, g2at: 0.6, road: T.SLAB2, liq: T.SWAMP, liqAt: 0.3, amp: 2.6, base: 4, town: T.SLAB2,
-    props: [[P.TREE3, 8], [P.TOMB, 1.4], [P.BONES, 1.8], [P.SPIKE, 1.8], [P.DEADBUSH, 4], [P.MUSHROOM, 1], [P.BOULDER, 0.8]] },
+  meadow: { g: T.GRASS, g2: T.DGRASS, g2at: 0.74, road: T.PATH, liq: T.WATER, liqAt: 0.3, beach: T.SAND, amp: 1.3, base: 3, town: T.SLAB1,
+    props: [[P.TREE1, 2.5, 'f'], [P.TREE2, 0.6, 'f'], [P.TREE1, 22, 'F'], [P.BUSH1, 3, 'F'], [P.BERRY, 1.1], [P.FLOWER, 0.9], [P.TUFT, 3], [P.FERN, 0.5], [P.PETALS, 0.8], [P.ROCKS, 0.7], [P.BOULDER, 0.4], [P.STUMP, 0.4], [P.BUSH2, 0.5], [P.REEDS, 14, 'w'], [P.LILY, 3, 'L'], [P.WROCK, 1.5, 'L']] },
+  forest: { g: T.GRASS, g2: T.DGRASS, g2at: 0.46, road: T.SPATH, liq: T.WATER, liqAt: 0.25, amp: 1.4, base: 3, town: T.SLAB3,
+    props: [[P.TREE1, 6, 'f'], [P.TREE2, 3, 'f'], [P.TREE1, 30, 'F'], [P.TREE2, 12, 'F'], [P.BUSH3, 4, 'F'], [P.STUMP, 1.5], [P.LOG, 0.8], [P.LOGPILE, 0.3], [P.MUSHROOM, 1.1], [P.BERRY, 1.2], [P.FLOWER, 0.6], [P.FERN, 2.5], [P.BUSH1, 1.5], [P.HEDGE, 0.8], [P.TUFT, 3], [P.ROCKS, 0.6], [P.REEDS, 10, 'w'], [P.WROCK2, 2, 'L']] },
+  swamp: { g: T.DRY, g2: T.EARTH, g2at: 0.5, road: T.SLAB3, liq: T.SWAMP, liqAt: 0.44, amp: 1.0, base: 3, town: T.SLAB3,
+    props: [[P.DEADBUSH, 5], [P.TREE3, 6], [P.REEDS, 16, 'w'], [P.MUSHROOM, 1.6], [P.BONES, 0.5], [P.STUMP, 1.2], [P.LOG, 0.8], [P.HEDGE, 1.5], [P.BERRY, 0.5], [P.LILY, 4, 'L'], [P.WROCK, 2, 'L']] },
+  desert: { g: T.SAND, g2: T.STONE, g2at: 0.82, road: T.SLAB4, liq: T.WATER, liqAt: 0.12, amp: 1.7, base: 3, town: T.SLAB4,
+    props: [[P.CACTUS, 2.0], [P.BROCK, 1.2], [P.BROCK2, 1.0], [P.REDROCK, 0.8], [P.ROCKS, 1.0], [P.BOULDER, 0.5], [P.DEADBUSH, 1.8], [P.BONES, 0.5], [P.FLOWER, 0.25]] },
+  snow: { g: T.SNOW, g2: T.ICE, g2at: 0.74, road: T.SLAB2, liq: T.WATER, liqAt: 0.22, amp: 1.6, base: 3, town: T.SLAB2,
+    props: [[P.CRYSTAL, 1.2], [P.SPIKE, 1.2], [P.TREE3, 3.5], [P.BOULDER, 1.2], [P.ROCKS, 1], [P.STUMP, 0.5], [P.LOG, 0.3], [P.WROCK2, 2, 'L']] },
+  volcanic: { g: T.EARTH, g2: T.STONE, g2at: 0.55, road: T.SLAB2, liq: T.LAVA, liqAt: 0.36, amp: 1.7, base: 3, town: T.SLAB2,
+    props: [[P.SPIKE, 2.5], [P.CACTUS, 1.5], [P.REDROCK, 2], [P.BROCK, 1.2], [P.BOULDER, 1.0], [P.FIRE, 0.5], [P.DEADBUSH, 1.2], [P.BONES, 1], [P.ROCKS, 1.0]] },
+  coast: { g: T.GRASS, g2: T.SAND, g2at: 0.7, road: T.PATH, liq: T.WATER, liqAt: 0.46, beach: T.SAND, amp: 1.2, base: 3, town: T.SLAB1,
+    props: [[P.TREE1, 3, 'f'], [P.TREE2, 14, 'F'], [P.BUSH2, 2, 'F'], [P.REEDS, 12, 'w'], [P.ROCKS, 1.2], [P.BERRY, 0.8], [P.FLOWER, 1], [P.TUFT, 2], [P.PETALS, 0.6], [P.BOULDER, 0.5], [P.LILY, 2, 'L'], [P.WROCK, 2.5, 'L'], [P.WROCK2, 1.5, 'L']] },
+  shadow: { g: T.DEAD, g2: T.EARTH, g2at: 0.5, road: T.SLAB2, liq: T.SWAMP, liqAt: 0.3, amp: 1.5, base: 3, town: T.SLAB2,
+    props: [[P.TREE3, 8], [P.TOMB, 1.4], [P.BONES, 1.8], [P.SPIKE, 1.8], [P.DEADBUSH, 4], [P.MUSHROOM, 1], [P.BOULDER, 0.8], [P.STUMP, 1]] },
 };
 const GATE = { N: [40, 0], S: [40, 79], W: [0, 40], E: [79, 40] }; // N=-y, S=+y, W=-x, E=+x
 function regionNeighbor(def, dir) {
@@ -28,7 +28,7 @@ function setDecal(m, x, y, name, lvl) { const i = y * m.w + x; (m.decals[i] || (
 function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
   bw = bw || 3; bd = bd || 3;
   const fx0 = face === 'y' ? dx - (bw >> 1) : dx - bd, fy0 = face === 'y' ? dy - bd : dy - (bw >> 1); const fw = face === 'y' ? bw : bd, fh = face === 'y' ? bd : bw;
-  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = STRUCT[sid].wall; m.fix[i] = 1; }
+  for (let y = fy0; y < fy0 + fh; y++) for (let x = fx0; x < fx0 + fw; x++) { if (!inMap(m, x, y)) continue; const i = y * m.w + x; m.s[i] = sid; m.h[i] = hgt; m.p[i] = 0; m.t[i] = T.BSTONE; m.fix[i] = 1; if (fw > 2 && fh > 2 && x > fx0 && y > fy0 && x < fx0 + fw - 1 && y < fy0 + fh - 1) (m.rise || (m.rise = new Uint8Array(m.w * m.d)))[i] = 1; }
   const n = STRUCT[sid].n, top = Math.max(0, n - 1);
   if (face === 'y') {
     setDecal(m, dx, dy - 1, (decal || 'door') + 'l', 0);
@@ -38,7 +38,7 @@ function stampBuilding(m, dx, dy, face, sid, hgt, ev, sign, decal, bw, bd) {
     if (n >= 1 && !decal) { setDecal(m, dx - 1, dy - 1, 'winr', top); setDecal(m, dx - 1, dy + 1, 'winr', top); setDecal(m, dx - 2, dy + 1, 'winl', top); }
   }
   const mi = dy * m.w + dx; m.t[mi] = T.CARPET; m.h[mi] = hgt; m.p[mi] = 0; m.s[mi] = 0; m.fix[mi] = 1; m.ev[mi] = ev;
-  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + (n + 1) * 2, icon: sign, face, bid: ev.id });
+  if (sign) m.signs.push({ x: face === 'y' ? dx : dx - 1, y: face === 'y' ? dy - 1 : dy, z: hgt + n + 1, icon: sign, face, bid: ev.id });
 }
 const TOWN_SLOTS = (() => {
   const s = [];
@@ -69,7 +69,7 @@ function genRegion(def) {
     chk(eN, open.N, x, 40); chk(eS, open.S, x, 40); chk(eW, open.W, y, 40); chk(eE, open.E, y, 40);
     if (wall) {
       if (def.biome === 'coast' || def.sea) { t = T.WATER; h = liqH; }
-      else { t = def.biome === 'snow' ? T.SNOW : def.biome === 'desert' ? T.SAND : T.STONE; h = Math.max(h, B.base) + wall * 3 + ((hash2(x, y, seed) * 3) | 0); m.fix[i] = 2; }
+      else { t = def.biome === 'snow' ? T.SNOW : def.biome === 'desert' ? T.SAND : T.STONE; h = Math.max(h, B.base) + wall + 2 + ((hash2(x, y, seed) * 2) | 0); m.fix[i] = 2; }
     }
     m.t[i] = t; m.h[i] = clamp(h, 0, 30); m.v[i] = (hash2(x, y, seed + 5) * 256) | 0;
   }
@@ -93,7 +93,7 @@ function genRegion(def) {
     blds.forEach((bid, k) => {
       const b = BUILDINGS[bid]; const sl = TOWN_SLOTS[k]; if (!sl) return;
       const dx = cx + sl[0], dy = cy + sl[1];
-      if (b.kind === 'castle') { stampBuilding(m, dx, dy, 'y', 5, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind], null, 5, 4); for (const [ox, oy] of [[-2, -4], [2, -4], [-2, -1], [2, -1]]) m.s[(dy + oy) * S + dx + ox] = 11; setDecal(m, dx - 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winl', 3); setDecal(m, dx + 2, dy - 1, 'winr', 3); }
+      if (b.kind === 'castle') { stampBuilding(m, dx, dy, 'y', 5, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind], null, 5, 4); for (const [ox, oy] of [[-2, -4], [2, -4], [-2, -1], [2, -1]]) { m.s[(dy + oy) * S + dx + ox] = 11; m.rise[(dy + oy) * S + dx + ox] = 0; } setDecal(m, dx - 2, dy - 1, 'winl', 7); setDecal(m, dx + 2, dy - 1, 'winl', 7); setDecal(m, dx + 2, dy - 1, 'winr', 7); setDecal(m, dx - 2, dy - 1, 'winl', 4); setDecal(m, dx + 2, dy - 1, 'winl', 4); setDecal(m, dx + 2, dy - 1, 'winr', 4); }
       else stampBuilding(m, dx, dy, 'y', b.struct || BLD_STRUCT[b.kind] || 2, hT, { type: 'bld', id: bid }, BLD_SIGN[b.kind]);
       b.map = def.id; b.x = dx; b.y = dy;
       const row = sl[1] + 1; if (!used.includes(row)) used.push(row);
@@ -207,13 +207,13 @@ const THEME = {
   grotto: { organic: 1, floor: T.SAND, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.WATER, decor: [P.BOULDER, P.ROCKS, P.BARREL, P.CRATE, P.REEDS, P.BONES], amb: '#060c12', pools: 0.9 },
   crypt: { pillars: 1, floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.WATER, decor: [P.TOMB, P.BONES, P.TORCH, P.STATUE, P.TOMB, P.WEB], amb: '#08080e' },
   tomb: { pillars: 1, floor: T.BSAND, floor2: T.SLAB4, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.BONES, P.TORCH, P.GOLD, P.BARREL, P.TOMB], amb: '#100c06' },
-  ice: { organic: 1, floor: T.SNOW, floor2: T.ICE, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
-  lava: { organic: 1, floor: T.STONE, floor2: T.DIRT, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
+  ice: { organic: 1, floor: T.ICE, floor2: T.SNOW, wall: T.ICE, struct: 7, pool: T.WATER, decor: [P.CRYSTAL, P.SPIKE, P.CRYSTAL, P.BONES, P.BOULDER], amb: '#081018' },
+  lava: { organic: 1, floor: T.EARTH, floor2: T.STONE, wall: T.STONE, struct: 6, pool: T.LAVA, decor: [P.SPIKE, P.FIRE, P.BONES, P.BOULDER, P.SPIKE], amb: '#140606', pools: 0.7 },
   sewer: { floor: T.BSTONE, floor2: T.SLAB2, wall: T.BSTONE, struct: 3, pool: T.SWAMP, decor: [P.BARREL, P.CRATE, P.WEB, P.BONES, P.MUSHROOM], amb: '#060c0a', pools: 0.7 },
-  mine: { organic: 1, floor: T.DIRT, floor2: T.WOOD, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
+  mine: { organic: 1, floor: T.DIRT, floor2: T.EARTH, wall: T.DIRT, struct: 8, pool: T.WATER, decor: [P.CRATE, P.BARREL, P.TORCH, P.ROCKS, P.GOLD, P.BOULDER], amb: '#0c0806' },
   keep: { pillars: 1, floor: T.SLAB2, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.WATER, decor: [P.BANNER, P.TORCH, P.STATUE, P.BARREL, P.CRATE], amb: '#0a0a10', carpet: 1 },
-  bog: { organic: 1, floor: T.DIRT, floor2: T.GRASS, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
-  citadel: { pillars: 1, floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 15, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
+  bog: { organic: 1, floor: T.EARTH, floor2: T.DRY, wall: T.DIRT, struct: 8, pool: T.SWAMP, decor: [P.MUSHROOM, P.DEADBUSH, P.BONES, P.WEB, P.REEDS], amb: '#080c06', pools: 0.6 },
+  citadel: { pillars: 1, floor: T.BSTONE, floor2: T.CARPET, wall: T.BSTONE, struct: 17, pool: T.LAVA, decor: [P.TORCH, P.STATUE, P.BANNER, P.SPIKE, P.BONES], amb: '#0c0408', carpet: 1, pools: 0.5 },
   temple: { pillars: 1, floor: T.BSAND, floor2: T.SLAB1, wall: T.BSAND, struct: 4, pool: T.WATER, decor: [P.STATUE, P.TORCH, P.REEDS, P.BARREL, P.LILY], amb: '#06100e', pools: 0.8 },
 };
 function genDungeon(def) {

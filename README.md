@@ -14,7 +14,7 @@ install needed. Saves are kept in the browser's local storage.
 - **72 spells** in nine schools (Fire, Air, Water, Earth, Spirit, Mind, Body, Light, Dark).
 - **Real-time combat with a turn-based switch** (`Enter`): in turn-based mode time only moves when you act.
 - **Nine regions** (meadow, forest, coast, capital, desert, swamp, tundra, volcanic waste, shadowland), eight
-  settlements, **eighteen dungeons**, 60+ kinds of monster and seventeen bosses.
+  settlements, **eighteen dungeons**, 70+ kinds of monster and seventeen bosses.
 - **Towns** with weaponsmiths, armourers, alchemists, general stores, guilds of magic, temples, training yards,
   taverns, banks, stables and docks, town halls with monthly bounties.
 - **31 quests**: a main story in six acts, twelve promotion quests and side quests.
@@ -58,9 +58,16 @@ Opening `index.html` straight from disk still works; only the install and offlin
 
 ## Art
 
-All terrain, characters and interface pieces come from the five sprite sheets in `assets/`. Extra monsters are
-palette variants generated at load; the small item and prop sprites that the sheets do not cover are drawn in
-the same palette from pixel maps in `src/01_assets.js`.
+- **Terrain and animals:** the world is built from the
+  [32 x 32 Pixel Isometric Tiles](https://scrabling.itch.io/pixel-isometric-tiles) pack by **scrabling**
+  (115 terrain tiles, plus the wolf, stag, boar and badger). Buildings, dungeon walls and bridges are assembled
+  from the pack's stone, plank and ice blocks; sand, snow, lava, mire and coloured roofs are recoloured copies
+  made at load. `tools/pack_assets.py` packs the downloaded pack into `assets/tiles32.png` and
+  `assets/critters.png`.
+- **Heroes, townsfolk, other monsters and the interface** come from the sprite sheets in `assets/`
+  (`chars.png`, `charso.png`, `ui.png`, `marks.png`), drawn at double size to match the larger tiles. Extra
+  monsters are palette variants generated at load; small item and prop sprites the sheets do not cover are
+  drawn from pixel maps in `src/01_assets.js`.
 
 ## Building
 

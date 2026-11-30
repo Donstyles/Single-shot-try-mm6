@@ -50,9 +50,9 @@ function updateHUD(force) {
   const P_ = G.party; if (!P_ || !G.map) return;
   const now = performance.now(); if (!force && !uiDirty && now - hudT < 180) return; hudT = now; uiDirty = false;
   $('loc').textContent = G.map.name; $('clock').textContent = timeStr();
-  $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting eats 2.">' + iconHTML('food', 18) + P_.food + '</span>';
+  $('purse').innerHTML = '<span data-tip="Gold">' + iconHTML('coin', 18) + fmt(P_.gold) + '</span><span data-tip="Food. Resting uses 2.">' + iconHTML('food', 18) + P_.food + '</span>';
   let tq = null; for (const id in QUESTS) if (questState(id) === 1) { const q = QUESTS[id]; if (!tq || (q.main && !tq.main) || (questReady(id) && !tq.rdy)) { tq = { q, main: q.main, rdy: questReady(id), id }; if (q.main && tq.rdy) break; } }
-  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy && !tq.q.deliver ? 'Done \u2014 return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
+  const tr = $('track'); if (tq) { tr.hidden = false; const pr = questProgress(tq.id); tr.innerHTML = '<b>' + tq.q.name + '</b>' + (pr ? ' <span class="small">' + pr + '</span>' : '') + '<br><span class="small">' + (tq.rdy && !tq.q.deliver ? 'Done. Return to ' + NPCS[tq.q.turnin || tq.q.giver].name + '.' : tq.q.log) + '</span>'; } else tr.hidden = true;
   const bf = Object.keys(G.buffs); const left = k => { const mn = Math.max(0, Math.round(G.buffs[k].until - G.time)); return mn >= 90 ? Math.round(mn / 60) + ' hours' : mn + ' minutes'; }; const bsig = bf.map(k => k + left(k)).join(',');
   if ($('buffs')._sig !== bsig) { $('buffs')._sig = bsig; $('buffs').innerHTML = bf.map(k => '<div class="buff" data-tip="<h5>' + esc(BUFFS[k] || k) + '</h5><p>' + left(k) + ' left</p>">' + iconHTML(buffIcon(k), 18) + '</div>').join(''); }
   let h = '';
@@ -66,7 +66,7 @@ function updateHUD(force) {
       (c ? '<span class="cnd" style="background:' + CONDS[c].col + '">' + CONDS[c].n + '</span>' : '') + (canTrain(ch) ? '<span class="lvup" data-tip="Ready to train at a training yard">TRAIN</span>' : ch.skp > 0 ? '<span class="lvup" data-tip="Unspent skill points">+' + ch.skp + '</span>' : '') + '</div>';
   });
   if ($('party')._h !== h) { $('party')._h = h; $('party').innerHTML = h; }
-  $('tbbtn').classList.toggle('on', G.tb); $('tbflag').textContent = G.tb ? (tbWaiting() ? 'YOUR TURN — time is stopped' : 'TURN-BASED') : '';
+  $('tbbtn').classList.toggle('on', G.tb); $('tbflag').textContent = G.tb ? (tbWaiting() ? 'YOUR TURN: time is stopped' : 'TURN-BASED') : '';
   const ph = $('pickhint'); if (G.pick) { ph.hidden = false; ph.textContent = G.pick.label + '  (Esc cancels)'; } else ph.hidden = true;
   drawMinimap();
 }

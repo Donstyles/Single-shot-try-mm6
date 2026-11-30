@@ -63,10 +63,10 @@ const ENCH_WEAPON = ['flame', 'frost', 'spark', 'venom', 'dawn', 'vamp', 'swift'
 const ARTIFACTS = {
   art_oathkeeper: { name: 'Oathkeeper', base: 'sword4', mods: { mig: 15, acc: 10 }, wspec: 'dawn', p: 10, d: 'The blade of the first Warden. It burns the dead.' },
   art_stormcaller: { name: 'Stormcaller', base: 'bow4', mods: { acc: 20, spd: 10 }, wspec: 'spark', p: 14, d: 'Its string hums before a storm.' },
-  art_serpent: { name: "Serpent's Tooth", base: 'dagger4', mods: { spd: 20, lck: 10 }, wspec: 'venom', p: 14, d: 'A fang of green glass, always wet.' },
+  art_serpent: { name: "Serpent's Tooth", base: 'dagger4', mods: { spd: 20, lck: 10 }, wspec: 'venom', p: 14, d: 'A fang of green glass that never dries of venom.' },
   art_mountain: { name: 'Mountainbreaker', base: 'mace4', mods: { mig: 20, end: 15 }, wspec: 'slay', p: 12, d: 'Too heavy for any but the worthy.' },
   art_worldroot: { name: 'Worldroot', base: 'staff4', mods: { int: 15, per: 15, sp: 40 }, wspec: 'frost', p: 8, d: 'Cut from the oldest oak of Whisperwood.' },
-  art_gorefang: { name: 'Gorefang', base: 'axe4', mods: { mig: 18 }, wspec: 'vamp', p: 10, d: 'It drinks.' },
+  art_gorefang: { name: 'Gorefang', base: 'axe4', mods: { mig: 18 }, wspec: 'vamp', p: 10, d: 'It takes strength from the blood it spills.' },
   art_longwatch: { name: 'Longwatch', base: 'spear4', mods: { acc: 15, ac: 12 }, wspec: 'swift', p: 10, d: 'A sentinel’s spear that never tires.' },
   art_aegis: { name: 'Aegis of Highspire', base: 'shield4', mods: { rall: 20, ac: 10 }, d: 'The royal shield, emblazoned with the ember crown.' },
   art_dragonhide: { name: 'Wyrmhide Jerkin', base: 'leather4', mods: { rfire: 50, hp: 40 }, d: 'Supple, warm, and proof against flame.' },

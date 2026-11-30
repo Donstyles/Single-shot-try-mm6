@@ -39,7 +39,7 @@ function partyAttack(mo, fromClick) {
   }
   if (!adj && readyOrder().length) {
     if (fromClick) walkTo(mo.x, mo.y, { mon: mo });
-    else if (RN.time - lastFarMsg > 2.5) { lastFarMsg = RN.time; log('Out of reach \u2014 close in, or ready a bow.', 'dim'); }
+    else if (RN.time - lastFarMsg > 2.5) { lastFarMsg = RN.time; log('Out of reach. Close in, or ready a bow.', 'dim'); }
   }
   return false;
 }
@@ -95,7 +95,7 @@ function updateProjectiles(dt) {
     const nx = lerp(p.sx, tx, k), ny = lerp(p.sy, ty, k);
     const a = aimVec({ x: p.x, y: p.y }, nx, ny); if (nx !== p.x || ny !== p.y) { p.dx = a[0]; p.dy = a[1]; }
     p.x = nx; p.y = ny; p.z = lerp(p.z0, tileH(m, tx, ty) + 1, k);
-    if (p.trail && Math.random() < 0.7) FX.parts.push({ x: wpx(p.x, p.y), y: wpy(p.x, p.y, p.z) - 7, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, g: 0, life: 0.3, t: 0, col: p.trail, s: 1 });
+    if (p.trail && Math.random() < 0.7) FX.parts.push({ x: wpx(p.x, p.y), y: wpy(p.x, p.y, p.z) - 14, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, g: 0, life: 0.3, t: 0, col: p.trail, s: 2 });
     if (k >= 1 || !isFinite(p.x) || !isFinite(p.y) || p.t > 6) { p.done = true; if (p.onHit && isFinite(tx)) p.onHit(tx, ty); }
   }
   FX.projs = FX.projs.filter(p => !p.done);
@@ -157,7 +157,7 @@ function updateMonsters(dt) {
     if (mo.state === 'idle') {
       if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
-        if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'boss')); sfx('bossdie'); RN.shake = 2; }
+        if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'great foe')); sfx('bossdie'); RN.shake = 2; }
         hint('fight', IS_TOUCH ? 'Enemies! Hold <b>Attack</b> to fight with whoever is ready, tap <b>Quick</b> for a quick spell. <b>Turns</b> stops the clock for turn-based fighting.' : 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
         for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {
@@ -282,7 +282,7 @@ function castSpell(i, id, o) {
   if (s.tgt === 'tile' && !o.tile) { startPick({ type: 'tile', label: s.name + ': choose a spot', cb: t => castSpell(i, id, Object.assign({}, o, { tile: t })) }); return 'pick'; }
   if (s.tgt === 'item' && !o.item) { startPick({ type: 'item', label: s.name + ': choose an item in ' + ch.name + '’s pack', who: i, cb: it => castSpell(i, id, Object.assign({}, o, { item: it })) }); return 'pick'; }
   const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
-  if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fizzles — cursed!', 'bad'); sfx('fizzle'); return true; }
+  if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fails under the curse!', 'bad'); sfx('fizzle'); return true; }
   const hz = heroZ(v);
   const K = s.kind;
   if (K === 'bolt') {
@@ -308,7 +308,7 @@ function castSpell(i, id, o) {
     log(ch.name + ' casts ' + s.name + '.', 'spell');
   } else if (K === 'heal') {
     const amt = Math.round((s.base + s.per * pw.p) * (pw.m >= 3 ? 1.5 : pw.m >= 2 ? 1.25 : 1));
-    const tg = s.all ? [0, 1, 2, 3] : [o.ally]; if (!s.all && P_.members[o.ally].cond.dead) return castFail('Too late for healing. They need raising.');
+    const tg = s.all ? [0, 1, 2, 3] : [o.ally]; if (!s.all && P_.members[o.ally].cond.dead) return castFail('Healing cannot reach the dead. They must be raised.');
     pay(); sfx('heal'); for (const a of tg) { const c = P_.members[a], hv = P_.vis[a]; const got = healChar(c, amt); if (got > 0) addFloat(hv.x, hv.y, heroZ(hv) + 1, '+' + got, '#b6d53c'); addParts(hv.x, hv.y, heroZ(hv) + 1, 8, '#b6d53c', { rise: 25, g: -15, sp: 10 }); }
   } else if (K === 'cure') {
     const c = P_.members[o.ally]; pay(); sfx('heal'); const hv = P_.vis[o.ally];
@@ -334,7 +334,7 @@ function castSpecial(i, s, pw, o, mo, pay) {
   switch (s.sp) {
     case 'blink': {
       const t = o.tile, maxd = 4 + Math.floor(pw.p / 2);
-      if (cheb(t.x, t.y, P_.x, P_.y) > maxd) return castFail('Too far — ' + maxd + ' paces at most.');
+      if (cheb(t.x, t.y, P_.x, P_.y) > maxd) return castFail('Too far: ' + maxd + ' paces at most.');
       if (!canStand(m, t.x, t.y) || m.occ[t.y * m.w + t.x] || (!m.outdoor && !m.vis[t.y * m.w + t.x])) return castFail('You cannot land there.');
       pay(); for (const hv of P_.vis) addParts(hv.x, hv.y, heroZ(hv) + 1, 8, '#8aebf1', { sp: 30 });
       for (const tr of P_.trail) m.occ[tr.y * m.w + tr.x] = 0; P_.x = t.x; P_.y = t.y; P_.trail = [0, 1, 2, 3].map(() => ({ x: t.x, y: t.y })); m.occ[t.y * m.w + t.x] = -1;
@@ -342,18 +342,18 @@ function castSpecial(i, s, pw, o, mo, pay) {
     }
     case 'enchant': {
       const it = o.item, d = ITEMS[it.id]; if (!d.slot || it.e || d.art) return castFail('That cannot be enchanted.');
-      pay(); if (chance(15 - pw.p)) { log('The enchantment fails to take.', 'bad'); sfx('fizzle'); return true; }
-      addEnchant(it, clamp(1 + Math.floor(pw.p / 2), 1, 6)); it.idf = 1; dirty(ch); log(itemName(it) + ' — the enchantment holds!', 'good'); sfx('levelup'); return true;
+      pay(); if (chance(15 - pw.p)) { log('The enchantment does not hold.', 'bad'); sfx('fizzle'); return true; }
+      addEnchant(it, clamp(1 + Math.floor(pw.p / 2), 1, 6)); it.idf = 1; dirty(ch); log(itemName(it) + ': the enchantment holds!', 'good'); sfx('levelup'); return true;
     }
     case 'waygate': {
       if (anyHostileNear(10)) return castFail('Not with enemies so near.');
       const towns = Object.keys(G.visited).filter(t => TOWN_INFO[t]); if (!towns.length) return castFail('You have no town to return to.');
-      chooseBox('Waygate', 'Where to?', towns.map(t => [TOWN_INFO[t].name, () => { if (ch.sp < s.cost && !o.scroll) return; pay(); const reg = TOWN_INFO[t].region, tw = REGIONS[reg].towns[0]; sfx('blink'); enterMap(reg, tw.x, tw.y + 2); log('The gate closes behind you.', 'spell'); }]));
+      chooseBox('Waygate', 'Where will you go?', towns.map(t => [TOWN_INFO[t].name, () => { if (ch.sp < s.cost && !o.scroll) return; pay(); const reg = TOWN_INFO[t].region, tw = REGIONS[reg].towns[0]; sfx('blink'); enterMap(reg, tw.x, tw.y + 2); log('The gate closes behind you.', 'spell'); }]));
       return 'pick';
     }
     case 'crush': { pay(); sfx('boom'); const md = MON[mo.id]; let k = (25 + 2 * pw.p) / 100; if (md.boss) k /= 2; damageMonster(mo, Math.max(1, Math.round(mo.hp * k / Math.max(0.1, 1 - (md.res.phys || 0) / 100))), 'phys'); return true; }
     case 'deathcall': { pay(); sfx('cast_dark'); const md = MON[mo.id]; if (!md.boss && !md.undead && chance(20 + 2 * pw.p - md.lvl / 2)) { addFloat(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + 2, 'SLAIN', '#8e478c', true); mo.hp = 0; killMonster(mo); } else damageMonster(mo, 20 + roll(pw.p, 5), 'dark'); return true; }
-    case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is not dead.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
+    case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is still living.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
     case 'miracle': { pay(); sfx('levelup'); for (const c of P_.members) if (!c.cond.dead) { c.cond = {}; dirty(c); c.hp = maxHP(c); } RN.flash = 0.4; RN.flashCol = '#fff275'; return true; }
     case 'intercede': { if (G.flags.intercedeDay === dayOf()) return castFail('Intercession may be asked only once a day.'); pay(); G.flags.intercedeDay = dayOf(); for (const c of P_.members) { const sp0 = c === ch ? c.sp : null; fullRestore(c); if (sp0 != null) c.sp = sp0; } sfx('levelup'); RN.flash = 0.6; RN.flashCol = '#ffffff'; log('Light pours down. The party is made whole.', 'good'); return true; }
     case 'valor': { pay(); sfx('buff'); const mins = 180 + 60 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }

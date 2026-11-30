@@ -6,7 +6,7 @@ const EL = ['fire', 'air', 'water', 'earth'], SELF = ['spirit', 'mind', 'body'];
 bld('mh_hall', "Reeve's Hall", 'townhall', 'Reeve Aldous', { npcs: ['reeve'], town: 'millhaven' });
 bld('mh_tavern', 'The Gilded Acorn', 'tavern', 'Marta Applewhite', { town: 'millhaven', npcs: ['bard'], rumors: ['r_warren', 'r_trainers1', 'r_herbs', 'r_waystone', 'r_tb'] });
 bld('mh_weapon', "Hale's Edge", 'weapon', 'Hale the Smith', { lvl: 1 });
-bld('mh_armor', 'The Stout Buckler', 'armor', 'Odo Ironbelly', { lvl: 1 });
+bld('mh_armor', 'The Stout Buckler', 'armor', 'Odo Ironhand', { lvl: 1 });
 bld('mh_temple', 'Chapel of the Hearth', 'temple', 'Sister Wynn', {});
 bld('mh_training', 'Millhaven Drill Yard', 'training', 'Sergeant Brock', { cap: 12, teach: { skills: ['bodybuilding', 'meditation', 'learning'], rank: 2, cost: 500 } });
 bld('mh_general', "Pennywort's Sundries", 'general', 'Pip Pennywort', { lvl: 1 });
@@ -31,9 +31,9 @@ bld('tw_house2', "Hermit's Hollow", 'house', 'Old Bracken', { npcs: ['bracken'],
 bld('tw_house3', "Tinker's Cottage", 'house', 'Nimble Sorrel', { npcs: ['sorrel'] });
 // --- Port Brine (Saltcoast) ---
 bld('pb_hall', "Harbormaster's Office", 'townhall', 'Admiral Corvane', { npcs: ['corvane'], town: 'portbrine' });
-bld('pb_tavern', 'The Drowned Rat', 'tavern', 'One-Eyed Sal', { town: 'portbrine', npcs: ['sal'], rumors: ['r_grotto', 'r_sunken', 'r_armor', 'r_enchant', 'r_bank'] });
+bld('pb_tavern', 'The Mariner’s Rest', 'tavern', 'One-Eyed Sal', { town: 'portbrine', npcs: ['sal'], rumors: ['r_grotto', 'r_sunken', 'r_armor', 'r_enchant', 'r_bank'] });
 bld('pb_dock', 'Brine Docks', 'dock', 'Ferryman Tolly', { routes: [['bogwater', 150, 3], ['rimehold', 220, 5], ['amberwell', 150, 3], ['cinderwatch', 300, 5]] });
-bld('pb_weapon', "The Cutlass Rack", 'weapon', 'Mad Brannoc', { lvl: 3 });
+bld('pb_weapon', "The Cutlass Rack", 'weapon', 'Harl Brannoc', { lvl: 3 });
 bld('pb_armor', "Anchor & Mail", 'armor', 'Greta Stormhand', { lvl: 3, teach: { skills: ['shield', 'leather', 'chain', 'plate'], rank: 2, cost: 800 } });
 bld('pb_magic', "Tidewife's Remedies", 'magic', 'Tidewife Una', { lvl: 3 });
 bld('pb_temple', 'Temple of the Tides', 'temple', 'Father Marsh', {});
@@ -47,7 +47,7 @@ bld('hs_castle', 'Highspire Keep', 'castle', 'Regent Maelis', { npcs: ['regent',
 bld('hs_tavern', 'The Crowned Stag', 'tavern', 'Goodwife Elspeth', { town: 'highspire', npcs: ['elspeth'], rumors: ['r_sewers', 'r_masters', 'r_light', 'r_vault', 'r_shrine'] });
 bld('hs_weapon', 'Royal Armoury', 'weapon', 'Master Gareth', { lvl: 4 });
 bld('hs_armor', 'The Gilded Gorget', 'armor', 'Dame Hollis', { lvl: 4 });
-bld('hs_magic', "Alchemists' Row", 'magic', 'Philter Quince', { lvl: 4 });
+bld('hs_magic', "Alchemists' Row", 'magic', 'Alda Quince', { lvl: 4 });
 bld('hs_temple', 'Cathedral of Dawn', 'temple', 'High Priestess Ilyana', { npcs: ['ilyana'], teach: { skills: SELF, rank: 2, cost: 1000 } });
 bld('hs_bank', 'Crown Treasury', 'bank', 'Treasurer Vane', {});
 bld('hs_training', 'Royal Tiltyard', 'training', 'Sir Cadoc', { cap: 60 });
@@ -61,7 +61,7 @@ bld('hs_house2', "Sage's Tower", 'house', 'Sage Orlan', { npcs: ['orlan'], struc
 bld('hs_house3', "Crownwright's Forge", 'house', 'Crownwright Dorn', { npcs: ['dorn'], struct: 14 });
 // --- Amberwell (Dunes of Sarn) ---
 bld('aw_hall', "Emir's Pavilion", 'townhall', 'Emir Hazan', { npcs: ['hazan'], town: 'amberwell', struct: 13 });
-bld('aw_tavern', 'The Thirsty Camel', 'tavern', 'Yusra', { town: 'amberwell', npcs: ['yusra'], rumors: ['r_tomb', 'r_sanctum', 'r_tower', 'r_farouk', 'r_idol'] });
+bld('aw_tavern', 'The Shaded Well', 'tavern', 'Yusra', { town: 'amberwell', npcs: ['yusra'], rumors: ['r_tomb', 'r_sanctum', 'r_tower', 'r_farouk', 'r_idol'] });
 bld('aw_weapon', 'Scimitar Bazaar', 'weapon', 'Khalid', { lvl: 4, struct: 9 });
 bld('aw_armor', 'Sun-Shell Armors', 'armor', 'Nadira', { lvl: 4, struct: 9 });
 bld('aw_magic', 'The Brass Alembic', 'magic', 'Zafir', { lvl: 4 });
@@ -70,22 +70,22 @@ bld('aw_general', 'Caravan Supply', 'general', 'Old Dalia', { lvl: 4, struct: 9 
 bld('aw_training', 'Sand Pits', 'training', 'Blademaster Idris', { cap: 36 });
 bld('aw_stable', 'Camel Lines', 'stable', 'Hakim', { routes: [['millhaven', 120, 3], ['highspire', 180, 4], ['bogwater', 160, 3], ['lastlantern', 320, 4]] });
 bld('aw_guild_cl', 'Oasis Lodge of the Self', 'guild', 'Seer Amunet', { schools: SELF, max: 6 });
-bld('aw_house1', "Farouk's Den", 'house', 'Sly Farouk', { npcs: ['farouk'], struct: 9 });
+bld('aw_house1', "Farouk's Den", 'house', 'Farouk the Deft', { npcs: ['farouk'], struct: 9 });
 bld('aw_house2', "Explorer's Tent", 'house', 'Professor Ignatius Peck', { npcs: ['peck'], struct: 10 });
 bld('dn_tower', "Magister's Spire", 'house', 'Magister Sethra', { npcs: ['sethra'], struct: 11 });
 // --- Bogwater (Mirefen) ---
 bld('bw_hall', "Thane's Longhouse", 'townhall', 'Marsh-Thane Gudrun', { npcs: ['gudrun'], town: 'bogwater', struct: 10 });
-bld('bw_tavern', 'The Leaky Punt', 'tavern', 'Morag', { town: 'bogwater', npcs: ['morag'], rumors: ['r_catacombs', 'r_den', 'r_nettle', 'r_undead', 'r_tidewalk'], struct: 10 });
+bld('bw_tavern', 'The Heron’s Rest', 'tavern', 'Morag', { town: 'bogwater', npcs: ['morag'], rumors: ['r_catacombs', 'r_den', 'r_nettle', 'r_undead', 'r_tidewalk'], struct: 10 });
 bld('bw_temple', 'Lantern Shrine', 'temple', 'Brother Halloran', { npcs: ['halloran'], struct: 10 });
 bld('bw_magic', "Granny Nettle's Hut", 'magic', 'Granny Nettle', { lvl: 4, npcs: ['nettle'], struct: 10 });
 bld('bw_general', 'Reed & Rope', 'general', 'Fenwick', { lvl: 3, struct: 10 });
-bld('bw_weapon', 'The Rusty Gaff', 'weapon', 'Ulf', { lvl: 3, struct: 10 });
+bld('bw_weapon', 'The Iron Gaff', 'weapon', 'Ulf', { lvl: 3, struct: 10 });
 bld('bw_guild_cl', 'Fen Circle of the Self', 'guild', 'Witch-Sister Maeve', { schools: SELF, max: 8, struct: 10 });
-bld('bw_training', 'Mudfoot Ring', 'training', 'Hilde', { cap: 32, struct: 10 });
+bld('bw_training', 'Fenguard Ring', 'training', 'Hilde', { cap: 32, struct: 10 });
 bld('bw_dock', 'Punt Landing', 'dock', 'Poleman Gil', { routes: [['portbrine', 150, 3], ['thornwick', 120, 3]] });
 // --- Rimehold (Frostmarch) ---
 bld('rh_hall', "Hold-Warden's Hall", 'townhall', 'Hold-Warden Sigrun', { npcs: ['sigrun'], town: 'rimehold' });
-bld('rh_tavern', 'The Frozen Flagon', 'tavern', 'Torvald', { town: 'rimehold', npcs: ['torvald'], rumors: ['r_glacier', 'r_keep', 'r_bjorn', 'r_ysra', 'r_cold'] });
+bld('rh_tavern', 'The Longfire', 'tavern', 'Torvald', { town: 'rimehold', npcs: ['torvald'], rumors: ['r_glacier', 'r_keep', 'r_bjorn', 'r_ysra', 'r_cold'] });
 bld('rh_weapon', 'Frostforge Arms', 'weapon', 'Hjalmar', { lvl: 5 });
 bld('rh_armor', "Ironwright's Hall", 'armor', 'Ironwright Bjorn', { lvl: 5, teach: { skills: ['shield', 'leather', 'chain', 'plate'], rank: 3, cost: 3500 } });
 bld('rh_temple', 'Hearth of the Ancestors', 'temple', 'Speaker Asa', {});
@@ -144,45 +144,45 @@ region('greenhollow', 'Greenhollow', 'meadow', 1, 1, 101, { lvl: 1,
   features: [{ t: 'dungeon', id: 'warren', x: 14, y: 20 }, { t: 'dungeon', id: 'webwood', x: 66, y: 66 }, { t: 'camp', id: 'gc1', x: 18, y: 34, mons: ['gob1', 'gob1', 'gsp1', 'gar1'] }, { t: 'camp', id: 'gc2', x: 62, y: 22, mons: ['gob1', 'gsp1', 'gax1', 'gar1', 'gob1'] },
     { t: 'obelisk', id: 'ws1', x: 68, y: 12 }, { t: 'farm', id: 'gh_farm1', x: 64, y: 42 }, { t: 'bld', id: 'mh_house1', x: 58, y: 44 }, { t: 'farm', id: 'gh_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'chest', id: 'gh_cache', x: 9, y: 70, tl: 2 }, { t: 'altar', id: 'al_lck', x: 20, y: 62, stat: 'lck', r: 3 }, { t: 'circle', id: 'gh_circle', x: 20, y: 62, r: 3 }, { t: 'chest', id: 'ws_cache', x: 21, y: 63, tl: 6, r: 0 }],
   roads: [['millhaven', 'N'], ['millhaven', 'E'], ['millhaven', 'S'], ['millhaven', 'W'], ['millhaven', 'warren'], ['millhaven', 'webwood'], ['millhaven', 'mh_house1']],
-  scatter: { n: 30, mons: [['gob1', 4], ['gsp1', 3], ['gar1', 2], ['bat1', 2], ['slime1', 3], ['spider1', 2], ['gax1', 1]] } });
+  scatter: { n: 32, mons: [['wolf1', 2], ['badger1', 2], ['boar1', 1], ['gob1', 4], ['gsp1', 3], ['gar1', 2], ['bat1', 2], ['slime1', 3], ['spider1', 2], ['gax1', 1]] } });
 region('whisperwood', 'Whisperwood', 'forest', 0, 1, 202, { lvl: 5,
   towns: [{ id: 'thornwick', name: 'Thornwick', x: 44, y: 40, buildings: ['tw_hall', 'tw_tavern', 'tw_weapon', 'tw_armor', 'tw_temple', 'tw_general', 'tw_training', 'tw_guild_el', 'tw_stable', 'tw_house1', 'tw_house2', 'tw_house3'], npcs: ['guard_tw', 'peasant3', 'hunter1'], props: [P.CRATE, P.BARREL, P.WELL] }],
   features: [{ t: 'dungeon', id: 'hideout', x: 16, y: 60 }, { t: 'dungeon', id: 'barrow', x: 62, y: 14, torch: 0 }, { t: 'camp', id: 'wc1', x: 30, y: 62, mons: ['bandit1', 'bandit1', 'thug1', 'poacher1'] }, { t: 'camp', id: 'wc2', x: 20, y: 24, mons: ['gob2', 'gsp2', 'gar2', 'gob2', 'gsh1'] },
     { t: 'obelisk', id: 'ws2', x: 10, y: 10 }, { t: 'farm', id: 'ww_farm', x: 68, y: 46, crop: P.MUSHROOM }, { t: 'altar', id: 'al_acc', x: 66, y: 62, stat: 'acc', r: 3 }, { t: 'circle', id: 'ww_circle', x: 66, y: 62, r: 3 }, { t: 'chest', id: 'ww_cache', x: 70, y: 34, tl: 3 }],
   roads: [['thornwick', 'E'], ['thornwick', 'N'], ['thornwick', 'S'], ['thornwick', 'hideout'], ['thornwick', 'barrow']],
-  scatter: { n: 38, mons: [['bandit1', 3], ['poacher1', 2], ['thug1', 2], ['spider1', 3], ['gob2', 2], ['gsp2', 1], ['gar2', 1], ['bat1', 2], ['gsh1', 1], ['slime1', 1]] } });
+  scatter: { n: 40, mons: [['wolf1', 3], ['boar1', 2], ['stag1', 2], ['bandit1', 3], ['poacher1', 2], ['thug1', 2], ['spider1', 3], ['gob2', 2], ['gsp2', 1], ['gar2', 1], ['bat1', 2], ['gsh1', 1], ['slime1', 1]] } });
 region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
   towns: [{ id: 'portbrine', name: 'Port Brine', x: 38, y: 40, buildings: ['pb_hall', 'pb_tavern', 'pb_weapon', 'pb_armor', 'pb_dock', 'pb_magic', 'pb_temple', 'pb_bank', 'pb_guild_el', 'pb_general', 'pb_training', 'pb_house1'], npcs: ['guard_pb', 'sailor1', 'fishwife'], props: [P.BARREL, P.BARREL, P.CRATE, P.BANNER] }],
   features: [{ t: 'dungeon', id: 'grotto', x: 14, y: 18 }, { t: 'dungeon', id: 'sunken', x: 64, y: 64, struct: 13 }, { t: 'camp', id: 'sc1', x: 18, y: 26, mons: ['bandit2', 'bandit2', 'thug1', 'bandit2', 'mage1'] }, { t: 'obelisk', id: 'ws3', x: 68, y: 18 },
     { t: 'altar', id: 'al_spd', x: 14, y: 64, stat: 'spd' }, { t: 'chest', id: 'sc_cache', x: 70, y: 40, tl: 3 }],
   roads: [['portbrine', 'W'], ['portbrine', 'N'], ['portbrine', 'S'], ['portbrine', 'grotto'], ['portbrine', 'sunken']],
-  scatter: { n: 38, mons: [['bandit2', 3], ['slime2', 4], ['bat2', 2], ['gob2', 2], ['gax2', 2], ['gar2', 1], ['spider2', 1], ['mage1', 1], ['ghost1', 1]] } });
+  scatter: { n: 38, mons: [['boar1', 1], ['stag1', 1], ['bandit2', 3], ['slime2', 4], ['bat2', 2], ['gob2', 2], ['gax2', 2], ['gar2', 1], ['spider2', 1], ['mage1', 1], ['ghost1', 1]] } });
 region('stonereach', 'Stonereach', 'meadow', 1, 0, 404, { lvl: 9,
   towns: [{ id: 'highspire', name: 'Highspire', x: 40, y: 42, r: 17, street: T.SLAB2, buildings: ['hs_castle', 'hs_tavern', 'hs_weapon', 'hs_armor', 'hs_temple', 'hs_magic', 'hs_bank', 'hs_training', 'hs_guild_el', 'hs_guild_cl', 'hs_guild_light', 'hs_general', 'hs_stable', 'hs_house1', 'hs_house2', 'hs_house3'],
     npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
   features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
     { t: 'camp', id: 'st1', x: 64, y: 30, mons: ['gob2', 'gsp2', 'gax2', 'gar2', 'gsh2'] }],
   roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault']],
-  scatter: { n: 32, mons: [['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
+  scatter: { n: 34, mons: [['wolf2', 2], ['badger2', 2], ['stag1', 1], ['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
 region('dunes', 'Dunes of Sarn', 'desert', 1, 2, 505, { lvl: 14,
   towns: [{ id: 'amberwell', name: 'Amberwell', x: 40, y: 36, buildings: ['aw_hall', 'aw_tavern', 'aw_weapon', 'aw_armor', 'aw_magic', 'aw_temple', 'aw_general', 'aw_training', 'aw_stable', 'aw_guild_cl', 'aw_house1', 'aw_house2'], npcs: ['guard_aw', 'merchant1', 'nomad1'], props: [P.CRATE, P.BARREL, P.BANNER] }],
   features: [{ t: 'bld', id: 'dn_tower', x: 66, y: 14 }, { t: 'dungeon', id: 'sandtomb', x: 16, y: 62, struct: 4 }, { t: 'dungeon', id: 'sanctum', x: 64, y: 64, struct: 4 }, { t: 'oasis', id: 'oasis', x: 22, y: 26, r: 4 },
     { t: 'ruin', id: 'dn_ruin', x: 60, y: 40, r: 3, tile: T.SLAB4 }, { t: 'chest', id: 'dn_idol', x: 60, y: 40, tl: 4, items: ['q_idol'] }, { t: 'obelisk', id: 'ws5', x: 12, y: 14 }, { t: 'altar', id: 'al_end', x: 70, y: 50, stat: 'end' },
     { t: 'camp', id: 'dc1', x: 62, y: 22, mons: ['bandit3', 'bandit3', 'bandit3', 'poacher2', 'cult1'] }],
   roads: [['amberwell', 'N'], ['amberwell', 'W'], ['amberwell', 'E'], ['amberwell', 'sandtomb'], ['amberwell', 'sanctum'], ['amberwell', 'dn_tower']],
-  scatter: { n: 40, mons: [['bandit3', 4], ['spider3', 4], ['cult1', 3], ['imp1', 2], ['skel1', 2], ['poacher2', 2], ['cult2', 1]] } });
+  scatter: { n: 40, mons: [['boar3', 3], ['bandit3', 4], ['spider3', 4], ['cult1', 3], ['imp1', 2], ['skel1', 2], ['poacher2', 2], ['cult2', 1]] } });
 region('mirefen', 'Mirefen', 'swamp', 0, 2, 606, { lvl: 12,
   towns: [{ id: 'bogwater', name: 'Bogwater', x: 44, y: 40, buildings: ['bw_hall', 'bw_tavern', 'bw_temple', 'bw_magic', 'bw_general', 'bw_weapon', 'bw_guild_cl', 'bw_training', 'bw_dock'], npcs: ['guard_bw', 'fenfolk1', 'fenfolk2'], props: [P.BARREL, P.CRATE, P.TORCH] }],
   features: [{ t: 'dungeon', id: 'catacombs', x: 14, y: 20, struct: 3, torch: 0 }, { t: 'dungeon', id: 'den', x: 64, y: 66, struct: 8 }, { t: 'obelisk', id: 'ws6', x: 68, y: 12 }, { t: 'altar', id: 'al_per', x: 14, y: 62, stat: 'per' },
     { t: 'camp', id: 'mc1', x: 22, y: 58, mons: ['gsh2', 'gob2', 'gax2', 'gsp2', 'gsh2'] }, { t: 'chest', id: 'mf_cache', x: 70, y: 36, tl: 4 }],
   roads: [['bogwater', 'N'], ['bogwater', 'E'], ['bogwater', 'catacombs'], ['bogwater', 'den']],
-  scatter: { n: 40, mons: [['slime3', 4], ['spider2', 4], ['ghost1', 2], ['skel1', 3], ['shade1', 2], ['bat2', 2], ['gsh2', 1], ['ghost2', 1]] } });
+  scatter: { n: 40, mons: [['boar2', 3], ['slime3', 4], ['spider2', 4], ['ghost1', 2], ['skel1', 3], ['shade1', 2], ['bat2', 2], ['gsh2', 1], ['ghost2', 1]] } });
 region('frostmarch', 'Frostmarch', 'snow', 0, 0, 707, { lvl: 20,
   towns: [{ id: 'rimehold', name: 'Rimehold', x: 42, y: 44, buildings: ['rh_hall', 'rh_tavern', 'rh_weapon', 'rh_armor', 'rh_temple', 'rh_training', 'rh_general', 'rh_guild_el', 'rh_stable', 'rh_magic'], npcs: ['guard_rh', 'northman1', 'northman2'], props: [P.FIRE, P.CRATE, P.BANNER] }],
   features: [{ t: 'dungeon', id: 'glacier', x: 16, y: 18, struct: 7, torch: 0 }, { t: 'dungeon', id: 'frozenkeep', x: 64, y: 18, struct: 15 }, { t: 'obelisk', id: 'ws7', x: 12, y: 66 }, { t: 'altar', id: 'al_int', x: 68, y: 64, stat: 'int' },
     { t: 'camp', id: 'fc1', x: 22, y: 30, mons: ['gob3', 'gsp3', 'gax3', 'gar3', 'gob3'] }, { t: 'chest', id: 'fm_cache', x: 70, y: 40, tl: 5 }],
   roads: [['rimehold', 'E'], ['rimehold', 'S'], ['rimehold', 'glacier'], ['rimehold', 'frozenkeep']],
-  scatter: { n: 42, mons: [['gob3', 3], ['gsp3', 3], ['gax3', 2], ['gar3', 3], ['bat3', 3], ['ghost4', 3], ['mage2', 1], ['knight2', 1]] } });
+  scatter: { n: 42, mons: [['wolf3', 4], ['gob3', 3], ['gsp3', 3], ['gax3', 2], ['gar3', 3], ['bat3', 3], ['ghost4', 3], ['mage2', 1], ['knight2', 1]] } });
 region('ashen', 'Ashen Wastes', 'volcanic', 2, 0, 808, { lvl: 27,
   towns: [{ id: 'cinderwatch', name: 'Cinder Watch', x: 38, y: 44, buildings: ['cw_hall', 'cw_tavern', 'cw_temple', 'cw_weapon', 'cw_armor', 'cw_magic', 'cw_guild_dark', 'cw_training', 'cw_general'], npcs: ['guard_cw', 'soldier1'], props: [P.FIRE, P.CRATE, P.BANNER] }],
   features: [{ t: 'dungeon', id: 'emberforge', x: 62, y: 18, struct: 6 }, { t: 'dungeon', id: 'demongate', x: 16, y: 18, struct: 15 }, { t: 'obelisk', id: 'ws8', x: 68, y: 66 }, { t: 'altar', id: 'al_fire', x: 14, y: 64, res: 'fire' },
@@ -194,7 +194,7 @@ region('gloamreach', 'Gloamreach', 'shadow', 2, 2, 909, { lvl: 33,
   features: [{ t: 'dungeon', id: 'shadebarrow', x: 16, y: 62, struct: 3, torch: 0 }, { t: 'dungeon', id: 'citadel', x: 64, y: 62, struct: 11 }, { t: 'obelisk', id: 'ws9', x: 66, y: 12 }, { t: 'altar', id: 'al_dark', x: 12, y: 16, res: 'magic' },
     { t: 'chest', id: 'gl_cache', x: 70, y: 36, tl: 6 }],
   roads: [['lastlantern', 'N'], ['lastlantern', 'W'], ['lastlantern', 'shadebarrow'], ['lastlantern', 'citadel']],
-  scatter: { n: 46, mons: [['shade2', 3], ['shade3', 3], ['ghost3', 3], ['skel3', 2], ['knight3', 3], ['mage3', 2], ['imp3', 2], ['bandit4', 3]] } });
+  scatter: { n: 46, mons: [['wolf4', 3], ['stag2', 2], ['shade2', 3], ['shade3', 3], ['ghost3', 3], ['skel3', 2], ['knight3', 3], ['mage3', 2], ['imp3', 2], ['bandit4', 3]] } });
 // where each dungeon's door stands in the overworld (known up front so saves made underground can always get out)
 for (const rid in REGIONS) for (const f of REGIONS[rid].features || []) if (f.t === 'dungeon') { DUNGEONS[f.id].door = { map: rid, x: f.x, y: f.y }; DUNGEONS[f.id].out = { map: rid, x: f.x, y: f.y + 1 }; }
 const WAYSTONE_LINES = [

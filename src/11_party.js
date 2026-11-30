@@ -157,9 +157,9 @@ function slotFor(ch, it) {
   return d.slot;
 }
 function canEquip(ch, it) {
-  const d = ITEMS[it.id]; if (!d.slot) return 'Not something you can wear.';
+  const d = ITEMS[it.id]; if (!d.slot) return 'This cannot be worn or wielded.';
   if (d.skill && !ch.skills[d.skill]) return ch.name + ' lacks the ' + SKILLS[d.skill].n + ' skill.';
-  if (isDown(ch)) return ch.name + ' is in no state for that.';
+  if (isDown(ch)) return ch.name + ' cannot do that while fallen.';
   return null;
 }
 function autoEquip(ch, it) { if (canEquip(ch, it)) return false; const s = slotFor(ch, it); if (ch.eq[s]) return false; ch.eq[s] = it; dirty(ch); return true; }
@@ -167,7 +167,7 @@ function totalXPBonus(ch) { const l = ch.skills.learning; return 1 + (l ? (9 + l
 function giveXP(n, note) {
   for (const ch of G.party.members) if (!ch.cond.dead && !ch.cond.stone) ch.xp += Math.round(n * totalXPBonus(ch));
   if (G.party.members.some(canTrain)) hint('train', 'Someone has enough experience for a new level. Visit a training yard in town to claim it.');
-  if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ' — ' + note : ''), 'xp');
+  if (note) log('+' + fmt(n) + ' experience' + (typeof note === 'string' ? ', ' + note : ''), 'xp');
 }
 function canTrain(ch) { return ch.xp >= xpForLevel(ch.level + 1); }
 function trainCost(ch) { return Math.round(25 * ch.level + 4 * ch.level * ch.level); }

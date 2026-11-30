@@ -48,7 +48,7 @@ D('uncurse', 'spirit', 3, 'Remove Curse', 4, 'ally', { kind: 'cure', cures: ['cu
 D('heroism', 'spirit', 4, 'Heroism', 6, 'party', { kind: 'buff', buff: 'heroism', dur: 30, pow: 0.5 }, 'Lends strength to every arm: +3 weapon damage, +1 per two skill.');
 D('turn', 'spirit', 5, 'Turn Undead', 8, 'none', { kind: 'massdebuff', eff: 'fear', dur: 5, rad: 7, undeadOnly: 1 }, 'The dead in sight flee before you.');
 D('guardian', 'spirit', 6, 'Guardian Spirit', 12, 'party', { kind: 'buff', buff: 'guardian', dur: 30, pow: 0.34 }, 'The next killing blows are turned aside, leaving the victim at 1 hit point.');
-D('raise', 'spirit', 7, 'Raise Dead', 22, 'ally', { kind: 'special', sp: 'raise' }, 'Calls a dead companion back to life, weak but breathing.');
+D('raise', 'spirit', 7, 'Raise Dead', 22, 'ally', { kind: 'special', sp: 'raise' }, 'Calls a dead companion back to life, weak but alive.');
 D('soulstorm', 'spirit', 8, 'Soul Storm', 26, 'none', { kind: 'all', elem: 'magic', base: 12, die: 7 }, 'Spirits tear at every enemy in sight. 12 + 1d7 per skill.');
 // MIND
 D('clearmind', 'mind', 1, 'Clear Mind', 2, 'ally', { kind: 'cure', cures: ['sleep', 'fear'] }, 'Wakes the sleeping and steadies the afraid.');
@@ -56,7 +56,7 @@ D('spike', 'mind', 2, 'Mind Spike', 3, 'enemy', { kind: 'bolt', elem: 'magic', b
 D('mindward', 'mind', 3, 'Mind Ward', 3, 'party', { kind: 'buff', buff: 'rmagic', dur: 60, pow: 4 }, 'Wards the party against hostile magic.');
 D('lull', 'mind', 4, 'Lull', 5, 'enemy', { kind: 'debuff', eff: 'sleep', dur: 8 }, 'Sends a foe to sleep until it is struck.');
 D('dread', 'mind', 5, 'Dread', 8, 'none', { kind: 'massdebuff', eff: 'fear', dur: 4, rad: 5 }, 'Nearby foes flee in terror.');
-D('hold', 'mind', 6, 'Hold Fast', 10, 'enemy', { kind: 'debuff', eff: 'para', dur: 3 }, 'Locks a foe’s limbs. The mighty shrug it off quickly.');
+D('hold', 'mind', 6, 'Hold Fast', 10, 'enemy', { kind: 'debuff', eff: 'para', dur: 3 }, 'Locks a foe’s limbs. The mighty break free quickly.');
 D('rend', 'mind', 7, 'Psyche Rend', 16, 'enemy', { kind: 'bolt', elem: 'magic', base: 14, die: 12, mindOnly: 1, big: 1 }, 'Shreds a living mind. 14 + 1d12 per skill.');
 D('slumber', 'mind', 8, 'Slumber Wave', 22, 'none', { kind: 'massdebuff', eff: 'sleep', dur: 10, rad: 6 }, 'Every foe nearby falls asleep.');
 // BODY

@@ -189,7 +189,7 @@ function afterStep() {
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
   if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, GATE[d][0], GATE[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
-  if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You scoop up ' + g + ' gold.', 'gold'); sfx('coin'); }
+  if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You gather ' + g + ' gold.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
   if (!m.outdoor) {
@@ -278,7 +278,7 @@ function interact(o) {
   if (o.k === 'font') {
     if (o.used) { log('The font is dry.', 'dim'); return; }
     o.used = true; G.mapState[m.id].gone[o.id] = 1; for (const ch of P_.members) { if (ch.cond.dead) continue; cure(ch, ['weak', 'poison', 'fear', 'sleep']); healChar(ch, Math.ceil(maxHP(ch) * 0.6)); ch.sp = Math.min(maxSP(ch), ch.sp + Math.ceil(maxSP(ch) * 0.6)); }
-    log('Cold, clean water. The party is restored \u2014 and the font runs dry.', 'good'); sfx('heal'); addParts(o.x, o.y, tileH(m, o.x, o.y), 20, '#8aebf1', { rise: 26, g: -12, life: 0.9 }); uiDirty = true; return;
+    log('Cold, clean water. The party is restored, and the font runs dry.', 'good'); sfx('heal'); addParts(o.x, o.y, tileH(m, o.x, o.y), 20, '#8aebf1', { rise: 26, g: -12, life: 0.9 }); uiDirty = true; return;
   }
   if (o.k === 'altar') { prayAltar(o); return; }
   if (o.k === 'gate') {
@@ -336,7 +336,7 @@ function restParty(hours, free) {
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
   if (fed && hired('cook')) addBuff('feast', 1440, 3);
-  log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep badly. Buy food!', fed ? 'good' : 'bad');
+  log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep poorly. Buy food at a tavern.', fed ? 'good' : 'bad');
   if (typeof autosave === 'function') autosave(); updateHUD(true); return true;
 }
 function checkDefeat() {

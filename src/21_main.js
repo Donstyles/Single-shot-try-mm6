@@ -16,14 +16,15 @@ function updateHover() {
   let best = null, bd = -1;
   for (const mo of m.mons) {
     if (mo.hp <= 0) continue; if (!m.outdoor && !m.vis[mo.y * m.w + mo.x]) continue; const md = MON[mo.id], sc = md.scale || 1;
-    const z = tileH(m, mo.vx, mo.vy) + (md.fly ? 1.5 : 0); const sx = wpx(mo.vx, mo.vy) - camX, sy = wpy(mo.vx, mo.vy, z) - camY;
-    if (px >= sx - 7 * sc && px <= sx + 7 * sc && py >= sy - 14 * sc && py <= sy + 3) { const d = mo.x + mo.y; if (d > bd) { bd = d; best = mo; } }
+    const z = tileH(m, mo.vx, mo.vy) + (md.fly ? 1 : 0); const sx = wpx(mo.vx, mo.vy) - camX, sy = wpy(mo.vx, mo.vy, z) - camY, cr = md.crit ? CRIT[md.crit] : null;
+    const hw = (cr ? cr.w * 0.42 : 13) * sc, hh = (cr ? cr.fy * 0.85 : 27) * sc;
+    if (px >= sx - hw && px <= sx + hw && py >= sy - hh && py <= sy + 6) { const d = mo.x + mo.y; if (d > bd) { bd = d; best = mo; } }
   }
   if (best) { RN.hoverMon = best; return; }
   for (const o of m.objs) {
     if (o.gone || o.k === 'stairs') continue; if (!m.seen[o.y * m.w + o.x]) continue;
     const z = tileH(m, o.x, o.y), sx = wpx(o.x, o.y) - camX, sy = wpy(o.x, o.y, z) - camY;
-    if (px >= sx - 7 && px <= sx + 7 && py >= sy - 13 && py <= sy + 3) { RN.hoverObj = o; return; }
+    if (px >= sx - 13 && px <= sx + 13 && py >= sy - 26 && py <= sy + 6) { RN.hoverObj = o; return; }
   }
   let t = pickTile(m, px, py);
   if (t && !m.outdoor && m.s[t.y * m.w + t.x]) { for (const [ox, oy] of [[-1, -1], [-1, 0], [0, -1], [1, 1], [1, 0], [0, 1]]) { const nx = t.x + ox, ny = t.y + oy; if (inMap(m, nx, ny) && m.seen[ny * m.w + nx] && canStand(m, nx, ny)) { t = { x: nx, y: ny }; break; } } }
@@ -50,7 +51,7 @@ function worldClick(right) {
 }
 function inspectMonster(mo) {
   const d = MON[mo.id]; const res = Object.keys(d.res).filter(k => d.res[k]).map(k => RES_NAME[k] + ' ' + (d.res[k] >= 200 ? 'immune' : d.res[k] > 0 ? d.res[k] + '%' : 'weak')).join(', ');
-  msgBox(d.name, '<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><img class="bigspr" src="' + spriteURL(d.row, d.tint) + '" alt=""><div class="grow"><div class="stat"><span>Level</span><b>' + d.lvl + '</b></div><div class="stat"><span>Health</span><b>' + Math.max(0, Math.round(mo.hp)) + ' / ' + d.hp + '</b></div><div class="stat"><span>Armor class</span><b>' + d.ac + '</b></div><div class="stat"><span>Attack</span><b>' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</b></div>' + (d.fx ? '<div class="stat"><span>Touch</span><b>' + ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[d.fx.eff] || CONDS[d.fx.eff].n) + '</b></div>' : '') + (res ? '<div class="stat"><span>Resists</span><b class="small">' + res + '</b></div>' : '') + (d.undead ? '<div class="stat"><span>Nature</span><b>Undead</b></div>' : '') + '</div></div>');
+  msgBox(d.name, '<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><img class="bigspr" src="' + monURL(d) + '" alt=""><div class="grow"><div class="stat"><span>Level</span><b>' + d.lvl + '</b></div><div class="stat"><span>Health</span><b>' + Math.max(0, Math.round(mo.hp)) + ' / ' + d.hp + '</b></div><div class="stat"><span>Armor class</span><b>' + d.ac + '</b></div><div class="stat"><span>Attack</span><b>' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</b></div>' + (d.fx ? '<div class="stat"><span>Touch</span><b>' + ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[d.fx.eff] || CONDS[d.fx.eff].n) + '</b></div>' : '') + (res ? '<div class="stat"><span>Resists</span><b class="small">' + res + '</b></div>' : '') + (d.undead ? '<div class="stat"><span>Nature</span><b>Undead</b></div>' : '') + '</div></div>');
 }
 function interactNearby() {
   const m = G.map, P_ = G.party;

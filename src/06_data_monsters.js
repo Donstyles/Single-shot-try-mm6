@@ -37,6 +37,18 @@ defMon('spider1', 'Cave Spider', 24, 3, { spd: 3.2, fx: { eff: 'poison', ch: 25 
 defMon('spider2', 'Marsh Stalker', 24, 12, { tint: tH(95), spd: 3.3, fx: { eff: 'poison', ch: 35 }, gold: [0, 10], fam: 'spider' });
 defMon('spider3', 'Sand Scuttler', 24, 15, { tint: tH(35, 0.8, 1.3), spd: 3.5, fx: { eff: 'weak', ch: 30 }, gold: [0, 10], fam: 'spider' });
 defMon('spider4', 'Ash Widow', 24, 27, { tint: tH(0, 0.4, 0.6), spd: 3.5, fx: { eff: 'para', ch: 18 }, res: { fire: 50 }, fam: 'spider' });
+// --- wild beasts ---
+defMon('wolf1', 'Grey Wolf', 0, 3, { crit: 'wolf', spd: 3.6, rec: 1.9, gold: [0, 0], drop: 3, fam: 'beast' });
+defMon('wolf2', 'Dire Wolf', 0, 11, { crit: 'wolf', tint: tH(0, 0.6, 0.66), spd: 3.7, rec: 1.8, dmgM: 1.1, gold: [0, 0], drop: 4, fam: 'beast' });
+defMon('wolf3', 'Winter Wolf', 0, 20, { crit: 'wolf', tint: tH(0, 0.35, 1.5), spd: 3.8, rec: 1.8, dtype: 'cold', res: { cold: 70 }, gold: [0, 0], drop: 4, fam: 'beast' });
+defMon('wolf4', 'Gloam Wolf', 0, 31, { crit: 'wolf', tint: [{ set: 270, s: 2.2, l: 0.5 }], spd: 3.9, rec: 1.7, dmgM: 1.1, fx: { eff: 'fear', ch: 10 }, res: { dark: 60 }, gold: [0, 0], drop: 5, fam: 'beast' });
+defMon('boar1', 'Wild Boar', 0, 4, { crit: 'boar', spd: 3.0, rec: 2.4, hpM: 1.3, dmgM: 1.1, gold: [0, 0], drop: 3, fam: 'beast' });
+defMon('boar2', 'Marsh Tusker', 0, 13, { crit: 'boar', tint: tH(40, 0.8, 0.8), spd: 3.0, rec: 2.3, hpM: 1.35, dmgM: 1.1, gold: [0, 0], drop: 4, fam: 'beast' });
+defMon('boar3', 'Razorback', 0, 15, { crit: 'boar', tint: tH(8, 1.2, 1.15), spd: 3.2, rec: 2.2, hpM: 1.3, dmgM: 1.2, gold: [0, 0], drop: 4, fam: 'beast' });
+defMon('stag1', 'Wild Stag', 0, 7, { crit: 'stag', spd: 3.8, rec: 2.3, dmgM: 1.15, flee: 0.35, gold: [0, 0], drop: 3, fam: 'beast' });
+defMon('stag2', 'Pale Stag', 0, 30, { crit: 'stag', tint: tH(0, 0.2, 1.45), spd: 4.0, rec: 2.0, dmgM: 1.2, dtype: 'magic', res: { magic: 50, dark: 50 }, gold: [0, 0], drop: 6, fam: 'beast' });
+defMon('badger1', 'Badger', 0, 2, { crit: 'badger', spd: 2.6, rec: 2.0, hpM: 1.15, gold: [0, 0], drop: 2, fam: 'beast' });
+defMon('badger2', 'Rock Badger', 0, 9, { crit: 'badger', tint: tH(20, 1.4, 0.85), spd: 2.7, rec: 1.9, hpM: 1.3, ac: 22, gold: [0, 0], drop: 4, fam: 'beast' });
 // --- humans ---
 defMon('bandit1', 'Bandit', 22, 5, { ranged: { col: '#cfc6b8', range: 6 }, fx: { eff: 'steal', ch: 15 }, flee: 0.2, keep: 3, fam: 'outlaw' });
 defMon('bandit2', 'Smuggler', 22, 9, { tint: tH(-90), ranged: { col: '#cfc6b8', range: 7 }, fx: { eff: 'steal', ch: 20 }, keep: 3, fam: 'outlaw' });

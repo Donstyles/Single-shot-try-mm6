@@ -158,6 +158,6 @@ function mobileTitleNote() {
   if (isStandalone()) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (canFullscreen() && !ios) return '<button class="btn" data-t="fs">Fullscreen</button>';
-  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there. The game always plays sideways.</p>';
+  if (ios) return '<p class="small" style="color:#d8c8e8;margin:10px 0 0">For full-screen play: Share → Add to Home Screen, then open it from there. The game is always played in landscape.</p>';
   return '';
 }

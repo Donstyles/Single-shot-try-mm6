@@ -1,23 +1,29 @@
-// ===== Isometric renderer =====
+// ===== Isometric renderer: 32px block tiles, one height level = 8px, hand-drawn actors shown double size =====
 const RN = { cv: null, ctx: null, ov: null, octx: null, W: 0, H: 0, zoom: 3, camX: 0, camY: 0, shake: 0, flash: 0, flashCol: '#fff', time: 0, hover: null, userZoom: 0 };
 const FX = { parts: [], floats: [], projs: [], rings: [] };
+const AS = 2; // actor scale
 function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 215, ch / 100) : Math.min(cw / 262, ch / 148)), 2, 9) + RN.userZoom; z = clamp(z, 1, 12);
+  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6) + RN.userZoom; z = clamp(z, 1, 8);
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
   RN.ov.width = Math.ceil(cw * dpr); RN.ov.height = Math.ceil(ch * dpr); RN.ov.style.width = cw + 'px'; RN.ov.style.height = ch + 'px';
   RN.dark = mkCanvas(RN.W, RN.H);
-  if (!RN.shade) { const sc = mkCanvas(16, 8), sx = sc.getContext('2d'); sx.fillStyle = 'rgba(20,16,30,0.13)'; for (let r = 0; r < 8; r++) { const hw = r < 4 ? 2 + r * 2 : 2 + (7 - r) * 2; sx.fillRect(8 - hw, r, hw * 2, 1); } RN.shade = sc; }
+  if (!RN.mask) { // block silhouette (top diamond + side faces) used to darken single tiles
+    const sc = mkCanvas(32, 32), sx = sc.getContext('2d'); sx.fillStyle = '#000';
+    for (let r = 0; r < 16; r++) { const hw = r < 8 ? 2 + r * 2 : 2 + (15 - r) * 2; sx.fillRect(16 - hw, 8 + r, hw * 2, 1); }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 32; c++) { const top = 16 + (c < 16 ? c >> 1 : (31 - c) >> 1); sx.fillRect(c, top + r, 1, 1); }
+    RN.mask = sc;
+  }
   RN.ctx.imageSmoothingEnabled = false;
 }
 // world tile (float) -> world pixel of the surface centre
-function wpx(x, y) { return (x - y) * 8 + 8; }
-function wpy(x, y, z) { return (x + y) * 4 - z * 4 + 5; }
-function tileH(m, x, y) { const xi = Math.round(x), yi = Math.round(y); if (!inMap(m, xi, yi)) return 0; const i = yi * m.w + xi; return m.h[i] - ((TILEDEF[m.t[i]].bridge || TILEDEF[m.t[i]].liq) ? 0.5 : 0); }
+function wpx(x, y) { return (x - y) * 16 + 16; }
+function wpy(x, y, z) { return (x + y) * 8 - z * 8 + 16; }
+function tileH(m, x, y) { const xi = Math.round(x), yi = Math.round(y); if (!inMap(m, xi, yi)) return 0; const i = yi * m.w + xi; return m.h[i] - (TILEDEF[m.t[i]].liq ? 1 : 0); }
 function facingFrom(dx, dy, prev) {
   const sx = dx - dy, sy = dx + dy; let back = prev & 2 ? 1 : 0, flip = prev & 1;
   if (sy > 0) back = 0; else if (sy < 0) back = 1;
@@ -25,44 +31,58 @@ function facingFrom(dx, dy, prev) {
   // back sprites face up-right unflipped, so a move up-left needs flip; front sprites face down-right unflipped
   return (back ? 2 : 0) | flip;
 }
+// levels a structure rises above its ground tile
+function structTop(m, i) { const s = m.s[i]; if (!s) return 0; if (m.low && m.low[i]) return 1; return STRUCT[s].n + 1 + (m.rise ? m.rise[i] : 0); }
 // pick tile under screen pixel (logical px)
 function pickTile(m, px, py) {
   const wx = px + RN.camX, wy = py + RN.camY;
   // scan from the front (high z) back: the first column whose top or exposed face covers the pixel wins
-  for (let z = 44; z >= -2; z--) {
-    const yy = wy + z * 4 - 5, xx = wx - 8;
-    const fx = (xx / 8 + yy / 4) / 2, fy = (yy / 4 - xx / 8) / 2;
-    const x = Math.round(fx), y = Math.round(fy);
+  for (let z = 30; z >= -1; z -= 0.5) {
+    const yy = wy + z * 8 - 16, xx = wx - 16;
+    const x = Math.round((xx / 16 + yy / 8) / 2), y = Math.round((yy / 8 - xx / 16) / 2);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
-    let top = m.h[i]; if (m.s[i]) top += (m.low && m.low[i]) ? 1 : (STRUCT[m.s[i]].n + 1) * 2;
-    if (top >= z && z >= m.h[i] - 2) return { x, y };
+    const h = m.h[i] - (TILEDEF[m.t[i]].liq ? 1 : 0), top = h + structTop(m, i);
+    if (top >= z && z >= h - 1) return { x, y };
   }
   return null;
 }
-function addFloat(x, y, z, text, col, big) { FX.floats.push({ x, y, z, text, col: col || '#fff', t: 0, big: big ? 1 : 0, ox: (Math.random() - 0.5) * 8 }); }
+function addFloat(x, y, z, text, col, big) { FX.floats.push({ x, y, z, text, col: col || '#fff', t: 0, big: big ? 1 : 0, ox: (Math.random() - 0.5) * 16 }); }
 function addParts(x, y, z, n, col, opt) {
   opt = opt || {};
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.283, sp = (opt.sp || 20) * (0.4 + Math.random());
-    FX.parts.push({ x: wpx(x, y) + (Math.random() - 0.5) * (opt.spread || 4), y: wpy(x, y, z) - (opt.up || 6) + (Math.random() - 0.5) * (opt.spread || 4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - (opt.rise || 0), g: opt.g == null ? 40 : opt.g, life: (opt.life || 0.5) * (0.6 + Math.random() * 0.6), t: 0, col: Array.isArray(col) ? pick(col) : col, s: opt.size || 1 });
+    const a = Math.random() * 6.283, sp = (opt.sp || 20) * 2 * (0.4 + Math.random());
+    FX.parts.push({ x: wpx(x, y) + (Math.random() - 0.5) * (opt.spread || 4) * 2, y: wpy(x, y, z) - (opt.up || 6) * 2 + (Math.random() - 0.5) * (opt.spread || 4) * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - (opt.rise || 0) * 2, g: (opt.g == null ? 40 : opt.g) * 2, life: (opt.life || 0.5) * (0.6 + Math.random() * 0.6), t: 0, col: Array.isArray(col) ? pick(col) : col, s: (opt.size || 1) * 2 });
   }
 }
 function addRing(x, y, z, col, rad) { FX.rings.push({ x, y, z, col, t: 0, rad: rad || 2 }); }
+function tileIm(ctx, sheet, k, dx, dy) { ctx.drawImage(sheet, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, dx, dy, 32, 32); }
+const WATER_SET = [[95, 96, 95, 98], [96, 97, 98, 97], [99, 100, 102, 103, 101, 100]];
+// how far each liquid tile is from the shore (0 = touching land), for shallow / deep water pictures
+function waterDepth(m) {
+  const w = m.w, d = m.d, wv = new Uint8Array(w * d);
+  for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!m.t[i] || !TILEDEF[m.t[i]].liq) continue; let best = 2;
+    for (let oy = -2; oy <= 2 && best; oy++) for (let ox = -2; ox <= 2; ox++) { const nx = x + ox, ny = y + oy; if (nx < 0 || ny < 0 || nx >= w || ny >= d) continue; const t = m.t[ny * w + nx]; if (t && !TILEDEF[t].liq) { const r = Math.max(Math.abs(ox), Math.abs(oy)) - 1; if (r < best) best = r; } }
+    wv[i] = best;
+  }
+  return wv;
+}
 function drawWorld(dt) {
   const ctx = RN.ctx, m = G.map, W = RN.W, H = RN.H; if (!m) return;
   RN.time += dt; const time = RN.time;
   const P_ = G.party;
   // camera
   const lead = P_.vis[0]; const lz = tileH(m, lead.x, lead.y);
-  let tx = wpx(lead.x, lead.y) - W / 2, ty = wpy(lead.x, lead.y, lz) - H / 2 - 6;
+  let tx = wpx(lead.x, lead.y) - W / 2, ty = wpy(lead.x, lead.y, lz) - H / 2 - 12;
   if (RN.camSnap) { RN.camX = tx; RN.camY = ty; RN.camSnap = false; } else { const k = 1 - Math.pow(0.001, dt); RN.camX += (tx - RN.camX) * k; RN.camY += (ty - RN.camY) * k; }
   let camX = Math.round(RN.camX), camY = Math.round(RN.camY);
-  if (RN.shake > 0) { camX += Math.round((Math.random() - 0.5) * RN.shake * 2); camY += Math.round((Math.random() - 0.5) * RN.shake * 2); RN.shake = Math.max(0, RN.shake - dt * 14); }
+  if (RN.shake > 0) { camX += Math.round((Math.random() - 0.5) * RN.shake * 4); camY += Math.round((Math.random() - 0.5) * RN.shake * 4); RN.shake = Math.max(0, RN.shake - dt * 14); }
   RN.cx = camX; RN.cy = camY;
-  ctx.globalAlpha = 1; ctx.fillStyle = m.outdoor ? '#191923' : (m.amb || '#0a0810'); ctx.fillRect(0, 0, W, H);
-  const tiles = IMG.tiles, w = m.w, hgt = m.h, mt = m.t, ms = m.s, mp = m.p, mv = m.v;
-  const uMin = Math.floor((camX - 16) / 8), uMax = Math.ceil((camX + W) / 8);
-  const dMin = Math.floor((camY - 20) / 4), dMax = Math.ceil((camY + H + 150) / 4);
+  ctx.globalAlpha = 1; ctx.fillStyle = m.outdoor ? '#15151f' : (m.amb || '#0a0810'); ctx.fillRect(0, 0, W, H);
+  const base = IMG.tiles32, w = m.w, hgt = m.h, mt = m.t, ms = m.s, mp = m.p, mv = m.v;
+  const wv = m.wv || (m.wv = waterDepth(m));
+  const uMin = Math.floor((camX - 32) / 16), uMax = Math.ceil((camX + W) / 16);
+  const dMin = Math.floor((camY - 48) / 8), dMax = Math.ceil((camY + H + 190) / 8);
   // entity buckets
   const nb = dMax - dMin + 1; const buckets = RN.buckets || (RN.buckets = []); for (let i = 0; i < nb; i++) { if (buckets[i]) buckets[i].length = 0; else buckets[i] = []; }
   const put = (e, x, y) => { const d = Math.ceil(x + y - 0.01) - dMin; if (d >= 0 && d < nb) buckets[d].push(e); };
@@ -72,7 +92,7 @@ function drawWorld(dt) {
   for (const o of m.objs) { if (o.gone) continue; if (indoor && !m.seen[o.y * w + o.x]) continue; put({ k: 'obj', o, x: o.x, y: o.y }, o.x, o.y); }
   const pd = lead.x + lead.y, pu = lead.x - lead.y;
   const night = G.nightK || 0; const lights = RN.lights || (RN.lights = []); lights.length = 0;
-  const hov = RN.hover;
+  const hov = RN.hover, MK = IMG.marks;
   const tg = G.target && G.target.hp > 0 ? G.target : null, mkT = tg ? tg.y * w + tg.x : -1; const pth = P_.path, mkD = pth && pth.length ? pth[pth.length - 1][1] * w + pth[pth.length - 1][0] : -1; const mkP = G.pick && G.pick.type === 'tile' && hov ? hov.y * w + hov.x : -1;
   for (let d = dMin; d <= dMax; d++) {
     for (let u = uMin + ((uMin + d) & 1); u <= uMax; u += 2) {
@@ -80,61 +100,58 @@ function drawWorld(dt) {
       if (x < 0 || y < 0 || x >= w || y >= m.d) continue;
       const i = y * w + x, t = mt[i]; if (!t) continue;
       if (indoor && !m.seen[i]) continue;
-      const td = TILEDEF[t], h = hgt[i], ax = u * 8 - camX; let ay = d * 4 - h * 4 - camY;
-      if (ay > H + 4) continue;
-      const fr = x + 1 < w ? (mt[i + 1] ? hgt[i + 1] : h - 2) : h - 2, fl = y + 1 < m.d ? (mt[i + w] ? hgt[i + w] : h - 2) : h - 2;
-      const low = Math.max(fr < fl ? fr : fl, h - 10);
-      if (td.liq) {
-        if (td.bed) { const bd = TILEDEF[td.bed]; ctx.drawImage(tiles, bd.c * 16, bd.r * 17, 16, 17, ax, ay + 5, 16, 17); }
-        const eR = !(x + 1 < w && mt[i + 1] === t), eL = !(y + 1 < m.d && mt[i + w] === t);
-        const c = td.c + (eL && eR ? 0 : eL ? 1 : eR ? 2 : 3);
-        const bob = Math.sin(time * 1.6 + x * 0.9 + y * 0.6) > 0.55 ? 1 : 0;
-        if (t === T.LAVA) { ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17); if ((x + y) % 3 === 0) lights.push(ax + 8, ay + 6, 26, 1); }
-        else ctx.drawImage(tiles, c * 16, td.r * 17, 16, 17, ax, ay + bob, 16, 17);
-      } else if (td.bridge) {
-        const wd = TILEDEF[T.WATER]; const under = (m.biome === 'swamp' || m.biome === 'shadow') ? TILEDEF[T.SWAMP] : m.biome === 'volcanic' ? null : wd;
-        if (under) ctx.drawImage(tiles, (under.c + 3) * 16, under.r * 17, 16, 17, ax, ay, 16, 17); else ctx.drawImage(tiles, 2 * 16, 2 * 17, 16, 17, ax, ay, 16, 17);
-        ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay, 16, 17);
+      const td = TILEDEF[t], h = hgt[i], ax = u * 16 - camX, ay = d * 8 - h * 8 - camY;
+      if (ay > H + 100) continue;
+      let fr = h - 2, fl = h - 2;
+      if (x + 1 < w && mt[i + 1]) fr = hgt[i + 1] - (TILEDEF[mt[i + 1]].liq ? 1 : 0);
+      if (y + 1 < m.d && mt[i + w]) fl = hgt[i + w] - (TILEDEF[mt[i + w]].liq ? 1 : 0);
+      const low = Math.max(fr < fl ? fr : fl, h - 10), s = ms[i], v = mv[i];
+      if (s) { // the ground under a wall is the wall itself
+        const sd = STRUCT[s], wsh = tileSheet(sd.wt);
+        for (let z = low + 1; z <= h; z++) tileIm(ctx, wsh, sd.wall, ax, d * 8 - z * 8 - camY);
+      } else if (td.liq) {
+        const sh = tileSheet(td.tint), set = WATER_SET[wv[i]];
+        tileIm(ctx, sh, set[(v + ((time * 0.45 + (v & 15) * 0.21) | 0)) % set.length], ax, ay);
+        if (((v + ((time * 1.5) | 0)) & 31) === 0) tileIm(ctx, sh, 82 + (v & 3), ax, ay + 6);
+        if (td.glow && (x + y) % 3 === 0) lights.push(ax + 16, ay + 22, 46, 1);
       } else {
-        const odd = 0, c = td.c + (td.vars ? mv[i] % td.vars : 0);
-        if (h - low > 2 - odd) { // fill cliff below
-          const fd = (t === T.GRASS || t === T.DRY || t === T.PATH || t === T.SPATH || t === T.SNOW) ? TILEDEF[T.DIRT] : td;
-          let z = h + odd; while (z - 2 > low) z -= 2;
-          for (; z < h + odd; z += 2) ctx.drawImage(tiles, fd.c * 16, fd.r * 17, 16, 17, ax, d * 4 - z * 4 - camY, 16, 17);
-        }
-        ctx.drawImage(tiles, c * 16, (td.r + odd) * 17, 16, 17, ax, ay - odd * 4, 16, 17);
-        if (!ms[i] && ((x + y) & 1) === 0 && !td.road) ctx.drawImage(RN.shade, ax, ay + 1);
+        const sh = tileSheet(td.tint);
+        if (h - 1 > low) { const fsh = td.fill != null ? base : sh, fim = td.fill != null ? td.fill : td.im[0]; for (let z = low + 1; z < h; z++) tileIm(ctx, fsh, fim + (td.fill != null ? (v + z) % 3 : 0), ax, d * 8 - z * 8 - camY); }
+        const set = td.edge && (fr < h || fl < h) ? td.edge : td.im;
+        tileIm(ctx, sh, set[v % set.length], ax, ay);
       }
-      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.19; ctx.fillStyle = "#191923"; ctx.fillRect(ax, ay, 16, 17); ctx.globalAlpha = 1; } }
-      if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
+      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.22; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; } }
+      if (indoor && m.vis[i] === 0 && !s) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; }
       // hover / markers on surface
-      if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);
-      if (i === mkT) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkP) ctx.drawImage(IMG.marks, 16, 8, 16, 7, ax, ay + 1, 16, 7); else if (i === mkD) ctx.drawImage(IMG.marks, 0, 0, 16, 7, ax, ay + 1, 16, 7);
-      const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(IMG.marks, 0, 8, 16, 7, ax, ay + 1, 16, 7);
-      // structure
-      const s = ms[i];
+      const my = ay + (td.liq ? 16 : 8);
+      if (hov && hov.x === x && hov.y === y && !s) ctx.drawImage(MK, hov.gold ? 16 : 0, 16, 16, 9, ax, my - 1, 32, 18);
+      if (i === mkT) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14); else if (i === mkP) ctx.drawImage(MK, 16, 8, 16, 7, ax, my + 1, 32, 14); else if (i === mkD) ctx.drawImage(MK, 0, 0, 16, 7, ax, my + 1, 32, 14);
+      const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14);
+      // structure: n wall slabs and a roof
       if (s) {
-        const sd = STRUCT[s], n = sd.n; const wd = TILEDEF[sd.wall], rd = TILEDEF[sd.roof];
-        if (m.low && m.low[i]) { ctx.drawImage(tiles, rd.c * 16, (rd.r + 1) * 17, 16, 17, ax, ay - 8, 16, 17); } else {
-        const k = d - pd; let fade = false;
-        if (k > 0 && k < 2 * n + 5 && Math.abs(u - pu) <= 2) fade = true;
-        if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y < 2 * n + 4 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
-        if (fade) ctx.globalAlpha = 0.35;
-        for (let b = 1; b <= n; b++) ctx.drawImage(tiles, wd.c * 16, wd.r * 17, 16, 17, ax, ay - b * 8, 16, 17);
-        ctx.drawImage(tiles, rd.c * 16, rd.r * 17, 16, 17, ax, ay - (n + 1) * 8, 16, 17);
-        const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 3 : 12), ay - (dc[q][1] + 1) * 8 + 10, 14, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, ay - (dc[q][1] + 1) * 8); }
-        if (fade) ctx.globalAlpha = 1;
+        const sd = STRUCT[s], n = sd.n, wsh = tileSheet(sd.wt), rsh = tileSheet(sd.rt);
+        if (m.low && m.low[i]) { tileIm(ctx, rsh, sd.roof, ax, ay - 8); if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay - 8); ctx.globalAlpha = 1; } } else {
+          const rise = m.rise ? m.rise[i] : 0, k = d - pd; let fade = false;
+          if (k > 0 && k <= n + 6 && Math.abs(u - pu) <= 2) fade = true;
+          if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y <= n + rise + 3 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
+          if (fade) ctx.globalAlpha = 0.3;
+          for (let b = 1; b <= n; b++) tileIm(ctx, wsh, sd.wall, ax, ay - b * 8);
+          for (let b = n + 1; b <= n + 1 + rise; b++) tileIm(ctx, rsh, sd.roof, ax, ay - b * 8);
+          const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; const dy = ay - (dc[q][1] + 1) * 8 - 16; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 8 : 24), dy + 38, 26, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, dy); }
+          if (fade) ctx.globalAlpha = 1;
+          else if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.45; ctx.drawImage(RN.mask, ax, ay - (n + 1) * 8); ctx.globalAlpha = 1; }
         }
       }
       const p = mp[i];
       if (p) {
-        const pdf = PROPDEF[p]; const py = ay - 8 + (td.liq ? 2 : 0); if (pdf.light) lights.push(ax + 8, ay, 44, 0);
-        if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, ax, py); }
+        const pdf = PROPDEF[p]; if (pdf.light) lights.push(ax + 16, ay + 6, 76, 0);
+        if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
+        else if (pdf.flat) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay);
         else {
-          let fade = false;
-          if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 4 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.4; } }
-          ctx.drawImage(tiles, pdf.c * 16, pdf.r * 17, 16, 17, ax, py + (pdf.flick && ((time * 8 + x * 3) | 0) & 1 ? -1 : 0), 16, 17);
-          if (pdf.top) { const tx = pdf.top[0] * 16, ty = pdf.top[1] * 17; ctx.drawImage(tiles, tx, ty, 16, 17, ax - 4, py - 7, 16, 17); ctx.drawImage(tiles, tx, ty, 16, 17, ax + 4, py - 8, 16, 17); ctx.drawImage(tiles, tx, ty, 16, 17, ax, py - 12, 16, 17); }
+          const py = ay - 8 + (td.liq ? 8 : 0); let fade = false;
+          if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 5 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.35; } }
+          if (pdf.top) { const tsh = tileSheet(pdf.toptint), nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
+          else tileIm(ctx, tileSheet(pdf.tint), pdf.im, ax, py);
           if (fade) ctx.globalAlpha = 1;
         }
       }
@@ -143,48 +160,49 @@ function drawWorld(dt) {
   }
   // shop signs
   if (m.signs) for (const s of m.signs) {
-    const ax = (s.x - s.y) * 8 - camX, ay = (s.x + s.y) * 4 - s.z * 4 - camY; if (ax < -20 || ax > W || ay < -30 || ay > H + 20) continue;
-    const bob = Math.round(Math.sin(time * 2 + s.x) * 1);
-    ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 3, ay - 12 + bob, 10, 10); ctx.fillStyle = '#dbcb9b'; ctx.fillRect(ax + 4, ay - 11 + bob, 8, 8);
-    ctx.drawImage(iconCanvas(s.icon), ax + 4, ay - 11 + bob);
-    const qm = s.bid && bldMark(s.bid); if (qm) { const b2 = Math.round(Math.sin(time * 4) * 1.5); ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 6, ay - 22 + b2, 4, 8); ctx.fillStyle = qm === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(ax + 7, ay - 21 + b2, 2, 4); ctx.fillRect(ax + 7, ay - 16 + b2, 2, 1); }
+    const ax = (s.x - s.y) * 16 - camX, ay = (s.x + s.y) * 8 - s.z * 8 - camY; if (ax < -40 || ax > W || ay < -40 || ay > H + 40) continue;
+    const bob = Math.round(Math.sin(time * 2 + s.x) * 1.5);
+    ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 6, ay - 14 + bob, 20, 20); ctx.fillStyle = '#dbcb9b'; ctx.fillRect(ax + 7, ay - 13 + bob, 18, 18);
+    ctx.drawImage(iconCanvas(s.icon), 0, 0, 8, 8, ax + 8, ay - 12 + bob, 16, 16);
+    const qm = s.bid && bldMark(s.bid); if (qm) { const b2 = Math.round(Math.sin(time * 4) * 2); ctx.fillStyle = '#302c2e'; ctx.fillRect(ax + 12, ay - 34 + b2, 8, 16); ctx.fillStyle = qm === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(ax + 14, ay - 32 + b2, 4, 8); ctx.fillRect(ax + 14, ay - 22 + b2, 4, 2); }
   }
   // projectiles
   for (const pr of FX.projs) {
-    const sx = wpx(pr.x, pr.y) - camX, sy = wpy(pr.x, pr.y, pr.z) - 7 - camY - Math.sin(pr.k * Math.PI) * (pr.arc || 0);
-    ctx.fillStyle = pr.col2 || '#fff'; ctx.fillRect(Math.round(sx - pr.dx * 2), Math.round(sy - pr.dy * 2), 1, 1); ctx.fillRect(Math.round(sx - pr.dx * 3.5), Math.round(sy - pr.dy * 3.5), 1, 1);
-    ctx.fillStyle = pr.col; const s = pr.size || 2; ctx.fillRect(Math.round(sx - s / 2), Math.round(sy - s / 2), s, s);
+    const sx = wpx(pr.x, pr.y) - camX, sy = wpy(pr.x, pr.y, pr.z) - 14 - camY - Math.sin(pr.k * Math.PI) * (pr.arc || 0) * 2;
+    ctx.fillStyle = pr.col2 || '#fff'; ctx.fillRect(Math.round(sx - pr.dx * 4), Math.round(sy - pr.dy * 4), 2, 2); ctx.fillRect(Math.round(sx - pr.dx * 7), Math.round(sy - pr.dy * 7), 2, 2);
+    ctx.fillStyle = pr.col; const s = (pr.size || 2) * 2; ctx.fillRect(Math.round(sx - s / 2), Math.round(sy - s / 2), s, s);
     if (pr.glow) { ctx.globalAlpha = 0.35; ctx.fillRect(Math.round(sx - s), Math.round(sy - s), s * 2, s * 2); ctx.globalAlpha = 1; }
   }
   for (const p of FX.parts) { ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1); ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - camX), Math.round(p.y - camY), p.s, p.s); }
   ctx.globalAlpha = 1;
   for (const r of FX.rings) {
-    const k = r.t / 0.45, rad = r.rad * 8 * k, cx = wpx(r.x, r.y) - camX, cy = wpy(r.x, r.y, r.z) - camY; ctx.fillStyle = r.col; ctx.globalAlpha = 1 - k;
-    for (let a = 0; a < 28; a++) { const an = a / 28 * 6.283; ctx.fillRect(Math.round(cx + Math.cos(an) * rad), Math.round(cy + Math.sin(an) * rad * 0.5), 2, 2); }
+    const k = r.t / 0.45, rad = r.rad * 16 * k, cx = wpx(r.x, r.y) - camX, cy = wpy(r.x, r.y, r.z) - camY; ctx.fillStyle = r.col; ctx.globalAlpha = 1 - k;
+    for (let a = 0; a < 36; a++) { const an = a / 36 * 6.283; ctx.fillRect(Math.round(cx + Math.cos(an) * rad), Math.round(cy + Math.sin(an) * rad * 0.5), 2, 2); }
     ctx.globalAlpha = 1;
   }
   // lighting
+  const LX = wpx(lead.x, lead.y) - camX, LY = wpy(lead.x, lead.y, lz) - 12 - camY;
   if (m.outdoor) {
     if (night > 0.02) {
       ctx.globalCompositeOperation = 'multiply'; const k = night;
       ctx.fillStyle = 'rgb(' + Math.round(lerp(255, 104, k)) + ',' + Math.round(lerp(255, 116, k)) + ',' + Math.round(lerp(255, 178, k)) + ')'; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       const glow = (sx, sy, r, a, col) => { const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-      for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 1.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
-      glow(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, partyBuff('torch') ? 70 : 42, 0.2 * night, '255,220,170');
-      for (const pr of FX.projs) if (pr.glow) glow(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 16, 0.5 * night, '255,220,170');
+      for (let q = 0; q < lights.length; q += 4) glow(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 6 + q) * 2.5, (lights[q + 3] ? 0.5 : 0.42) * night, lights[q + 3] ? '255,90,30' : '255,170,80');
+      glow(LX, LY, partyBuff('torch') ? 120 : 72, 0.2 * night, '255,220,170');
+      for (const pr of FX.projs) if (pr.glow) glow(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 14 - camY, 28, 0.5 * night, '255,220,170');
       ctx.globalCompositeOperation = 'source-over';
     }
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
-    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.9; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
+    dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.88; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
     dx.globalCompositeOperation = 'destination-out';
     const hole = (sx, sy, r) => { const g = dx.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-    const lr = (partyBuff('torch') ? 165 : 108) + Math.sin(time * 5) * 2;
-    hole(wpx(lead.x, lead.y) - camX, wpy(lead.x, lead.y, lz) - 6 - camY, lr);
-    for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 3);
-    for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 7 - camY, 22);
+    const lr = (partyBuff('torch') ? 285 : 190) + Math.sin(time * 5) * 3;
+    hole(LX, LY, lr);
+    for (let q = 0; q < lights.length; q += 4) hole(lights[q], lights[q + 1], lights[q + 2] + Math.sin(time * 7 + q) * 5);
+    for (const pr of FX.projs) if (pr.glow) hole(wpx(pr.x, pr.y) - camX, wpy(pr.x, pr.y, pr.z) - 14 - camY, 38);
     ctx.drawImage(dc, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     for (let q = 0; q < lights.length; q += 4) { const sx = lights[q], sy = lights[q + 1], r = lights[q + 2] * 0.7; const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); const col = lights[q + 3] ? '255,80,20' : '255,150,60'; g.addColorStop(0, 'rgba(' + col + ',0.22)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); }
@@ -193,81 +211,77 @@ function drawWorld(dt) {
   if (RN.flash > 0) { ctx.globalAlpha = Math.min(0.6, RN.flash); ctx.fillStyle = RN.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; RN.flash -= dt * 2.5; }
   drawOverlay(dt, camX, camY);
 }
-function drawSprite(ctx, sheet, row, frame, flip, sx, sy, scale) {
-  const src = flip ? sheet.f : sheet.n, cx = frame * 16;
-  if (scale && scale !== 1) ctx.drawImage(src, cx, row * 17, 16, 17, Math.round(sx - 8 * (scale - 1)), Math.round(sy - 13 * (scale - 1)), 16 * scale, 17 * scale);
-  else ctx.drawImage(src, cx, row * 17, 16, 17, sx, sy, 16, 17);
-}
-function drawDarkOutline(ctx, row, frame, flip, sx, sy, scale) {
-  const src = flip ? CHARS_DARK_F : CHARS_DARK, cx = frame * 16; scale = scale || 1; const bx = Math.round(sx - 8 * (scale - 1)), by = Math.round(sy - 13 * (scale - 1));
-  for (let q = 0; q < 4; q++) ctx.drawImage(src, cx, row * 17, 16, 17, bx + (q === 0 ? scale : q === 1 ? -scale : 0), by + (q === 2 ? scale : q === 3 ? -scale : 0), 16 * scale, 17 * scale);
-}
-function drawWhite(ctx, row, frame, flip, sx, sy, scale) {
-  const src = flip ? CHARS_WHITE_F : CHARS_WHITE, cx = frame * 16; scale = scale || 1;
-  ctx.drawImage(src, cx, row * 17, 16, 17, Math.round(sx - 8 * (scale - 1)), Math.round(sy - 13 * (scale - 1)), 16 * scale, 17 * scale);
-}
+// 16x17 character cells are drawn at scale s with their feet (cell point 8,13) on (fx, fy)
+function charCell(ctx, src, row, frame, fx, fy, s) { ctx.drawImage(src, frame * 16, row * 17, 16, 17, Math.round(fx - 8 * s), Math.round(fy - 13 * s), 16 * s, 17 * s); }
+function drawSprite(ctx, sheet, row, frame, flip, fx, fy, s) { charCell(ctx, flip ? sheet.f : sheet.n, row, frame, fx, fy, s || AS); }
+function drawDarkOutline(ctx, row, frame, flip, fx, fy, s) { const src = flip ? CHARS_DARK_F : CHARS_DARK; s = s || AS; charCell(ctx, src, row, frame, fx + 1, fy, s); charCell(ctx, src, row, frame, fx - 1, fy, s); charCell(ctx, src, row, frame, fx, fy + 1, s); charCell(ctx, src, row, frame, fx, fy - 1, s); }
+function drawWhite(ctx, row, frame, flip, fx, fy, s) { charCell(ctx, flip ? CHARS_WHITE_F : CHARS_WHITE, row, frame, fx, fy, s || AS); }
+function drawWhiteRim(ctx, row, frame, flip, fx, fy, s) { drawWhite(ctx, row, frame, flip, fx + 1, fy, s); drawWhite(ctx, row, frame, flip, fx - 1, fy, s); drawWhite(ctx, row, frame, flip, fx, fy + 1, s); drawWhite(ctx, row, frame, flip, fx, fy - 1, s); }
+function shadowAt(ctx, fx, fy, hw) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.fillRect(fx - hw, fy - 1, hw * 2, 4); ctx.fillRect(fx - hw + 2, fy - 2, hw * 2 - 4, 6); ctx.globalAlpha = 1; }
 function drawEntity(ctx, e, camX, camY, time) {
   const m = G.map;
   if (e.k === 'hero') {
     const P_ = G.party, v = P_.vis[e.i], ch = P_.members[e.i]; if (!ch) return;
-    const z = heroZ(v), sx = Math.round(wpx(v.x, v.y) - 8 - camX), sy = Math.round(wpy(v.x, v.y, z) - 5 - 8 - camY);
+    let fx = Math.round(wpx(v.x, v.y) - camX), fy = Math.round(wpy(v.x, v.y, heroZ(v)) - camY);
     let frame = P_.mv ? ((time * 8) | 0) & 1 : ((time * 2 + e.i * 0.5) | 0) & 1;
-    let ox = 0, oy = 0;
-    if (v.atk > 0) { const k = v.atk / 0.28; frame = k > 0.5 ? 2 : 3; const lunge = Math.sin((1 - k) * Math.PI) * (v.ranged ? 1 : 5); ox = v.adx * lunge; oy = v.ady * lunge; }
     const down = !canAct(ch);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = '#000'; ctx.fillRect(sx + 4, sy + 13, 8, 2); ctx.globalAlpha = 1;
-    const sheet = charSheet(ch.tint), back = v.face & 2 ? 1 : 0, flip = !!(v.face & 1);
-    if (down) { ctx.globalAlpha = 0.45; }
-    if (P_.sel === e.i && G.mode === 'play' && !down) { // selection outline
-      for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, ch.row + back, frame, flip, sx + ox + qx, sy + oy + qy);
-    } else if (!down) { drawDarkOutline(ctx, ch.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), 1);
-      ctx.globalCompositeOperation = 'source-atop';
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    if (v.flash > 0) drawWhite(ctx, ch.row + back, frame, flip, sx + ox, sy + oy); else drawSprite(ctx, sheet, ch.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy));
+    shadowAt(ctx, fx, fy, 8);
+    if (v.atk > 0) { const k = v.atk / 0.28; frame = k > 0.5 ? 2 : 3; const lunge = Math.sin((1 - k) * Math.PI) * (v.ranged ? 2 : 10); fx += Math.round(v.adx * lunge); fy += Math.round(v.ady * lunge); }
+    const sheet = charSheet(ch.tint), back = v.face & 2 ? 1 : 0, flip = !!(v.face & 1), row = ch.row + back;
+    if (down) ctx.globalAlpha = 0.45;
+    else if (P_.sel === e.i && G.mode === 'play') drawWhiteRim(ctx, row, frame, flip, fx, fy);
+    else drawDarkOutline(ctx, row, frame, flip, fx, fy);
+    if (v.flash > 0) drawWhite(ctx, row, frame, flip, fx, fy); else drawSprite(ctx, sheet, row, frame, flip, fx, fy);
     ctx.globalAlpha = 1;
   } else if (e.k === 'mon') {
-    const mo = e.o, md = MON[mo.id]; const z = tileH(m, mo.vx, mo.vy) + (md.fly ? 1.5 + Math.sin(time * 4 + mo.x) * 0.5 : 0);
-    const sx = Math.round(wpx(mo.vx, mo.vy) - 8 - camX), sy = Math.round(wpy(mo.vx, mo.vy, z) - 5 - 8 - camY);
-    if (sx < -40 || sx > RN.W + 24 || sy < -50 || sy > RN.H + 30) return;
-    const sc = md.scale || 1;
-    let frame = mo.mv ? ((time * 7 + mo.x) | 0) & 1 : ((time * 2 + mo.x * 0.37) | 0) & 1; let ox = 0, oy = 0;
-    if (mo.atk > 0) { const k = mo.atk / 0.3; frame = k > 0.5 ? 2 : 3; const l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 1 : 4); ox = mo.adx * l; oy = mo.ady * l; }
-    if (mo.para > 0 || mo.sleep > 0 || mo.stone > 0) frame = 0;
+    const mo = e.o, md = MON[mo.id], gz = tileH(m, mo.vx, mo.vy), z = gz + (md.fly ? 1 + Math.sin(time * 4 + mo.x) * 0.25 : 0);
+    let fx = Math.round(wpx(mo.vx, mo.vy) - camX), fy = Math.round(wpy(mo.vx, mo.vy, z) - camY);
+    if (fx < -70 || fx > RN.W + 70 || fy < -30 || fy > RN.H + 110) return;
+    const sc = md.scale || 1, cr = md.crit ? CRIT[md.crit] : null;
+    shadowAt(ctx, fx, Math.round(wpy(mo.vx, mo.vy, gz) - camY), Math.round((cr ? 10 : 8) * sc));
+    const still = mo.para > 0 || mo.sleep > 0 || mo.stone > 0;
+    if (mo.atk > 0) { const k = mo.atk / 0.3, l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 2 : 8); fx += Math.round(mo.adx * l); fy += Math.round(mo.ady * l); }
     const back = mo.face & 2 ? 1 : 0, flip = !!(mo.face & 1);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = '#000'; ctx.fillRect(sx + 4 - (sc - 1) * 4, wpy(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy)) - camY | 0, 8 * sc, 2); ctx.globalAlpha = 1;
-    if (mo.dieT) { ctx.globalAlpha = clamp(mo.dieT / 0.4, 0, 1); }
-    else if (md.ghost) ctx.globalAlpha = 0.75;
-    const hl = RN.hoverMon === mo || G.target === mo;
-    if (hl && !mo.dieT) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, md.row + back, frame, flip, sx + ox + qx * sc, sy + oy + qy * sc, sc);
-    else if (!mo.dieT) drawDarkOutline(ctx, md.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), sc);
-    if (mo.flash > 0 || mo.dieT) drawWhite(ctx, md.row + back, frame, flip, sx + ox, sy + oy, sc);
-    else drawSprite(ctx, charSheet(md.tint), md.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), sc);
+    if (mo.dieT) ctx.globalAlpha = clamp(mo.dieT / 0.4, 0, 1); else if (md.ghost) ctx.globalAlpha = 0.75;
+    const hl = RN.hoverMon === mo || G.target === mo; let top;
+    if (cr) {
+      const an = mo.atk > 0 ? cr.a.atk : mo.mv ? cr.a.move : cr.a.idle, dir = back ? (flip ? 'NW' : 'NE') : (flip ? 'SW' : 'SE');
+      const fr = still ? 0 : mo.atk > 0 ? Math.min(an.n - 1, Math.floor((1 - mo.atk / 0.3) * an.n)) : Math.floor(time * (mo.mv ? 11 : 4) + mo.x * 0.37) % an.n;
+      const ft = cr.f[dir], dx = Math.round(fx - ft[0] * sc), dy = Math.round(fy - ft[1] * sc), dw = cr.w * sc, dh = cr.h * sc, cx = fr * cr.w, cy = an[dir];
+      if (hl && !mo.dieT) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(CRIT_WHITE, cx, cy, cr.w, cr.h, dx + qx, dy + qy, dw, dh);
+      ctx.drawImage(mo.flash > 0 || mo.dieT ? CRIT_WHITE : critSheet(md.tint), cx, cy, cr.w, cr.h, dx, dy, dw, dh);
+      top = dy + Math.round(cr.h * sc * 0.18) - 4;
+    } else {
+      const s = AS * sc, row = md.row + back;
+      let frame = mo.mv ? ((time * 7 + mo.x) | 0) & 1 : ((time * 2 + mo.x * 0.37) | 0) & 1; if (mo.atk > 0) frame = mo.atk / 0.3 > 0.5 ? 2 : 3; if (still) frame = 0;
+      if (hl && !mo.dieT) drawWhiteRim(ctx, row, frame, flip, fx, fy, s); else if (!mo.dieT) drawDarkOutline(ctx, row, frame, flip, fx, fy, s);
+      if (mo.flash > 0 || mo.dieT) drawWhite(ctx, row, frame, flip, fx, fy, s); else drawSprite(ctx, charSheet(md.tint), row, frame, flip, fx, fy, s);
+      top = Math.round(fy - 13 * s) + 1;
+    }
     ctx.globalAlpha = 1;
     if (!mo.dieT) {
-      const top = sy - (sc - 1) * 13 + 1;
-      if (mo.hp < mo.mhp || hl) { const wbar = 10 * sc, k = clamp(mo.hp / mo.mhp, 0, 1); ctx.fillStyle = '#302c2e'; ctx.fillRect(sx + 8 - wbar / 2 - 1, top - 1, wbar + 2, 3); ctx.fillStyle = k > 0.5 ? '#71aa34' : k > 0.25 ? '#f4b41b' : '#e6482e'; ctx.fillRect(sx + 8 - wbar / 2, top, Math.max(1, Math.round(wbar * k)), 1); }
-      let st = mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
-      if (st) { ctx.fillStyle = st; ctx.fillRect(sx + 7, top - 4 + (((time * 4) | 0) & 1), 2, 2); }
-      if (mo.state === 'hunt' && mo.alertT > 0) { ctx.fillStyle = '#e6482e'; ctx.fillRect(sx + 7, top - 8, 2, 4); ctx.fillRect(sx + 7, top - 3, 2, 1); }
+      if (mo.hp < mo.mhp || hl) { const wbar = Math.round(20 * sc), k = clamp(mo.hp / mo.mhp, 0, 1), bx = fx - (wbar >> 1); ctx.fillStyle = '#302c2e'; ctx.fillRect(bx - 1, top - 2, wbar + 2, 4); ctx.fillStyle = k > 0.5 ? '#71aa34' : k > 0.25 ? '#f4b41b' : '#e6482e'; ctx.fillRect(bx, top - 1, Math.max(1, Math.round(wbar * k)), 2); }
+      const st = mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
+      if (st) { ctx.fillStyle = st; ctx.fillRect(fx - 2, top - 8 + (((time * 4) | 0) & 1) * 2, 4, 4); }
+      if (mo.state === 'hunt' && mo.alertT > 0) { ctx.fillStyle = '#e6482e'; ctx.fillRect(fx - 2, top - 16, 4, 8); ctx.fillRect(fx - 2, top - 6, 4, 2); }
     }
   } else {
-    const o = e.o; const z = tileH(m, o.x, o.y); const sx = Math.round(wpx(o.x, o.y) - 8 - camX), sy = Math.round(wpy(o.x, o.y, z) - 5 - 8 - camY);
-    if (sx < -24 || sx > RN.W + 8 || sy < -30 || sy > RN.H + 20) return;
+    const o = e.o; const fx = Math.round(wpx(o.x, o.y) - camX), fy = Math.round(wpy(o.x, o.y, tileH(m, o.x, o.y)) - camY);
+    if (fx < -40 || fx > RN.W + 40 || fy < -30 || fy > RN.H + 60) return;
     if (o.row != null) { // npc
-      ctx.globalAlpha = 0.28; ctx.fillStyle = '#000'; ctx.fillRect(sx + 4, sy + 13, 8, 2); ctx.globalAlpha = 1;
+      shadowAt(ctx, fx, fy, 8);
       const hl = RN.hoverObj === o; const fr = ((time * 2 + o.x) | 0) & 1; const flip = !!(o.face & 1);
-      if (hl) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, o.row, fr, flip, sx + qx, sy + qy); else drawDarkOutline(ctx, o.row, fr, flip, sx, sy, 1);
-      drawSprite(ctx, charSheet(o.tint), o.row, fr, flip, sx, sy);
-      const mark = npcMark(o); if (mark) { const b = Math.round(Math.sin(time * 4) * 1.5); ctx.fillStyle = '#302c2e'; ctx.fillRect(sx + 6, sy - 6 + b, 4, 7); ctx.fillStyle = mark === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(sx + 7, sy - 5 + b, 2, 3); ctx.fillRect(sx + 7, sy - 1 + b, 2, 1); }
+      if (hl) drawWhiteRim(ctx, o.row, fr, flip, fx, fy); else drawDarkOutline(ctx, o.row, fr, flip, fx, fy);
+      drawSprite(ctx, charSheet(o.tint), o.row, fr, flip, fx, fy);
+      const mark = npcMark(o); if (mark) { const b = Math.round(Math.sin(time * 4) * 2); ctx.fillStyle = '#302c2e'; ctx.fillRect(fx - 4, fy - 42 + b, 8, 15); ctx.fillStyle = mark === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(fx - 2, fy - 40 + b, 4, 7); ctx.fillRect(fx - 2, fy - 31 + b, 4, 2); }
     } else {
       let spr = WSPR[o.spr]; if (o.k === 'chest' && o.open) spr = WSPR.chestopen;
-      if (o.k === 'gate') { const sd = TILEDEF[T.BSTONE]; ctx.drawImage(IMG.tiles, sd.c * 16, sd.r * 17, 16, 17, sx, sy, 16, 17); ctx.drawImage(DECAL.barsl, sx, sy); ctx.drawImage(DECAL.barsr, sx, sy); return; }
-      if (o.k === 'loot') { ctx.drawImage(iconCanvas(o.icon || 'gem:brown'), sx + 4, sy + 7 + Math.round(Math.sin(time * 3 + o.x) * 1)); return; }
+      if (o.k === 'gate') { const ax = fx - 16, ay = fy - 16; for (let b = 1; b <= 3; b++) tileIm(ctx, IMG.tiles32, 61, ax, ay - b * 8); ctx.drawImage(DECAL.barsl, ax, ay - 24); ctx.drawImage(DECAL.barsr, ax, ay - 24); ctx.drawImage(DECAL.barsl, ax, ay - 32); ctx.drawImage(DECAL.barsr, ax, ay - 32); return; }
+      if (o.k === 'loot') { ctx.drawImage(iconCanvas(o.icon || 'gem:brown'), 0, 0, 8, 8, fx - 8, fy - 12 + Math.round(Math.sin(time * 3 + o.x) * 2), 16, 16); return; }
       if (!spr) return;
-      if (RN.hoverObj === o) { ctx.globalAlpha = 0.6; ctx.drawImage(IMG.marks, 16, 0, 16, 7, sx, sy + 9, 16, 7); ctx.globalAlpha = 1; }
-      ctx.drawImage(spr, sx, sy + (o.k === 'portal' ? Math.round(Math.sin(time * 3) * 1) : 0));
-      if (o.glow && !o.used) { ctx.fillStyle = o.glow; ctx.globalAlpha = 0.5 + Math.sin(time * 4) * 0.3; ctx.fillRect(sx + 7, sy - 2 - (((time * 3) | 0) % 3), 2, 2); ctx.globalAlpha = 1; }
+      if (RN.hoverObj === o) { ctx.globalAlpha = 0.6; ctx.drawImage(IMG.marks, 16, 0, 16, 7, fx - 16, fy - 8, 32, 14); ctx.globalAlpha = 1; }
+      ctx.drawImage(spr, 0, 0, 16, 17, fx - 16, fy - 26 + (o.k === 'portal' ? Math.round(Math.sin(time * 3) * 2) : 0), 32, 34);
+      if (o.glow && !o.used) { ctx.fillStyle = o.glow; ctx.globalAlpha = 0.5 + Math.sin(time * 4) * 0.3; ctx.fillRect(fx - 2, fy - 30 - (((time * 3) | 0) % 3) * 2, 4, 4); ctx.globalAlpha = 1; }
     }
   }
 }
@@ -277,20 +291,20 @@ function drawOverlay(dt, camX, camY) {
   const o = RN.octx, z = RN.zoom * RN.dpr; o.clearRect(0, 0, RN.ov.width, RN.ov.height);
   o.textAlign = 'center';
   for (const f of FX.floats) {
-    const k = f.t / 1.1, sx = (wpx(f.x, f.y) - camX + f.ox) * z, sy = (wpy(f.x, f.y, f.z) - camY - 14 - k * 16) * z;
-    const size = Math.round((f.big ? 10 : 8) * z * 0.8);
+    const k = f.t / 1.1, sx = (wpx(f.x, f.y) - camX + f.ox) * z, sy = (wpy(f.x, f.y, f.z) - camY - 30 - k * 30) * z;
+    const size = Math.round((f.big ? 17 : 13.5) * z * 0.8);
     o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.globalAlpha = clamp(2 - k * 2, 0, 1);
-    o.lineWidth = Math.max(2, z * 0.8); o.strokeStyle = '#18141c'; o.strokeText(f.text, sx, sy); o.fillStyle = f.col; o.fillText(f.text, sx, sy);
+    o.lineWidth = Math.max(2, z * 1.3); o.strokeStyle = '#18141c'; o.strokeText(f.text, sx, sy); o.fillStyle = f.col; o.fillText(f.text, sx, sy);
   }
   o.globalAlpha = 1;
   const label = (txt, x, y, zz, col, dy) => {
-    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 22)) * z; const size = Math.max(14, Math.round(7 * z * 0.75));
+    const sx = (wpx(x, y) - camX) * z, sy = (wpy(x, y, zz) - camY - (dy || 44)) * z; const size = Math.max(14, Math.round(12 * z * 0.75));
     o.font = '400 ' + size + 'px "Jersey 15", ui-monospace, monospace'; o.lineWidth = 3; o.strokeStyle = '#18141c'; o.strokeText(txt, sx, sy); o.fillStyle = col; o.fillText(txt, sx, sy);
   };
   const m = G.map;
-  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon; label(MON[mo.id].name + ' \u00b7 lvl ' + MON[mo.id].lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), '#ffb4a0', 24 + ((MON[mo.id].scale || 1) - 1) * 14); }
-  if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', 24); }
-  if (RN.hoverLabel) { const hl = RN.hoverLabel; label(hl.t, hl.x, hl.y, hl.z, '#fff275', 30); }
+  if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon, md = MON[mo.id], sc = md.scale || 1; label(md.name + ' · lvl ' + md.lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + (md.fly ? 1 : 0), '#ffb4a0', md.crit ? CRIT[md.crit].fy * sc * 0.85 + 12 : 26 * sc + 12); }
+  if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', 46); }
+  if (RN.hoverLabel) { const hl = RN.hoverLabel; label(hl.t, hl.x, hl.y, hl.z, '#fff275', 40); }
 }
 function updateFX(dt) {
   for (const p of FX.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }

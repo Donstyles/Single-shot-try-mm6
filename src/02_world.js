@@ -1,51 +1,67 @@
 // ===== World model: tiles, props, structures, map grid, pathfinding, LOS =====
-const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22 };
-// c,r = sheet cell; liq = liquid (not walkable); vars = number of random variants along the row; col = minimap colour
+const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22, EARTH: 23, DGRASS: 24, DEAD: 25 };
+// Tiles come from the 32px sheet (index = picture number in the pack). im = variants picked per tile,
+// tint = recoloured copy of the sheet (TILE_TINTS), liq = liquid (drawn sunk, not walkable), col = minimap colour.
+const TILE_TINTS = {
+  sand: [{ set: 40, s: 1.25, l: 1.42 }], snow: [{ only: [50, 175], set: 200, s: 0.12, l: 1.62 }],
+  dry: [{ only: [50, 175], h: -30, s: 0.72, l: 0.95 }], dead: [{ only: [50, 175], set: 285, s: 0.2, l: 0.72 }],
+  lava: [{ only: [175, 265], set: 14, s: 1.7, l: 1.75 }], mire: [{ only: [175, 265], set: 96, s: 0.62, l: 1.25 }],
+  warm: [{ set: 36, s: 3.4, l: 1.12 }], red: [{ set: 6, s: 2.0, l: 1.22 }], blue: [{ set: 214, s: 1.5, l: 1.15 }], gold: [{ set: 44, s: 2.4, l: 1.5 }],
+  frost: [{ only: [270, 360], set: 205, s: 1.1, l: 1.1 }], ember: [{ set: 12, s: 1.5, l: 0.8 }], night: [{ set: 265, s: 0.9, l: 0.7 }],
+};
+const GRASS_IM = [22, 23, 24, 37, 38, 39, 37, 38], WATER_IM = [100, 101, 102, 103, 102, 101, 97, 98, 99, 100, 103];
 const TILEDEF = [
   { n: 'void' },
-  { n: 'dirt', c: 0, r: 0, walk: 1, col: '#7a5548' }, { n: 'grass', c: 1, r: 0, walk: 1, col: '#7fae3a' },
-  { n: 'stone', c: 2, r: 0, walk: 1, col: '#6d6a7c' }, { n: 'sand', c: 3, r: 0, walk: 1, col: '#e8b27c' },
-  { n: 'water', c: 4, r: 0, liq: 1, col: '#5b8fd6', bed: 4 }, { n: 'snow', c: 0, r: 2, walk: 1, col: '#e8f0f4' },
-  { n: 'ice', c: 1, r: 2, walk: 1, col: '#b8d4ea' }, { n: 'lava', c: 2, r: 2, liq: 1, col: '#e6482e', glow: 1 },
-  { n: 'dry grass', c: 3, r: 2, walk: 1, col: '#b0a03c' }, { n: 'mire', c: 4, r: 2, liq: 1, col: '#b0789c', bed: 1 },
-  { n: 'path', c: 0, r: 4, walk: 1, vars: 11, col: '#c08a5a', road: 1 }, { n: 'trail', c: 0, r: 6, walk: 1, vars: 11, col: '#d8cf9c', road: 1 },
-  { n: 'sandstone', c: 0, r: 8, walk: 1, col: '#a89878' }, { n: 'stonework', c: 1, r: 8, walk: 1, col: '#7c8494' },
-  { n: 'carpet', c: 2, r: 8, walk: 1, col: '#a03c30' }, { n: 'planks', c: 3, r: 8, walk: 1, col: '#7a5a34' },
-  { n: 'flagstone', c: 4, r: 8, walk: 1, col: '#b09c80', road: 1 }, { n: 'cobble', c: 5, r: 8, walk: 1, col: '#8a8c9c', road: 1 },
-  { n: 'boardwalk', c: 6, r: 8, walk: 1, col: '#80603c', road: 1 }, { n: 'pavers', c: 7, r: 8, walk: 1, col: '#c0a868', road: 1 },
-  { n: 'bridge', c: 8, r: 8, walk: 1, bridge: 1, col: '#c8a878', road: 1 }, { n: 'bridge', c: 9, r: 8, walk: 1, bridge: 1, col: '#c8a878', road: 1 },
+  { n: 'dirt', im: [0, 1, 2, 4, 5, 6, 8, 9, 10], walk: 1, col: '#a06a4e' }, { n: 'grass', im: GRASS_IM, walk: 1, col: '#9cc24c' },
+  { n: 'rock', im: [11, 12, 13, 14, 15, 16], walk: 1, col: '#8c6450' }, { n: 'sand', im: [0, 1, 2, 4, 5, 6, 8, 9, 10], tint: 'sand', walk: 1, col: '#dcc078' },
+  { n: 'water', im: WATER_IM, liq: 1, col: '#2c4a78' }, { n: 'snow', im: GRASS_IM, tint: 'snow', walk: 1, col: '#e8eef4' },
+  { n: 'ice', im: [104, 105, 106, 107, 108, 109, 110, 111, 112, 113], walk: 1, col: '#78bcd8' }, { n: 'lava', im: WATER_IM, tint: 'lava', liq: 1, col: '#e0541c', glow: 1 },
+  { n: 'dry grass', im: GRASS_IM, tint: 'dry', walk: 1, col: '#a8a848' }, { n: 'mire', im: WATER_IM, tint: 'mire', liq: 1, col: '#4c6a3c' },
+  { n: 'road', im: [11, 12, 14, 15, 16], walk: 1, col: '#b08868', road: 1 }, { n: 'trail', im: [17, 18], walk: 1, col: '#7a4a30', road: 1 },
+  { n: 'sandstone', im: [61], tint: 'warm', walk: 1, col: '#b89c70' }, { n: 'cobbles', im: [61], walk: 1, col: '#788888' },
+  { n: 'doorstep', im: [25], tint: 'red', walk: 1, col: '#a04030' }, { n: 'planks', im: [25], walk: 1, col: '#6a4434' },
+  { n: 'flagstone', im: [63], walk: 1, col: '#889898', road: 1 }, { n: 'cobble', im: [61], walk: 1, col: '#788888', road: 1 },
+  { n: 'boardwalk', im: [25, 26], walk: 1, col: '#6a4434', road: 1 }, { n: 'pavers', im: [63], tint: 'warm', walk: 1, col: '#b89c70', road: 1 },
+  { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 }, { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 },
+  { n: 'dark earth', im: [17, 18, 19, 20, 21], walk: 1, col: '#6a3c28' }, { n: 'deep grass', im: [40], walk: 1, col: '#3c7a34' }, { n: 'withered grass', im: GRASS_IM, tint: 'dead', walk: 1, col: '#6a5a70' },
 ];
-const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32 };
+for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].edge = [22, 23, 24]; }
+TILEDEF[T.DGRASS].edge = [40];
+const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45 };
+// im = sheet picture drawn one level above the ground tile; w = hand-drawn sprite (drawn double size); flat = drawn in place of the tile surface
 const PROPDEF = [
   null,
-  { c: 8, r: 0 }, { c: 9, r: 0, block: 1 }, { c: 10, r: 0 }, { c: 8, r: 1, block: 1, harvest: 'herb_red', name: 'Redcap bush' }, { c: 9, r: 1 },
-  { c: 10, r: 1, block: 1, light: 1, flick: 1 }, { c: 8, r: 2, block: 1 }, { c: 9, r: 2, block: 1, harvest: 'herb_yellow', name: 'Sunpetal bush' },
-  { c: 10, r: 2, block: 1, harvest: 'herb_blue', name: 'Frostbloom crystal' }, { c: 8, r: 3, block: 1 }, { c: 9, r: 3, block: 1 }, { c: 10, r: 3, block: 1 },
-  { c: 10, r: 8, block: 1 }, { c: 10, r: 9, block: 1 },
-  { c: 8, r: 3, block: 1, top: [8, 1], tall: 1 }, { c: 8, r: 3, block: 1, top: [9, 2], tall: 1 }, { c: 8, r: 3, block: 1, top: [9, 1], tall: 1 },
-  { w: 'mushroom', harvest: 'herb_purple', name: 'Gloomcap' }, { w: 'bones' }, { w: 'tomb', block: 1 }, { w: 'torch', w2: 'torch2', block: 1, light: 1 },
-  { w: 'lilypad' }, { w: 'web' }, { w: 'banner', block: 1 }, { w: 'barrel', block: 1 }, { w: 'crate', block: 1 }, { w: 'statue', block: 1 },
-  { w: 'tent', block: 1 }, { w: 'well', block: 1 }, { w: 'gold' }, { c: 9, r: 1, block: 1 }, { w: 'fountain', block: 1 },
+  { im: 67 }, { im: 65, block: 1 }, { im: 45 }, { im: 41, block: 1, harvest: 'herb_red', name: 'Redcap blossoms' }, { im: 43, tint: 'dry' },
+  { w: 'torch', w2: 'torch2', block: 1, light: 1 }, { im: 52, block: 1 }, { im: 42, block: 1, harvest: 'herb_yellow', name: 'Sunpetal' },
+  { im: 44, tint: 'frost', block: 1, harvest: 'herb_blue', name: 'Frostbloom' }, { im: 48, block: 1 }, { im: 59, block: 1 }, { im: 68, block: 1 },
+  { im: 50, block: 1 }, { im: 51, block: 1 },
+  { im: 52, block: 1, top: [29, 22, 3], tall: 1 }, { im: 52, block: 1, top: [32, 23, 2], tall: 1 }, { im: 52, block: 1, top: [35, 19, 1], toptint: 'dead', bare: 1, tall: 1 },
+  { im: 44, block: 1, harvest: 'herb_purple', name: 'Duskbloom' }, { w: 'bones' }, { w: 'tomb', block: 1 }, { w: 'torch', w2: 'torch2', block: 1, light: 1 },
+  { im: 75, flat: 1 }, { w: 'web' }, { w: 'banner', block: 1 }, { w: 'barrel', block: 1 }, { w: 'crate', block: 1 }, { w: 'statue', block: 1 },
+  { w: 'tent', block: 1 }, { w: 'well', block: 1 }, { w: 'gold' }, { im: 43 }, { w: 'fountain', block: 1 },
+  { im: 29, block: 1 }, { im: 32, block: 1 }, { im: 35, block: 1 }, { im: 27, block: 1 }, { im: 55, block: 1 }, { im: 57, block: 1 }, { im: 60, block: 1 },
+  { im: 72, flat: 1, block: 1 }, { im: 78, flat: 1, block: 1 }, { im: 43 }, { im: 47 }, { im: 49, block: 1 }, { im: 30, block: 1 },
 ];
-// structures stacked on a column: wall tile, roof tile, n wall blocks (roof adds one more)
+// buildings and walls are stacks of 8px slabs: n wall slabs of `wall`, capped by one `roof` slab
 const STRUCT = [
   null,
-  { wall: T.BSTONE, roof: T.CARPET, n: 2 },   // 1 shop: stone + red roof
-  { wall: T.BSAND, roof: T.WOOD, n: 1 },      // 2 cottage
-  { wall: T.BSTONE, roof: T.BSTONE, n: 0 },   // 3 dungeon stone wall (1 block)
-  { wall: T.BSAND, roof: T.BSAND, n: 0 },     // 4 sandstone wall
-  { wall: T.BSTONE, roof: T.SLAB2, n: 2 },    // 5 castle / guild
-  { wall: T.STONE, roof: T.STONE, n: 0 },     // 6 cave wall
-  { wall: T.ICE, roof: T.SNOW, n: 0 },        // 7 ice wall
-  { wall: T.DIRT, roof: T.DIRT, n: 0 },       // 8 earth wall
-  { wall: T.BSAND, roof: T.CARPET, n: 2 },    // 9 sandstone shop
-  { wall: T.WOOD, roof: T.SLAB3, n: 1 },      // 10 wooden hut
-  { wall: T.BSTONE, roof: T.SLAB2, n: 4 },    // 11 tower
-  { wall: T.STONE, roof: T.STONE, n: 1 },     // 12 tall rock
-  { wall: T.BSAND, roof: T.SLAB4, n: 2 },     // 13 temple
-  { wall: T.BSTONE, roof: T.WOOD, n: 1 },     // 14 stone cottage
-  { wall: T.BSTONE, roof: T.BSTONE, n: 1 },   // 15 rampart
-  { wall: T.WOOD, roof: T.WOOD, n: 0 },       // 16 wooden wall
+  { wall: 61, roof: 25, rt: 'red', n: 5 },            // 1 shop: cobble walls, red plank roof
+  { wall: 11, roof: 25, n: 4 },                        // 2 cottage
+  { wall: 61, roof: 63, n: 2 },                        // 3 dungeon stone wall
+  { wall: 61, wt: 'warm', roof: 63, rt: 'warm', n: 2 }, // 4 sandstone wall
+  { wall: 61, roof: 25, rt: 'blue', n: 6 },           // 5 guild / hall: blue roof
+  { wall: 14, roof: 12, n: 2 },                        // 6 cave wall
+  { wall: 114, roof: 114, n: 2 },                      // 7 ice wall
+  { wall: 0, roof: 3, n: 2 },                          // 8 earth wall
+  { wall: 61, wt: 'warm', roof: 25, rt: 'red', n: 5 }, // 9 sandstone shop
+  { wall: 25, roof: 26, n: 3 },                        // 10 wooden hut
+  { wall: 61, roof: 63, n: 10 },                        // 11 tower
+  { wall: 13, roof: 11, n: 3 },                        // 12 rock mound (dungeon mouths)
+  { wall: 63, wt: 'warm', roof: 25, rt: 'gold', n: 6 }, // 13 temple
+  { wall: 61, roof: 25, n: 4 },                        // 14 stone cottage
+  { wall: 61, roof: 61, n: 3 },                        // 15 rampart
+  { wall: 25, roof: 25, n: 2 },                        // 16 wooden wall
+  { wall: 61, wt: 'night', roof: 63, rt: 'night', n: 3 }, // 17 obsidian wall
 ];
 function newMap(id, w, h) {
   const n = w * h;
@@ -115,7 +131,7 @@ function findPath(m, sx, sy, tx, ty, opts) {
 // line of sight between tiles (walls and tall terrain block)
 function los(m, x0, y0, x1, y1) {
   let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
-  const hmax = Math.max(m.h[y0 * m.w + x0], m.h[y1 * m.w + x1]) + 3;
+  const hmax = Math.max(m.h[y0 * m.w + x0], m.h[y1 * m.w + x1]) + 2;
   let x = x0, y = y0;
   for (;;) {
     if (x === x1 && y === y1) return true;

@@ -179,27 +179,42 @@ function white(src, col) { // flat silhouette (white for hit flashes, dark for o
   const c = mkCanvas(src.width, src.height), ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0);
   ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = col || '#fff'; ctx.fillRect(0, 0, c.width, c.height); return c;
 }
-let WSPR = null;         // world custom sprites sheet {name: canvas}
-let CHARS_WHITE = null, CHARS_WHITE_F = null, CHARS_DARK = null, CHARS_DARK_F = null;
-let DECAL = {};
+let WSPR = null;         // hand-drawn prop sprites {name: canvas}
+let CHARS_WHITE = null, CHARS_WHITE_F = null, CHARS_DARK = null, CHARS_DARK_F = null, CRIT_WHITE = null;
+let DECAL = {}, TRUNK = null;
+const TILE_SHEETS = {};
+function tileSheet(tint) { if (!tint) return IMG.tiles32; return TILE_SHEETS[tint] || (TILE_SHEETS[tint] = recolor(IMG.tiles32, TILE_TINTS[tint])); }
+const CRIT_SHEETS = {};
+function critSheet(tint) { const key = tint ? JSON.stringify(tint) : '-'; return CRIT_SHEETS[key] || (CRIT_SHEETS[key] = recolor(IMG.critters, tint)); }
 function buildSprites() {
   WSPR = {};
   for (const k in WORLD_ART) { const c = mkCanvas(16, 17); drawArt(c.getContext('2d'), WORLD_ART[k], 0, 0, TIER_PAL[0]); WSPR[k] = c; }
-  // tombstone & question from char sheet
   let c = mkCanvas(16, 17); c.getContext('2d').drawImage(IMG.chars, 0, 32 * 17, 16, 17, 0, 0, 16, 17); WSPR.tomb = c;
   CHARS_WHITE = white(IMG.chars); CHARS_WHITE_F = flipCells(CHARS_WHITE, 16);
   CHARS_DARK = white(IMG.chars, '#1c1622'); CHARS_DARK_F = flipCells(CHARS_DARK, 16);
+  CRIT_WHITE = white(IMG.critters);
+  { // tree trunk in the pack's bark colours, placed like a sheet prop (32x32, base near y=27)
+    const cv = mkCanvas(32, 32), x = cv.getContext('2d'), px = (c, a, y, w, h) => { x.fillStyle = c; x.fillRect(a, y, w, h || 1); };
+    px('#241527', 12, 3, 8, 24); px('#241527', 11, 23, 10, 4); px('#241527', 10, 25, 12, 3); px('#241527', 9, 27, 14, 1);
+    px('#ad7757', 13, 3, 1, 23); px('#7a4841', 14, 3, 3, 24); px('#4d2b32', 17, 3, 2, 24);
+    px('#ad7757', 12, 24, 1, 3); px('#7a4841', 11, 26, 2, 1); px('#4d2b32', 19, 24, 1, 3); px('#4d2b32', 20, 26, 1, 1);
+    for (const [a, y] of [[15, 7], [14, 12], [16, 16], [15, 20], [14, 23]]) px('#4d2b32', a, y, 1, 2);
+    for (const [a, y] of [[14, 9], [15, 14], [14, 18]]) px('#ad7757', a, y, 1, 2);
+    TRUNK = cv;
+  }
   CHARSO_F = flipCells(IMG.charso, 16);
-  // face decals (drawn at block anchor). left face = +y side, right face = +x side
-  const mk = (fn) => { const c = mkCanvas(16, 17), x = c.getContext('2d'); fn(x); return c; };
-  const face = (x, col, cols, y0, hgt, right) => { x.fillStyle = col; for (const i of cols) { const px = right ? 15 - i : i; x.fillRect(px, 5 + (i >> 1) + y0, 1, hgt); } };
+  // Decals painted on the two visible faces of a wall slab. A slab picture is 32x32: top face rows 8-23,
+  // left face (toward +y) columns 0-15 with its top edge at y = 16 + x/2, right face mirrored; a face is 8px tall.
+  // Decal canvases are 32x48 and are drawn 16px above the slab they belong to, so they may reach two slabs up.
+  const mk = fn => { const cv = mkCanvas(32, 48), x = cv.getContext('2d'); fn(x); return cv; };
+  const face = (x, col, c0, c1, up, down, right) => { x.fillStyle = col; for (let i = c0; i <= c1; i++) { const px = right ? 31 - i : i; const top = 32 + (i >> 1) - up; x.fillRect(px, top, 1, up + down); } };
   for (const side of ['l', 'r']) {
     const R = side === 'r';
-    DECAL['door' + side] = mk(x => { face(x, '#302c2e', [2, 3, 4, 5, 6], 1, 8, R); face(x, '#775b34', [3, 4, 5], 2, 7, R); face(x, '#f4b41b', [5], 5, 1, R); });
-    DECAL['gate' + side] = mk(x => { face(x, '#302c2e', [1, 2, 3, 4, 5, 6], 0, 9, R); face(x, '#18141c', [2, 3, 4, 5], 1, 8, R); });
-    DECAL['win' + side] = mk(x => { face(x, '#302c2e', [2, 3, 4, 5], 2, 5, R); face(x, '#71aad8', [3, 4], 3, 3, R); });
-    DECAL['winlit' + side] = mk(x => { face(x, '#302c2e', [2, 3, 4, 5], 2, 5, R); face(x, '#fff275', [3, 4], 3, 3, R); });
-    DECAL['bars' + side] = mk(x => { face(x, '#18141c', [2, 3, 4, 5], 2, 5, R); face(x, '#7d7071', [3, 5], 2, 5, R); });
+    DECAL['door' + side] = mk(x => { face(x, '#241a22', 4, 12, 9, 8, R); face(x, '#7a5134', 5, 11, 8, 8, R); face(x, '#5c3b28', 8, 8, 8, 8, R); face(x, '#f4b41b', 10, 10, 1, 2, R); });
+    DECAL['gate' + side] = mk(x => { face(x, '#241a22', 3, 13, 11, 8, R); face(x, '#0c0a10', 4, 12, 10, 8, R); });
+    DECAL['win' + side] = mk(x => { face(x, '#241a22', 5, 10, -1, 7, R); face(x, '#6fb7e0', 6, 9, -2, 5, R); face(x, '#241a22', 7, 8, -2, 5, R); face(x, '#6fb7e0', 7, 7, -2, 5, R); });
+    DECAL['winlit' + side] = mk(x => { face(x, '#241a22', 5, 10, -1, 7, R); face(x, '#ffe27a', 6, 9, -2, 5, R); });
+    DECAL['bars' + side] = mk(x => { face(x, '#0c0a10', 2, 13, 6, 8, R); for (const c of [3, 6, 9, 12]) face(x, '#8a8f98', c, c, 6, 8, R); });
   }
 }
 // portrait canvas for a hero: head crop of front frame
@@ -210,6 +225,14 @@ function portraitURL(row, tint, cond) {
   x.drawImage(s, 3, row * 17 + 3, 10, 10, 0, 0, 10, 10);
   if (cond === 'dead') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(40,40,50,.75)'; x.fillRect(0, 0, 10, 10); }
   else if (cond === 'bad') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(90,160,40,.4)'; x.fillRect(0, 0, 10, 10); }
+  return (ICON_URL[key] = c.toDataURL());
+}
+// portrait for any monster definition (hand-drawn sheet or animal atlas), on a 16x17-proportioned canvas
+function monURL(d) {
+  if (!d.crit) return spriteURL(d.row, d.tint);
+  const key = 'C' + d.crit + JSON.stringify(d.tint || 0); if (ICON_URL[key]) return ICON_URL[key];
+  const cr = CRIT[d.crit], c = mkCanvas(48, 51), x = c.getContext('2d');
+  x.drawImage(critSheet(d.tint), 0, cr.a.idle.SE, cr.w, cr.h, 24 - cr.f.SE[0], 46 - cr.f.SE[1], cr.w, cr.h);
   return (ICON_URL[key] = c.toDataURL());
 }
 function spriteURL(row, tint, frame) {
