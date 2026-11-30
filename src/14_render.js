@@ -5,12 +5,13 @@ function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 290, ch / 130) : Math.min(cw / 350, ch / 196)), 2, 8) + RN.userZoom; z = clamp(z, 1, 10);
+  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 215, ch / 100) : Math.min(cw / 262, ch / 148)), 2, 9) + RN.userZoom; z = clamp(z, 1, 12);
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
   RN.ov.width = Math.ceil(cw * dpr); RN.ov.height = Math.ceil(ch * dpr); RN.ov.style.width = cw + 'px'; RN.ov.style.height = ch + 'px';
   RN.dark = mkCanvas(RN.W, RN.H);
+  if (!RN.shade) { const sc = mkCanvas(16, 8), sx = sc.getContext('2d'); sx.fillStyle = 'rgba(20,16,30,0.13)'; for (let r = 0; r < 8; r++) { const hw = r < 4 ? 2 + r * 2 : 2 + (7 - r) * 2; sx.fillRect(8 - hw, r, hw * 2, 1); } RN.shade = sc; }
   RN.ctx.imageSmoothingEnabled = false;
 }
 // world tile (float) -> world pixel of the surface centre
@@ -95,15 +96,16 @@ function drawWorld(dt) {
         if (under) ctx.drawImage(tiles, (under.c + 3) * 16, under.r * 17, 16, 17, ax, ay, 16, 17); else ctx.drawImage(tiles, 2 * 16, 2 * 17, 16, 17, ax, ay, 16, 17);
         ctx.drawImage(tiles, td.c * 16, td.r * 17, 16, 17, ax, ay, 16, 17);
       } else {
-        const odd = h & 1, c = td.c + (td.vars ? mv[i] % td.vars : 0);
+        const odd = 0, c = td.c + (td.vars ? mv[i] % td.vars : 0);
         if (h - low > 2 - odd) { // fill cliff below
           const fd = (t === T.GRASS || t === T.DRY || t === T.PATH || t === T.SPATH || t === T.SNOW) ? TILEDEF[T.DIRT] : td;
           let z = h + odd; while (z - 2 > low) z -= 2;
           for (; z < h + odd; z += 2) ctx.drawImage(tiles, fd.c * 16, fd.r * 17, 16, 17, ax, d * 4 - z * 4 - camY, 16, 17);
         }
         ctx.drawImage(tiles, c * 16, (td.r + odd) * 17, 16, 17, ax, ay - odd * 4, 16, 17);
+        if (!ms[i] && ((x + y) & 1) === 0 && !td.road) ctx.drawImage(RN.shade, ax, ay + 1);
       }
-      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.19; ctx.fillStyle = "#191923"; ctx.fillRect(ax, ay - (h & 1) * 4, 16, 17); ctx.globalAlpha = 1; } }
+      if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.19; ctx.fillStyle = "#191923"; ctx.fillRect(ax, ay, 16, 17); ctx.globalAlpha = 1; } }
       if (indoor && m.vis[i] === 0) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.fillRect(ax, ay + 1, 16, 8); ctx.globalAlpha = 1; }
       // hover / markers on surface
       if (hov && hov.x === x && hov.y === y && !ms[i]) ctx.drawImage(IMG.marks, hov.gold ? 16 : 0, 16, 16, 9, ax, ay + (td.liq || td.bridge ? 2 : 0), 16, 9);
@@ -132,7 +134,7 @@ function drawWorld(dt) {
           let fade = false;
           if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 4 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.4; } }
           ctx.drawImage(tiles, pdf.c * 16, pdf.r * 17, 16, 17, ax, py + (pdf.flick && ((time * 8 + x * 3) | 0) & 1 ? -1 : 0), 16, 17);
-          if (pdf.top) ctx.drawImage(tiles, pdf.top[0] * 16, pdf.top[1] * 17, 16, 17, ax, py - 8, 16, 17);
+          if (pdf.top) { const tx = pdf.top[0] * 16, ty = pdf.top[1] * 17; ctx.drawImage(tiles, tx, ty, 16, 17, ax - 4, py - 7, 16, 17); ctx.drawImage(tiles, tx, ty, 16, 17, ax + 4, py - 8, 16, 17); ctx.drawImage(tiles, tx, ty, 16, 17, ax, py - 12, 16, 17); }
           if (fade) ctx.globalAlpha = 1;
         }
       }
@@ -196,6 +198,10 @@ function drawSprite(ctx, sheet, row, frame, flip, sx, sy, scale) {
   if (scale && scale !== 1) ctx.drawImage(src, cx, row * 17, 16, 17, Math.round(sx - 8 * (scale - 1)), Math.round(sy - 13 * (scale - 1)), 16 * scale, 17 * scale);
   else ctx.drawImage(src, cx, row * 17, 16, 17, sx, sy, 16, 17);
 }
+function drawDarkOutline(ctx, row, frame, flip, sx, sy, scale) {
+  const src = flip ? CHARS_DARK_F : CHARS_DARK, cx = frame * 16; scale = scale || 1; const bx = Math.round(sx - 8 * (scale - 1)), by = Math.round(sy - 13 * (scale - 1));
+  for (let q = 0; q < 4; q++) ctx.drawImage(src, cx, row * 17, 16, 17, bx + (q === 0 ? scale : q === 1 ? -scale : 0), by + (q === 2 ? scale : q === 3 ? -scale : 0), 16 * scale, 17 * scale);
+}
 function drawWhite(ctx, row, frame, flip, sx, sy, scale) {
   const src = flip ? CHARS_WHITE_F : CHARS_WHITE, cx = frame * 16; scale = scale || 1;
   ctx.drawImage(src, cx, row * 17, 16, 17, Math.round(sx - 8 * (scale - 1)), Math.round(sy - 13 * (scale - 1)), 16 * scale, 17 * scale);
@@ -214,6 +220,7 @@ function drawEntity(ctx, e, camX, camY, time) {
     if (down) { ctx.globalAlpha = 0.45; }
     if (P_.sel === e.i && G.mode === 'play' && !down) { // selection outline
       for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, ch.row + back, frame, flip, sx + ox + qx, sy + oy + qy);
+    } else if (!down) { drawDarkOutline(ctx, ch.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), 1);
       ctx.globalCompositeOperation = 'source-atop';
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -233,6 +240,7 @@ function drawEntity(ctx, e, camX, camY, time) {
     else if (md.ghost) ctx.globalAlpha = 0.75;
     const hl = RN.hoverMon === mo || G.target === mo;
     if (hl && !mo.dieT) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, md.row + back, frame, flip, sx + ox + qx * sc, sy + oy + qy * sc, sc);
+    else if (!mo.dieT) drawDarkOutline(ctx, md.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), sc);
     if (mo.flash > 0 || mo.dieT) drawWhite(ctx, md.row + back, frame, flip, sx + ox, sy + oy, sc);
     else drawSprite(ctx, charSheet(md.tint), md.row + back, frame, flip, Math.round(sx + ox), Math.round(sy + oy), sc);
     ctx.globalAlpha = 1;
@@ -249,7 +257,7 @@ function drawEntity(ctx, e, camX, camY, time) {
     if (o.row != null) { // npc
       ctx.globalAlpha = 0.28; ctx.fillStyle = '#000'; ctx.fillRect(sx + 4, sy + 13, 8, 2); ctx.globalAlpha = 1;
       const hl = RN.hoverObj === o; const fr = ((time * 2 + o.x) | 0) & 1; const flip = !!(o.face & 1);
-      if (hl) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, o.row, fr, flip, sx + qx, sy + qy);
+      if (hl) for (const [qx, qy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) drawWhite(ctx, o.row, fr, flip, sx + qx, sy + qy); else drawDarkOutline(ctx, o.row, fr, flip, sx, sy, 1);
       drawSprite(ctx, charSheet(o.tint), o.row, fr, flip, sx, sy);
       const mark = npcMark(o); if (mark) { const b = Math.round(Math.sin(time * 4) * 1.5); ctx.fillStyle = '#302c2e'; ctx.fillRect(sx + 6, sy - 6 + b, 4, 7); ctx.fillStyle = mark === '!' ? '#f4b41b' : '#8aebf1'; ctx.fillRect(sx + 7, sy - 5 + b, 2, 3); ctx.fillRect(sx + 7, sy - 1 + b, 2, 1); }
     } else {

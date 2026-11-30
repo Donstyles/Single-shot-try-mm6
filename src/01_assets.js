@@ -175,12 +175,12 @@ function charSheet(tint) {
   return s;
 }
 let CHARSO_F = null;
-function white(src) { // white silhouette for hit flash
+function white(src, col) { // flat silhouette (white for hit flashes, dark for outlines)
   const c = mkCanvas(src.width, src.height), ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0);
-  ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); return c;
+  ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = col || '#fff'; ctx.fillRect(0, 0, c.width, c.height); return c;
 }
 let WSPR = null;         // world custom sprites sheet {name: canvas}
-let CHARS_WHITE = null, CHARS_WHITE_F = null;
+let CHARS_WHITE = null, CHARS_WHITE_F = null, CHARS_DARK = null, CHARS_DARK_F = null;
 let DECAL = {};
 function buildSprites() {
   WSPR = {};
@@ -188,6 +188,7 @@ function buildSprites() {
   // tombstone & question from char sheet
   let c = mkCanvas(16, 17); c.getContext('2d').drawImage(IMG.chars, 0, 32 * 17, 16, 17, 0, 0, 16, 17); WSPR.tomb = c;
   CHARS_WHITE = white(IMG.chars); CHARS_WHITE_F = flipCells(CHARS_WHITE, 16);
+  CHARS_DARK = white(IMG.chars, '#1c1622'); CHARS_DARK_F = flipCells(CHARS_DARK, 16);
   CHARSO_F = flipCells(IMG.charso, 16);
   // face decals (drawn at block anchor). left face = +y side, right face = +x side
   const mk = (fn) => { const c = mkCanvas(16, 17), x = c.getContext('2d'); fn(x); return c; };

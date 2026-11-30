@@ -1,20 +1,20 @@
 // ===== Map generation: outdoor regions (seeded terrain + stamped towns/roads/POIs) and dungeons =====
 const BIOME = {
-  meadow: { g: T.GRASS, g2: T.DIRT, g2at: 0.8, road: T.PATH, liq: T.WATER, liqAt: 0.3, beach: T.SAND, amp: 5, base: 4, town: T.SLAB1,
+  meadow: { g: T.GRASS, g2: T.DIRT, g2at: 0.8, road: T.PATH, liq: T.WATER, liqAt: 0.3, beach: T.SAND, amp: 2.2, base: 4, town: T.SLAB1,
     props: [[P.TREE1, 2.5, 'f'], [P.TREE2, 0.6, 'f'], [P.TREE1, 22, 'F'], [P.BERRY, 1.1], [P.FLOWER, 0.9], [P.ROCKS, 0.8], [P.BOULDER, 0.4], [P.STUMP, 0.4], [P.REEDS, 14, 'w'], [P.LILY, 4, 'L']] },
-  forest: { g: T.DRY, g2: T.GRASS, g2at: 0.55, road: T.SPATH, liq: T.WATER, liqAt: 0.25, amp: 5, base: 4, town: T.SLAB3,
+  forest: { g: T.DRY, g2: T.GRASS, g2at: 0.55, road: T.SPATH, liq: T.WATER, liqAt: 0.25, amp: 2.4, base: 4, town: T.SLAB3,
     props: [[P.TREE1, 6, 'f'], [P.TREE2, 3, 'f'], [P.TREE1, 34, 'F'], [P.TREE2, 10, 'F'], [P.STUMP, 1.5], [P.LOG, 0.8], [P.MUSHROOM, 1.1], [P.BERRY, 1.2], [P.FLOWER, 0.6], [P.ROCKS, 0.6], [P.REEDS, 10, 'w']] },
-  swamp: { g: T.GRASS, g2: T.DIRT, g2at: 0.5, road: T.SLAB3, liq: T.SWAMP, liqAt: 0.44, amp: 3, base: 3, town: T.SLAB3,
+  swamp: { g: T.GRASS, g2: T.DIRT, g2at: 0.5, road: T.SLAB3, liq: T.SWAMP, liqAt: 0.44, amp: 1.6, base: 3, town: T.SLAB3,
     props: [[P.DEADBUSH, 5], [P.TREE3, 6], [P.REEDS, 16, 'w'], [P.MUSHROOM, 1.6], [P.BONES, 0.5], [P.STUMP, 1], [P.BERRY, 0.5], [P.LILY, 5, 'L']] },
-  desert: { g: T.SAND, g2: T.STONE, g2at: 0.85, road: T.SLAB4, liq: T.WATER, liqAt: 0.12, amp: 6, base: 4, town: T.SLAB4,
+  desert: { g: T.SAND, g2: T.STONE, g2at: 0.85, road: T.SLAB4, liq: T.WATER, liqAt: 0.12, amp: 3.0, base: 4, town: T.SLAB4,
     props: [[P.CACTUS, 2.4], [P.ROCKS, 1.6], [P.BOULDER, 0.8], [P.DEADBUSH, 1.6], [P.BONES, 0.5], [P.FLOWER, 0.25]] },
-  snow: { g: T.SNOW, g2: T.ICE, g2at: 0.72, road: T.SLAB2, liq: T.WATER, liqAt: 0.22, amp: 6, base: 4, town: T.SLAB2,
+  snow: { g: T.SNOW, g2: T.ICE, g2at: 0.72, road: T.SLAB2, liq: T.WATER, liqAt: 0.22, amp: 2.8, base: 4, town: T.SLAB2,
     props: [[P.CRYSTAL, 1.2], [P.SPIKE, 1.2], [P.TREE3, 3.5], [P.BOULDER, 1], [P.ROCKS, 1], [P.STUMP, 0.5]] },
-  volcanic: { g: T.STONE, g2: T.DIRT, g2at: 0.62, road: T.SLAB2, liq: T.LAVA, liqAt: 0.36, amp: 6, base: 4, town: T.SLAB2,
+  volcanic: { g: T.STONE, g2: T.DIRT, g2at: 0.62, road: T.SLAB2, liq: T.LAVA, liqAt: 0.36, amp: 3.0, base: 4, town: T.SLAB2,
     props: [[P.SPIKE, 3.5], [P.BOULDER, 1.6], [P.FIRE, 0.5], [P.DEADBUSH, 1.6], [P.BONES, 1], [P.ROCKS, 1.4]] },
-  coast: { g: T.GRASS, g2: T.SAND, g2at: 0.7, road: T.PATH, liq: T.WATER, liqAt: 0.46, beach: T.SAND, amp: 4, base: 3, town: T.SLAB1,
+  coast: { g: T.GRASS, g2: T.SAND, g2at: 0.7, road: T.PATH, liq: T.WATER, liqAt: 0.46, beach: T.SAND, amp: 2.0, base: 3, town: T.SLAB1,
     props: [[P.TREE1, 3, 'f'], [P.TREE2, 14, 'F'], [P.REEDS, 12, 'w'], [P.ROCKS, 1.2], [P.BERRY, 0.8], [P.FLOWER, 1], [P.BOULDER, 0.5], [P.LILY, 2, 'L']] },
-  shadow: { g: T.DIRT, g2: T.STONE, g2at: 0.6, road: T.SLAB2, liq: T.SWAMP, liqAt: 0.3, amp: 5, base: 4, town: T.SLAB2,
+  shadow: { g: T.DIRT, g2: T.STONE, g2at: 0.6, road: T.SLAB2, liq: T.SWAMP, liqAt: 0.3, amp: 2.6, base: 4, town: T.SLAB2,
     props: [[P.TREE3, 8], [P.TOMB, 1.4], [P.BONES, 1.8], [P.SPIKE, 1.8], [P.DEADBUSH, 4], [P.MUSHROOM, 1], [P.BOULDER, 0.8]] },
 };
 const GATE = { N: [40, 0], S: [40, 79], W: [0, 40], E: [79, 40] }; // N=-y, S=+y, W=-x, E=+x
@@ -54,7 +54,7 @@ function genRegion(def) {
   const open = { N: !!regionNeighbor(def, 'N'), S: !!regionNeighbor(def, 'S'), W: !!regionNeighbor(def, 'W'), E: !!regionNeighbor(def, 'E') };
   m.open = open; m.liqH = liqH;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x; let n = fbm(x / 20, y / 20, seed, 3);
+    const i = y * S + x; let n = fbm(x / 24, y / 24, seed, 2);
     // spread distribution
     n = clamp((n - 0.5) * 1.7 + 0.5, 0, 1);
     let h = Math.round((n - 0.5) * 2 * B.amp + B.base), t = B.g;
@@ -193,7 +193,7 @@ function genRegion(def) {
       if (mode === 'w' && !nearW) continue;
       if (mode === 'F' && forest < 0.62) continue;
       if (mode === 'f' && forest < 0.45) continue;
-      acc += pct; if (r < acc) { m.p[i] = pid; break; }
+      acc += (mode === 'F' || mode === 'w' || mode === 'L') ? pct : pct * 0.55; if (r < acc) { m.p[i] = pid; break; }
     }
   }
   m.safe = new Uint8Array(S * S); for (const t of m.towns || []) for (let y = t.y - t.r; y <= t.y + t.r; y++) for (let x = t.x - t.r; x <= t.x + t.r; x++) if (inMap(m, x, y)) m.safe[y * S + x] = 1;
