@@ -4175,7 +4175,7 @@ function saveGame(slot, quiet) {
   return ok;
 }
 function autosave() { if (G.mode === 'play' && G.party && G.map && partyAlive() && !anyHostileNear(10)) saveGame(0, true); }
-function readSave(slot) { const s = lsGet(SAVE_KEY + slot); if (!s) return null; try { const d = JSON.parse(s); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+function readSave(slot) { const s = lsGet(SAVE_KEY + slot); if (!s) return null; try { const d = JSON.parse(s); return d && (d.v === 1 || d.v === 2) ? d : null; } catch (e) { return null; } }
 function saveInfo(slot) { const d = readSave(slot); return d ? d.info : null; }
 function saveStamp(slot) { const d = readSave(slot); return d ? d.stamp : -1; }
 function loadGame(slot) { const d = readSave(slot); if (!d) { log('There is no save in that slot.', 'bad'); return false; } return loadData(d); }
