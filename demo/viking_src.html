@@ -72,8 +72,8 @@ footer a { color: var(--ink); }
 
   <section class="notes">
     <div><h3>How the sheet works</h3><p>Only the first two rows are whole figures. Everything else is parts: bodies without arms, loose heads, and about a hundred arm pieces at different angles. The game this format comes from builds each frame from a body plus arms, using two data tables that are not in the picture.</p></div>
-    <div><h3>What is exact here</h3><p>Body frames keep their original 32 &times; 40 cells, so feet and heads sit where the artist put them. The other two facings are mirror images, as the format intends. Kneeling, lying and leaping poses are whole pieces used as drawn.</p></div>
-    <div><h3>What is by eye</h3><p>The walking arms. I chose three arm pieces and a shoulder position by looking, so the swing is close but not the artist&rsquo;s. Attacks and spell-casting need the real tables and are not attempted.</p></div>
+    <div><h3>What is exact here</h3><p>Body frames keep their original 32 &times; 40 cells, so feet and heads sit where the artist put them. The other two facings are mirror images, as the format intends. Kneeling and lying poses are whole pieces used as drawn; the leap is an upper body joined to its skirt.</p></div>
+    <div><h3>What is by eye</h3><p>Which arm piece goes with which step, and the exact pixel each one is pinned to. The shoulders follow the artist&rsquo;s two complete frames: the near arm hangs from the rear of the torso in front of the body, the far arm shows behind it on the forward step. Attacks and spell-casting need the real tables and are not attempted.</p></div>
   </section>
 
   <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
@@ -89,22 +89,24 @@ const load = url => new Promise((res, rej) => { const im = new Image(); im.onloa
 // ---- animation data: every frame is a list of sheet rectangles placed relative to the feet (0,0) ----
 // cell(col,row): a whole 32x40 cell from the top two rows, anchored at its feet point (17,38)
 const cell = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: 'body, row ' + (r + 1) + ' col ' + (c + 1) });
-// arm pieces picked by eye, placed in cell coordinates
-const ARM = { down: [113, 84, 6, 13], back: [67, 109, 7, 12], fwd: [63, 85, 8, 12] };
-const arm = (k, cx, cy) => ({ r: ARM[k], dx: cx - 17, dy: cy - 38, name: 'arm "' + k + '"' });
+// Arm pieces. Each has a small shoulder end and a fist; it is pinned by its top-left corner in cell coordinates so the
+// shoulder end sits on the body's shoulder, as in the artist's own complete frames (row 1, columns 1 and 2):
+// the near arm hangs from the right-rear of the torso and is drawn over the body, the far arm is drawn behind it.
+const ARM = { down: [135, 108, 6, 11], long: [113, 84, 6, 13], back: [67, 109, 7, 12], fwd: [63, 85, 8, 12], far: [137, 85, 7, 9] };
+const arm = (k, cx, cy, label) => ({ r: ARM[k], dx: cx - 17, dy: cy - 38, name: (label || 'near') + ' arm "' + k + '"' });
 const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name });
-const BACK_OFF = [7, 8, 9, 9];
 const ANIM = {
-  frontIdle: { fps: 1, frames: [[cell(2, 1), arm('down', 16, 19)]] },
-  frontWalk: { fps: 7, frames: [[cell(0, 1), arm('back', 16, 19)], [cell(2, 1), arm('down', 16, 19)], [cell(1, 1), arm('fwd', 15, 19)], [cell(2, 1), arm('down', 16, 19)]] },
-  backIdle: { fps: 1, frames: [[cell(5, 1), arm('down', BACK_OFF[2] + 3, 20)]] },
-  backWalk: { fps: 7, frames: [3, 4, 5, 6].map((c, i) => [cell(c, 1), arm(i % 2 ? 'down' : 'back', BACK_OFF[i] + 3, 20)]) },
+  frontIdle: { fps: 1, frames: [[cell(2, 1), arm('down', 19, 16)]] },
+  frontWalk: { fps: 7, frames: [[arm('far', 8, 15, 'far'), cell(0, 1), arm('back', 20, 16)], [cell(2, 1), arm('down', 19, 16)], [cell(1, 1), arm('fwd', 15, 16)], [cell(2, 1), arm('down', 19, 16)]] },
+  backIdle: { fps: 1, frames: [[cell(5, 1), arm('long', 11, 17)]] },
+  backWalk: { fps: 7, frames: [[cell(3, 1), arm('down', 9, 17)], [cell(4, 1), arm('long', 10, 17)], [cell(5, 1), arm('back', 11, 17)], [cell(6, 1), arm('long', 11, 17)]] },
   face: { fps: 1, frames: [[cell(2, 0)]] },
   kneelF: { fps: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')]] },
   kneelB: { fps: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')]] },
   fallF: { fps: 2.5, hold: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')], [whole(163, 159, 33, 21, 'fallen, front', 3)]] },
   fallB: { fps: 2.5, hold: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')], [whole(205, 158, 29, 23, 'fallen, back', 3)]] },
-  leap: { fps: 1, frames: [[whole(134, 156, 23, 36, 'leaping')]] },
+  // the leaping figure is two pieces on the sheet, a skirt and an upper body, joined here with the waist tucked five rows into the skirt
+  leap: { fps: 1, frames: [[{ r: [134, 176, 23, 16], dx: -12, dy: -16, name: 'leaping skirt' }, { r: [134, 156, 23, 19], dx: -12, dy: -30, name: 'leaping upper body' }]] },
 };
 const STRIPS = [['Walk, facing front (bodies + arms)', 'frontWalk'], ['Walk, facing away', 'backWalk'], ['Whole poses', ['frontIdle', 'face', 'kneelF', 'kneelB', 'fallF', 'fallB', 'leap']]];
 
