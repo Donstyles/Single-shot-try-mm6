@@ -1,0 +1,227 @@
+<title>Viking Sprite Workshop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Jersey+15&display=swap">
+<style>
+/* layout: a workbench. The stage on the left, the cutting board (sheet + assembled frames) on the right; one column on a phone. */
+:root {
+  --bg: #15121b; --panel: #1f1a28; --line: #382f47; --ink: #ece4d6; --dim: #a79bb4; --accent: #e8a13c; --part: #6fd3c7;
+  --display: "Jersey 15", "Courier New", monospace; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+header h1 { font: 400 44px/1 var(--display); letter-spacing: .5px; margin: 0 0 6px; color: var(--accent); text-wrap: balance; }
+header p { margin: 0; color: var(--dim); max-width: 68ch; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 820px) { .bench { grid-template-columns: minmax(0, 1fr); } header h1 { font-size: 36px; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0; display: grid; gap: 10px; }
+h2 { font: 400 24px/1.1 var(--display); margin: 0; letter-spacing: .4px; }
+canvas { image-rendering: pixelated; display: block; max-width: 100%; }
+#stage { width: 100%; height: auto; border-radius: 4px; background: #0f1a14; cursor: pointer; touch-action: none; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: 500 14px/1 var(--body); color: var(--ink); background: #2a2336; border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--accent); color: #1b1408; border-color: var(--accent); }
+.pad { display: grid; grid-template-columns: repeat(2, 44px); gap: 6px; } .pad button { padding: 0; height: 44px; font-size: 20px; }
+.hint { color: var(--dim); font-size: 13px; margin: 0; }
+.readout { font: 400 13px/1.5 var(--mono); color: var(--dim); margin: 0; min-height: 3em; white-space: pre-wrap; }
+.readout b { color: var(--part); font-weight: 500; }
+.sheetbox { overflow: auto; max-height: 430px; border: 1px solid var(--line); border-radius: 4px; background: #000; }
+.strips { display: grid; gap: 10px; }
+.strip { display: grid; gap: 4px; } .strip span { font: 400 12px/1.2 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+.strip canvas { background: #0f1a14; border-radius: 4px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 24px; }
+.notes h3 { font: 600 14px/1.3 var(--body); margin: 0 0 4px; color: var(--accent); }
+.notes p { margin: 0; color: var(--dim); font-size: 14px; }
+footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+footer a { color: var(--ink); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Viking Sprite Workshop</h1>
+    <p>One 256 &times; 488 sheet, cut into 173 pieces and put back together as a walking, turning, kneeling character. Walk her around the meadow and watch which pieces each frame uses.</p>
+  </header>
+
+  <div class="bench">
+    <section class="panel" aria-label="Stage">
+      <canvas id="stage" width="296" height="188" tabindex="0" aria-label="Meadow stage. Click or tap a tile to walk there."></canvas>
+      <div class="row">
+        <div class="pad" aria-label="Walk">
+          <button id="mvNW" aria-label="Walk up-left">&#8598;</button><button id="mvNE" aria-label="Walk up-right">&#8599;</button>
+          <button id="mvSW" aria-label="Walk down-left">&#8601;</button><button id="mvSE" aria-label="Walk down-right">&#8600;</button>
+        </div>
+        <div class="row" id="poses">
+          <button data-pose="stand" aria-pressed="true">Stand</button><button data-pose="face">Face you</button><button data-pose="kneel">Kneel</button><button data-pose="fall">Fall</button><button data-pose="leap">Leap</button><button data-pose="tour">Walk a lap</button>
+        </div>
+      </div>
+      <p class="hint">Click or tap the ground to walk there. Arrow keys or W A S D step along the tile diagonals.</p>
+    </section>
+
+    <section class="panel" aria-label="Sheet">
+      <h2>The sheet, live</h2>
+      <div class="sheetbox"><canvas id="sheet" width="512" height="976" aria-label="The sprite sheet at double size. Pieces in the current frame are outlined."></canvas></div>
+      <p class="readout" id="readout"></p>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Assembled animations">
+    <h2>What is assembled, frame by frame</h2>
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section class="notes">
+    <div><h3>How the sheet works</h3><p>Only the first two rows are whole figures. Everything else is parts: bodies without arms, loose heads, and about a hundred arm pieces at different angles. The game this format comes from builds each frame from a body plus arms, using two data tables that are not in the picture.</p></div>
+    <div><h3>What is exact here</h3><p>Body frames keep their original 32 &times; 40 cells, so feet and heads sit where the artist put them. The other two facings are mirror images, as the format intends. Kneeling, lying and leaping poses are whole pieces used as drawn.</p></div>
+    <div><h3>What is by eye</h3><p>The walking arms. I chose three arm pieces and a shoulder position by looking, so the swing is close but not the artist&rsquo;s. Attacks and spell-casting need the real tables and are not attempted.</p></div>
+  </section>
+
+  <footer>Character: &ldquo;Viking F-1&rdquo;, signed LIJJ, from the ffhacktics.com sprite community, drawn in the unit-sheet format of Final Fantasy Tactics. Ground tiles: 32 &times; 32 Pixel Isometric Tiles by scrabling. This page is a private demonstration of the animation technique.</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const SHEET_URL = '__VIKING__', TILES_URL = '__TILES__';
+const $ = id => document.getElementById(id);
+const load = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+
+// ---- animation data: every frame is a list of sheet rectangles placed relative to the feet (0,0) ----
+// cell(col,row): a whole 32x40 cell from the top two rows, anchored at its feet point (17,38)
+const cell = (c, r) => ({ r: [c * 32, r * 40, 32, 40], dx: -17, dy: -38, name: 'body, row ' + (r + 1) + ' col ' + (c + 1) });
+// arm pieces picked by eye, placed in cell coordinates
+const ARM = { down: [113, 84, 6, 13], back: [67, 109, 7, 12], fwd: [63, 85, 8, 12] };
+const arm = (k, cx, cy) => ({ r: ARM[k], dx: cx - 17, dy: cy - 38, name: 'arm "' + k + '"' });
+const whole = (x, y, w, h, name, lift) => ({ r: [x, y, w, h], dx: -Math.round(w / 2), dy: -h + (lift || 0), name });
+const BACK_OFF = [7, 8, 9, 9];
+const ANIM = {
+  frontIdle: { fps: 1, frames: [[cell(2, 1), arm('down', 16, 19)]] },
+  frontWalk: { fps: 7, frames: [[cell(0, 1), arm('back', 16, 19)], [cell(2, 1), arm('down', 16, 19)], [cell(1, 1), arm('fwd', 15, 19)], [cell(2, 1), arm('down', 16, 19)]] },
+  backIdle: { fps: 1, frames: [[cell(5, 1), arm('down', BACK_OFF[2] + 3, 20)]] },
+  backWalk: { fps: 7, frames: [3, 4, 5, 6].map((c, i) => [cell(c, 1), arm(i % 2 ? 'down' : 'back', BACK_OFF[i] + 3, 20)]) },
+  face: { fps: 1, frames: [[cell(2, 0)]] },
+  kneelF: { fps: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')]] },
+  kneelB: { fps: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')]] },
+  fallF: { fps: 2.5, hold: 1, frames: [[whole(169, 221, 19, 32, 'kneeling, front')], [whole(163, 159, 33, 21, 'fallen, front', 3)]] },
+  fallB: { fps: 2.5, hold: 1, frames: [[whole(202, 219, 20, 34, 'kneeling, back')], [whole(205, 158, 29, 23, 'fallen, back', 3)]] },
+  leap: { fps: 1, frames: [[whole(134, 156, 23, 36, 'leaping')]] },
+};
+const STRIPS = [['Walk, facing front (bodies + arms)', 'frontWalk'], ['Walk, facing away', 'backWalk'], ['Whole poses', ['frontIdle', 'face', 'kneelF', 'kneelB', 'fallF', 'fallB', 'leap']]];
+
+// ---- stage: a small meadow from the tile pack ----
+const N = 14, T = { GRASS: 40, DIRT: 0, DIRT2: 3, LUSH: 22 };
+const FOAM = [104, 106, 105, 109, 107, 106, 112, 109, 108, 111, 105, 109, 110, 110, 113, 113];
+const map = [];
+const rnd = (x, y) => { let h = (x * 374761393 + y * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  const t = { x, y, h: 1, tile: T.GRASS, water: false, prop: 0, block: false };
+  if (x < 3 || y < 2 || (x < 5 && y < 4)) { t.h = 3; t.block = true; t.tile = rnd(x, y) < 0.3 ? T.LUSH + ((x + y) % 3) : T.GRASS; }
+  const px = x - 9.2, py = y - 4.6; if (px * px / 5.5 + py * py / 3.6 < 1) { t.water = true; t.block = true; }
+  if (!t.water && !t.block && (y === 9 || x === 6)) t.tile = rnd(x, y) < 0.18 ? T.DIRT2 : T.DIRT + ((x * 3 + y) % 3);
+  map.push(t);
+}
+const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? null : map[y * N + x];
+[[41, 11, 6], [46, 8, 11], [44, 3, 6], [29, 12, 3, 1], [32, 4, 11, 1], [65, 10, 12, 1], [48, 2, 9, 1], [36, 7, 2], [36, 8, 3], [36, 11, 2], [43, 5, 5], [45, 12, 8], [52, 1, 11, 1], [67, 7, 7], [42, 9, 11], [35, 1, 1, 1], [30, 3, 0, 1], [33, 0, 3, 1]].forEach(([im, x, y, b]) => { const t = at(x, y); if (t && !t.water) { t.prop = im; if (b) t.block = true; } });
+
+const stage = $('stage'), sx = stage.getContext('2d'), SW = stage.width, SH = stage.height; let OX = SW / 2 - 16, OY = 26; // the view follows the character
+const scr = (x, y, h) => [Math.round(OX) + (x - y) * 16, Math.round(OY) + (x + y) * 8 - h * 8];
+let SHEET, TILES, sheetCv;
+const tileIm = (k, dx, dy) => sx.drawImage(TILES, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, Math.round(dx), Math.round(dy), 32, 32);
+
+// ---- the character ----
+const hero = { x: 6, y: 9, fx: 6, fy: 9, tx: 6, ty: 9, k: 1, back: 0, flip: 0, path: [], pose: 'stand', poseT: 0, t: 0 };
+const DIRS = { SW: [0, 1], SE: [1, 0], NW: [-1, 0], NE: [0, -1] };
+const walkable = (x, y) => { const t = at(x, y); return !!t && !t.block; };
+function findPath(x0, y0, x1, y1) {
+  if (!walkable(x1, y1)) return []; const prev = new Map(), key = (x, y) => y * N + x, q = [[x0, y0]]; prev.set(key(x0, y0), -1);
+  while (q.length) { const [x, y] = q.shift(); if (x === x1 && y === y1) break; for (const d of Object.values(DIRS)) { const nx = x + d[0], ny = y + d[1]; if (walkable(nx, ny) && !prev.has(key(nx, ny))) { prev.set(key(nx, ny), key(x, y)); q.push([nx, ny]); } } }
+  if (!prev.has(key(x1, y1))) return []; const out = []; let c = key(x1, y1); while (c !== key(x0, y0)) { out.push([c % N, (c / N) | 0]); c = prev.get(c); } return out.reverse();
+}
+function setPose(p) { hero.pose = p; hero.poseT = 0; if (p !== 'tour') hero.path = []; for (const b of $('poses').children) b.setAttribute('aria-pressed', b.dataset.pose === p ? 'true' : 'false'); if (p === 'tour') hero.path = [[6, 12], [11, 12], [11, 9], [6, 9], [6, 5], [3, 5], [3, 9], [6, 9]].reduce((acc, wp) => { const from = acc.length ? acc[acc.length - 1] : [hero.tx, hero.ty]; return acc.concat(findPath(from[0], from[1], wp[0], wp[1])); }, []); }
+function step(dx, dy) { if (hero.k < 1) return false; hero.back = (dx < 0 || dy < 0) ? 1 : 0; hero.flip = (dx > 0 || dy < 0) ? 1 : 0; if (!walkable(hero.tx + dx, hero.ty + dy)) return false; hero.fx = hero.tx; hero.fy = hero.ty; hero.tx += dx; hero.ty += dy; hero.k = 0; return true; }
+function currentAnim() {
+  const moving = hero.k < 1, b = hero.back;
+  if (moving) return b ? 'backWalk' : 'frontWalk';
+  if (hero.pose === 'face') return 'face'; if (hero.pose === 'kneel') return b ? 'kneelB' : 'kneelF'; if (hero.pose === 'fall') return b ? 'fallB' : 'fallF'; if (hero.pose === 'leap') return 'leap';
+  return b ? 'backIdle' : 'frontIdle';
+}
+function frameOf(name, t) { const a = ANIM[name], n = a.frames.length; let i = Math.floor(t * a.fps); i = a.hold ? Math.min(n - 1, i) : i % n; return a.frames[i]; }
+function drawFrame(ctx, frame, fx, fy, flip) { ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); if (flip) ctx.scale(-1, 1); for (const p of frame) ctx.drawImage(SHEET, p.r[0], p.r[1], p.r[2], p.r[3], p.dx, p.dy, p.r[2], p.r[3]); ctx.restore(); }
+
+// ---- input ----
+const held = new Set();
+const KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
+addEventListener('keydown', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); e.preventDefault(); if (hero.pose !== 'stand') setPose('stand'); hero.path = []; });
+addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) held.delete(k); });
+for (const k of ['NW', 'NE', 'SW', 'SE']) { const b = $('mv' + k); const on = e => { e.preventDefault(); held.add(k); if (hero.pose !== 'stand') setPose('stand'); hero.path = []; }, off = () => held.delete(k); b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); }
+$('poses').addEventListener('click', e => { const b = e.target.closest('[data-pose]'); if (b) setPose(b.dataset.pose); });
+stage.addEventListener('pointerdown', e => {
+  const r = stage.getBoundingClientRect(), px = (e.clientX - r.left) * SW / r.width, py = (e.clientY - r.top) * SH / r.height;
+  const u = (px - Math.round(OX) - 16) / 16, v = (py - Math.round(OY) - 16 + 8) / 8, x = Math.round((u + v) / 2), y = Math.round((v - u) / 2);
+  const p = findPath(hero.tx, hero.ty, x, y); if (p.length) { if (hero.pose !== 'stand') setPose('stand'); hero.path = p; }
+});
+
+// ---- sheet inspector ----
+const shCv = $('sheet'), shx = shCv.getContext('2d'); let lastKey = '';
+function drawSheet(frame, animName) {
+  const key = animName + frame.map(p => p.r.join()).join('|'); if (key === lastKey) return; lastKey = key;
+  shx.imageSmoothingEnabled = false; shx.clearRect(0, 0, 512, 976); shx.globalAlpha = 0.5; shx.drawImage(sheetCv, 0, 0, 512, 976); shx.globalAlpha = 1;
+  for (const p of frame) { const [x, y, w, h] = p.r; shx.drawImage(sheetCv, x, y, w, h, x * 2, y * 2, w * 2, h * 2); shx.strokeStyle = '#6fd3c7'; shx.lineWidth = 2; shx.strokeRect(x * 2 - 1, y * 2 - 1, w * 2 + 2, h * 2 + 2); }
+  $('readout').innerHTML = '<b>' + animName + '</b>' + (hero.flip ? ', mirrored' : '') + '\n' + frame.map(p => p.name + '  [' + p.r.join(', ') + ']').join('\n');
+  const first = frame[frame.length - 1].r, box = shCv.parentElement; if (first[1] * 2 < box.scrollTop || first[1] * 2 > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, first[1] * 2 - 80);
+}
+function buildStrips() {
+  const host = $('strips');
+  for (const [label, spec] of STRIPS) {
+    const frames = Array.isArray(spec) ? spec.map(n => ANIM[n].frames[ANIM[n].frames.length - 1]) : ANIM[spec].frames;
+    const cv = document.createElement('canvas'), cw = 44, S = 2; cv.width = frames.length * cw * S; cv.height = 48 * S; cv.style.width = Math.min(cv.width, 9999) + 'px';
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(S, S); frames.forEach((f, i) => drawFrame(c, f, i * cw + 22, 44, 0));
+    const wrap = document.createElement('div'); wrap.className = 'strip'; const sp = document.createElement('span'); sp.textContent = label; wrap.append(sp, cv); host.append(wrap);
+  }
+}
+
+// ---- drawing the stage ----
+function draw(time) {
+  sx.imageSmoothingEnabled = false; sx.fillStyle = '#0f1a14'; sx.fillRect(0, 0, SW, SH);
+  const hxf = hero.fx + (hero.tx - hero.fx) * hero.k, hyf = hero.fy + (hero.ty - hero.fy) * hero.k, hd = Math.ceil(hxf + hyf - 0.01);
+  const anim = currentAnim(), frame = frameOf(anim, hero.k < 1 ? time : hero.poseT);
+  { const tx = SW / 2 - 16 - (hxf - hyf) * 16, ty = SH / 2 + 4 - (hxf + hyf) * 8 + 8; OX += (tx - OX) * 0.12; OY += (ty - OY) * 0.12; }
+  for (let d = 0; d <= 2 * (N - 1); d++) {
+    for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
+      const y = d - x, t = at(x, y), [ax, ay] = scr(x, y, t.h);
+      if (t.water) { const land = (a, b) => { const q = at(a, b); return q && !q.water ? 1 : 0; }; tileIm(FOAM[land(x - 1, y) | (land(x, y - 1) << 1) | (land(x + 1, y) << 2) | (land(x, y + 1) << 3)], ax, ay); continue; }
+      const f1 = at(x + 1, y), f2 = at(x, y + 1), low = Math.min(f1 ? f1.h : 0, f2 ? f2.h : 0, t.h);
+      for (let z = low + 1; z < t.h; z++) tileIm((x + y + z) % 3, ax, ay + (t.h - z) * 8);
+      tileIm(t.tile, ax, ay);
+      if (t.prop) tileIm(t.prop, ax, ay - 8);
+    }
+    if (d === hd) {
+      const [hx, hy] = scr(hxf, hyf, 1); let lift = 0; if (anim === 'leap') lift = Math.abs(Math.sin(hero.poseT * 5)) * 9;
+      sx.fillStyle = 'rgba(0,0,0,0.28)'; sx.fillRect(Math.round(hx + 16 - 8), Math.round(hy + 16 - 1), 16, 4); sx.fillRect(Math.round(hx + 16 - 6), Math.round(hy + 16 - 2), 12, 6);
+      drawFrame(sx, frame, hx + 16, hy + 19 - lift, hero.flip);
+    }
+  }
+  drawSheet(frame, anim);
+}
+let last = 0, clock = 0;
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; clock += dt; hero.poseT += dt;
+  if (hero.k < 1) hero.k = Math.min(1, hero.k + dt / 0.3);
+  if (hero.k >= 1) {
+    if (hero.path.length) { const [nx, ny] = hero.path.shift(); step(nx - hero.tx, ny - hero.ty); }
+    else if (held.size) { const k = [...held].pop(); step(DIRS[k][0], DIRS[k][1]); }
+    else if (hero.pose === 'tour') setPose('stand');
+  }
+  draw(clock); requestAnimationFrame(tick);
+}
+Promise.all([load(SHEET_URL), load(TILES_URL)]).then(([vk, tiles]) => {
+  TILES = tiles;
+  // the sheet's background is pure black; make it transparent once
+  sheetCv = document.createElement('canvas'); sheetCv.width = vk.width; sheetCv.height = vk.height; const c = sheetCv.getContext('2d'); c.drawImage(vk, 0, 0);
+  const id = c.getImageData(0, 0, vk.width, vk.height), px = id.data; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] === 0) px[i + 3] = 0; c.putImageData(id, 0, 0);
+  SHEET = sheetCv; buildStrips(); requestAnimationFrame(tick);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPose('tour');
+});
+window.__viking = { hero, ANIM, setPose };
+})();
+</script>
