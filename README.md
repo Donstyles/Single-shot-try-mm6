@@ -14,10 +14,14 @@ install needed. Saves are kept in the browser's local storage.
 - **72 spells** in nine schools (Fire, Air, Water, Earth, Spirit, Mind, Body, Light, Dark).
 - **Real-time combat with a turn-based switch** (`Enter`): in turn-based mode time only moves when you act.
 - **Nine regions** (meadow, forest, coast, capital, desert, swamp, tundra, volcanic waste, shadowland), eight
-  settlements, **eighteen dungeons**, 70+ kinds of monster and seventeen bosses.
+  settlements, **nineteen dungeons**, 70+ kinds of monster and eighteen bosses.
 - **Towns** with weaponsmiths, armourers, alchemists, general stores, guilds of magic, temples, training yards,
   taverns, banks, stables and docks, town halls with monthly bounties.
-- **31 quests**: a main story in six acts, twelve promotion quests and side quests.
+- **32 quests**: a main story in six acts, twelve promotion quests and side quests.
+- **The Bell Stair**: a mountain climbed by causeways one pace wide, with flights of steps, plank spans over
+  open air and a summit about a thousand pixels above the door. Height fades into haze above and below, archers
+  loose down from higher ledges, and a strong blow at the edge sends a foe over it. "Climb the Bell Stair" on
+  the title screen starts a seasoned company at its door.
 - Enchanted and unidentified loot, sixteen artifacts, potion brewing and mixing, traps and locked gates,
   waystones, altars, tavern hirelings, a bestiary, day and night, food and rest, monster respawn, three save
   slots plus autosave.
@@ -82,6 +86,7 @@ node build.js
 
 The scripts in `test/` drive the built page in headless Chromium (they need Playwright):
 
+- `stair.js` — starts the Bell Stair company from the title screen and walks in.
 - `suite.js` — generates every region and dungeon and checks that every door, gate, chest, quest object and
   boss is reachable, plus data cross-references.
 - `crawl.js` — opens every building, tab, dialogue and window, completes every quest, casts every spell,

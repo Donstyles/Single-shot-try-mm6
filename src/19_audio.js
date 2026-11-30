@@ -22,6 +22,8 @@ function noise(dur, vol, freq, delay, q) {
   s.connect(f); f.connect(g); g.connect(MASTER); s.start(t); s.stop(t + dur + 0.02);
 }
 const SFX = {
+  bell: () => { tone(82, 5.5, 'sine', 0.3); tone(164.5, 4.2, 'sine', 0.14); tone(227, 3.2, 'sine', 0.08); tone(246, 3.6, 'triangle', 0.05); tone(443, 1.6, 'sine', 0.04); noise(0.08, 0.1, 900); },
+  fall: () => { tone(520, 0.8, 'sine', 0.07, 0.25); noise(0.25, 0.12, 300, 0.75); },
   click: () => tone(700, 0.04, 'square', 0.05), coin: () => { tone(1320, 0.07, 'square', 0.06); tone(1760, 0.12, 'square', 0.06, 1, 0.06); },
   swing: () => noise(0.12, 0.12, 2400, 0, 0.6), hit: () => { noise(0.1, 0.22, 700); tone(160, 0.1, 'square', 0.08, 0.5); }, miss: () => noise(0.09, 0.06, 4000),
   bow: () => { tone(520, 0.08, 'triangle', 0.1, 0.5); noise(0.06, 0.05, 3000); }, arrowhit: () => { noise(0.07, 0.16, 1500); tone(220, 0.06, 'square', 0.06, 0.6); },
@@ -53,13 +55,13 @@ const MOODS = {
   forest: { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 76, wave: 'triangle', dens: 0.6 }, coast: { root: 55, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 80, wave: 'sine', dens: 0.7 },
   desert: { root: 52, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 72, wave: 'square', dens: 0.55 }, swamp: { root: 46, scale: [0, 2, 3, 5, 7, 8], bpm: 58, wave: 'triangle', dens: 0.45 },
   snow: { root: 57, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 60, wave: 'sine', dens: 0.5 }, volcanic: { root: 45, scale: [0, 1, 3, 5, 6, 8, 10], bpm: 70, wave: 'sawtooth', dens: 0.5 },
-  shadow: { root: 44, scale: [0, 2, 3, 6, 7, 8], bpm: 52, wave: 'triangle', dens: 0.4 }, dungeon: { root: 43, scale: [0, 3, 5, 6, 7, 10], bpm: 56, wave: 'triangle', dens: 0.4 },
+  shadow: { root: 44, scale: [0, 2, 3, 6, 7, 8], bpm: 52, wave: 'triangle', dens: 0.4 }, dungeon: { root: 43, scale: [0, 3, 5, 6, 7, 10], bpm: 56, wave: 'triangle', dens: 0.4 }, spire: { root: 38, scale: [0, 1, 3, 6, 7], bpm: 38, wave: 'sine', dens: 0.22 },
 };
 let musTimer = null, musState = null;
 function musicFor(m) {
   if (musTimer) { clearInterval(musTimer); musTimer = null; }
   if (!AC || !G.opts.music) return;
-  const mood = MOODS[!m ? 'title' : m.outdoor ? (m.biome || 'meadow') : 'dungeon'] || MOODS.meadow;
+  const mood = MOODS[!m ? 'title' : m.mood ? m.mood : m.outdoor ? (m.biome || 'meadow') : 'dungeon'] || MOODS.meadow;
   const R = mulberry32(hashStr(m ? m.id : 'title'));
   musState = { mood, step: 0, next: AC.currentTime + 0.2, deg: 0, R, motif: Array.from({ length: 8 }, () => Math.floor(R() * 5) - 2) };
   musTimer = setInterval(musTick, 120);

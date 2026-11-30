@@ -44,7 +44,7 @@ bld('pb_training', 'Marines’ Yard', 'training', 'Bosun Harl', { cap: 28 });
 bld('pb_house1', "Old Sailor's Shack", 'house', 'Barnaby Squall', { npcs: ['barnaby'], struct: 10 });
 // --- Highspire (Stonereach) ---
 bld('hs_castle', 'Highspire Keep', 'castle', 'Regent Maelis', { npcs: ['regent', 'commander'], town: 'highspire' });
-bld('hs_tavern', 'The Crowned Stag', 'tavern', 'Goodwife Elspeth', { town: 'highspire', npcs: ['elspeth'], rumors: ['r_sewers', 'r_masters', 'r_light', 'r_vault', 'r_shrine'] });
+bld('hs_tavern', 'The Crowned Stag', 'tavern', 'Goodwife Elspeth', { town: 'highspire', npcs: ['elspeth'], rumors: ['r_sewers', 'r_masters', 'r_light', 'r_vault', 'r_shrine', 'r_bell', 'r_ledge'] });
 bld('hs_weapon', 'Royal Armoury', 'weapon', 'Master Gareth', { lvl: 4 });
 bld('hs_armor', 'The Gilded Gorget', 'armor', 'Dame Hollis', { lvl: 4 });
 bld('hs_magic', "Alchemists' Row", 'magic', 'Alda Quince', { lvl: 4 });
@@ -120,6 +120,14 @@ dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob
 dng('webwood', 'Webwood Hollow', 'cave', 3, { rooms: 8, w: 40, h: 40, mons: [['spider1', 6], ['bat1', 3], ['slime1', 2]], boss: 'boss_brood', guard: 'spider1', guards: 3, chests: 2, bossChest: ['q_ring'], bossDrop: ['q_broodfang'], density: 0.8, traps: 1 });
 dng('hideout', 'Bandit Hideout', 'mine', 6, { rooms: 10, mons: [['bandit1', 4], ['thug1', 4], ['poacher1', 3]], boss: 'boss_marta', guard: 'thug1', chests: 3, special: [{ t: 'prisoner', id: 'pris_wren', n: 0 }], locked: 1 });
 dng('barrow', 'Hollow Oak Barrow', 'crypt', 8, { rooms: 10, mons: [['skel1', 5], ['ghost1', 3], ['bat2', 2]], boss: 'boss_barrow', guard: 'skel1', chests: 3 });
+dng('bellstair', 'The Bell Stair', 'spire', 13, { gen: 'spire', seed: 4127, mons: [['pilgrim1', 5], ['pilgrim2', 3], ['ghost1', 2], ['mourner', 2]], boss: 'boss_bellkeeper', guard: 'pilgrim1', traps: 0,
+  intro: 'The stair climbs out of sight. There is no wind here, and no birdsong. Somewhere far above, a bell is tolling.',
+  steles: ['Here the road ends and the stair begins. Carry your dead gently. Do not look down.',
+    'We built this stair for our grandmothers’ grandmothers. We will not live to see the top. We build it still.',
+    'The bell at the summit calls the dead to their rest. When you hear it, bow your head, and they will pass you by.',
+    'I counted the steps until my counting failed me. If you have come this far, you are braver than I was. Go on.',
+    'The crown is broken. The bell tolls without a hand upon it, and those we carried up are walking down.',
+    'I was the last to climb. The Bellkeeper would not let me ring it. If you read this, forgive him. He has kept his watch too long.'] });
 dng('grotto', "Smugglers' Grotto", 'grotto', 10, { rooms: 11, mons: [['bandit2', 5], ['slime2', 3], ['thug1', 2], ['mage1', 2]], boss: 'boss_brack', guard: 'bandit2', chests: 4, bossChest: ['q_tome'], locked: 1 });
 dng('sunken', 'The Sunken Temple', 'temple', 13, { rooms: 12, w: 50, h: 50, mons: [['ghost1', 3], ['slime2', 4], ['skel1', 3], ['ghost2', 2], ['cult1', 2]], boss: 'boss_tide', guard: 'ghost2', guards: 2, chests: 4, bossChest: ['q_pearl'], density: 0.75 });
 dng('sewers', 'Highspire Sewers', 'sewer', 11, { rooms: 12, w: 50, h: 50, mons: [['slime2', 3], ['spider2', 3], ['bat2', 3], ['bandit2', 3], ['mage1', 1]], boss: 'boss_gutter', guard: 'bandit2', chests: 4, bossChest: ['q_chalice'], wide: 1 });
@@ -159,10 +167,10 @@ region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
   scatter: { n: 38, mons: [['boar1', 1], ['stag1', 1], ['bandit2', 3], ['slime2', 4], ['bat2', 2], ['gob2', 2], ['gax2', 2], ['gar2', 1], ['spider2', 1], ['mage1', 1], ['ghost1', 1]] } });
 region('stonereach', 'Stonereach', 'meadow', 1, 0, 404, { lvl: 9,
   towns: [{ id: 'highspire', name: 'Highspire', x: 40, y: 42, r: 17, street: T.SLAB2, buildings: ['hs_castle', 'hs_tavern', 'hs_weapon', 'hs_armor', 'hs_temple', 'hs_magic', 'hs_bank', 'hs_training', 'hs_guild_el', 'hs_guild_cl', 'hs_guild_light', 'hs_general', 'hs_stable', 'hs_house1', 'hs_house2', 'hs_house3'],
-    npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
-  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
+    npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald', 'oswin'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
+  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'dungeon', id: 'bellstair', x: 42, y: 12, struct: 18, torch: 0 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
     { t: 'camp', id: 'st1', x: 64, y: 30, mons: ['gob2', 'gsp2', 'gax2', 'gar2', 'gsh2'] }],
-  roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault']],
+  roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault'], ['highspire', 'bellstair']],
   scatter: { n: 34, mons: [['wolf2', 2], ['badger2', 2], ['stag1', 1], ['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
 region('dunes', 'Dunes of Sarn', 'desert', 1, 2, 505, { lvl: 14,
   towns: [{ id: 'amberwell', name: 'Amberwell', x: 40, y: 36, buildings: ['aw_hall', 'aw_tavern', 'aw_weapon', 'aw_armor', 'aw_magic', 'aw_temple', 'aw_general', 'aw_training', 'aw_stable', 'aw_guild_cl', 'aw_house1', 'aw_house2'], npcs: ['guard_aw', 'merchant1', 'nomad1'], props: [P.CRATE, P.BARREL, P.BANNER] }],

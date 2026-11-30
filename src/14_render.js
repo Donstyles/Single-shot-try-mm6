@@ -6,7 +6,9 @@ function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6) + RN.userZoom; z = clamp(z, 1, 8);
+  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6);
+  if (G.map && G.map.tall && z > 2) z--; // stand further back where the climb itself is the sight
+  z = clamp(z + RN.userZoom, 1, 8);
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
@@ -37,7 +39,7 @@ function structTop(m, i) { const s = m.s[i]; if (!s) return 0; if (m.low && m.lo
 function pickTile(m, px, py) {
   const wx = px + RN.camX, wy = py + RN.camY;
   // scan from the front (high z) back: the first column whose top or exposed face covers the pixel wins
-  for (let z = 30; z >= -1; z -= 0.5) {
+  for (let z = m.zTop || 30; z >= (m.zBot || -1); z -= 0.5) {
     const yy = wy + z * 8 - 16, xx = wx - 16;
     const x = Math.round((xx / 16 + yy / 8) / 2), y = Math.round((yy / 8 - xx / 16) / 2);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
@@ -82,10 +84,16 @@ function drawWorld(dt) {
   const base = IMG.tiles32, w = m.w, hgt = m.h, mt = m.t, ms = m.s, mp = m.p, mv = m.v;
   const wv = m.wv || (m.wv = waterDepth(m));
   const uMin = Math.floor((camX - 32) / 16), uMax = Math.ceil((camX + W) / 16);
-  const dMin = Math.floor((camY - 48) / 8), dMax = Math.ceil((camY + H + 190) / 8);
+  const tall = m.tall ? 1 : 0, VD = tall ? 26 : 2, LD = tall ? 26 : 10;
+  const dMin = Math.floor((camY - 48) / 8) + Math.min(0, m.zBot || 0), dMax = Math.ceil((camY + H + 190) / 8) + (m.zTop || 0);
+  // tall maps: everything well below the party sinks into haze, everything far above dims to a silhouette
+  let lzf = lz; if (tall && P_.mv) lzf = lerp(tileH(m, lead.fx, lead.fy), tileH(m, lead.tx, lead.ty), Math.min(1, P_.mv.t));
+  const fogOf = z => { const dz = z - lzf; if (dz < 0) { const f = (-dz - 3) / 22; return f <= 0 ? 0 : f >= 1 ? 8 : Math.round(f * 8); } const f = (dz - 6) / 26; return f <= 0 ? 0 : Math.min(6, Math.round(f * 8)); };
+  const SH = tall ? (tint, z) => { const k = fogOf(z); return k >= 8 ? null : fogSheet(tint, k, m.fog); } : tint => tileSheet(tint);
+  const TI = (sh, k, dx, dy) => { if (sh) ctx.drawImage(sh, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, dx, dy, 32, 32); };
   // entity buckets
   const nb = dMax - dMin + 1; const buckets = RN.buckets || (RN.buckets = []); for (let i = 0; i < nb; i++) { if (buckets[i]) buckets[i].length = 0; else buckets[i] = []; }
-  const put = (e, x, y) => { const d = Math.ceil(x + y - 0.01) - dMin; if (d >= 0 && d < nb) buckets[d].push(e); };
+  const put = (e, x, y) => { if (tall && e.k !== 'hero' && fogOf(tileH(m, x, y)) >= 5) return; const d = Math.ceil(x + y - 0.01) - dMin; if (d >= 0 && d < nb) buckets[d].push(e); };
   for (let k = 3; k >= 0; k--) { const v = P_.vis[k]; if (k && cheb(v.x, v.y, lead.x, lead.y) < 0.05 && !P_.mv) continue; put({ k: 'hero', i: k, x: v.x, y: v.y }, v.x, v.y); }
   const indoor = !m.outdoor;
   for (const mo of m.mons) { if (mo.hp <= 0 && !mo.dieT) continue; if (indoor && !m.vis[Math.round(mo.vy) * w + Math.round(mo.vx)]) continue; put({ k: 'mon', o: mo, x: mo.vx, y: mo.vy }, mo.vx, mo.vy); }
@@ -101,24 +109,23 @@ function drawWorld(dt) {
       const i = y * w + x, t = mt[i]; if (!t) continue;
       if (indoor && !m.seen[i]) continue;
       const td = TILEDEF[t], h = hgt[i], ax = u * 16 - camX, ay = d * 8 - h * 8 - camY;
-      if (ay > H + 100) continue;
-      let fr = h - 2, fl = h - 2;
+      if (ay > H + 100 || (tall && ay + 250 < 0)) continue;
+      let fr = h - VD, fl = h - VD;
       if (x + 1 < w && mt[i + 1]) fr = hgt[i + 1] - (TILEDEF[mt[i + 1]].liq ? 1 : 0);
       if (y + 1 < m.d && mt[i + w]) fl = hgt[i + w] - (TILEDEF[mt[i + w]].liq ? 1 : 0);
-      const low = Math.max(fr < fl ? fr : fl, h - 10), s = ms[i], v = mv[i];
+      let low = Math.max(fr < fl ? fr : fl, h - LD); if (td.bridge && low < h - 2) low = h - 2; const s = ms[i], v = mv[i];
       if (s) { // the ground under a wall is the wall itself
-        const sd = STRUCT[s], wsh = tileSheet(sd.wt);
-        for (let z = low + 1; z <= h; z++) tileIm(ctx, wsh, sd.wall, ax, d * 8 - z * 8 - camY);
+        const sd = STRUCT[s];
+        for (let z = low + 1; z <= h; z++) TI(SH(sd.wt, z), sd.wall, ax, d * 8 - z * 8 - camY);
       } else if (td.liq) {
         const sh = tileSheet(td.tint), set = WATER_SET[wv[i]];
         tileIm(ctx, sh, set[(v + ((time * 0.45 + (v & 15) * 0.21) | 0)) % set.length], ax, ay);
         if (((v + ((time * 1.5) | 0)) & 31) === 0) tileIm(ctx, sh, 82 + (v & 3), ax, ay + 6);
         if (td.glow && (x + y) % 3 === 0) lights.push(ax + 16, ay + 22, 46, 1);
       } else {
-        const sh = tileSheet(td.tint);
-        if (h - 1 > low) { const fsh = td.fill != null ? base : sh, fim = td.fill != null ? td.fill : td.im[0]; for (let z = low + 1; z < h; z++) tileIm(ctx, fsh, fim + (td.fill != null ? (v + z) % 3 : 0), ax, d * 8 - z * 8 - camY); }
+        if (h - 1 > low) { const ft = td.fill != null && !td.ft ? null : td.tint, fim = td.fill != null ? td.fill : td.im[0], fn = td.fillN || 1; for (let z = low + 1; z < h; z++) TI(SH(ft, z), fim + (fn > 1 ? (v + z * 5) % fn : 0), ax, d * 8 - z * 8 - camY); }
         const set = td.edge && (fr < h || fl < h) ? td.edge : td.im;
-        tileIm(ctx, sh, set[v % set.length], ax, ay);
+        TI(SH(td.tint, h), set[v % set.length], ax, ay);
       }
       if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.22; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; } }
       if (indoor && m.vis[i] === 0 && !s) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; }
@@ -129,14 +136,14 @@ function drawWorld(dt) {
       const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14);
       // structure: n wall slabs and a roof
       if (s) {
-        const sd = STRUCT[s], n = sd.n, wsh = tileSheet(sd.wt), rsh = tileSheet(sd.rt);
-        if (m.low && m.low[i]) { tileIm(ctx, rsh, sd.roof, ax, ay - 8); if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay - 8); ctx.globalAlpha = 1; } } else {
+        const sd = STRUCT[s], n = sd.n;
+        if (m.low && m.low[i]) { TI(SH(sd.rt, h + 1), sd.roof, ax, ay - 8); if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay - 8); ctx.globalAlpha = 1; } } else {
           const rise = m.rise ? m.rise[i] : 0, k = d - pd; let fade = false;
           if (k > 0 && k <= n + 6 && Math.abs(u - pu) <= 2) fade = true;
           if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y <= n + rise + 3 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
           if (fade) ctx.globalAlpha = 0.3;
-          for (let b = 1; b <= n; b++) tileIm(ctx, wsh, sd.wall, ax, ay - b * 8);
-          for (let b = n + 1; b <= n + 1 + rise; b++) tileIm(ctx, rsh, sd.roof, ax, ay - b * 8);
+          for (let b = 1; b <= n; b++) TI(SH(sd.wt, h + b), sd.wall, ax, ay - b * 8);
+          for (let b = n + 1; b <= n + 1 + rise; b++) TI(SH(sd.rt, h + b), sd.roof, ax, ay - b * 8);
           const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; const dy = ay - (dc[q][1] + 1) * 8 - 16; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 8 : 24), dy + 38, 26, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, dy); }
           if (fade) ctx.globalAlpha = 1;
           else if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.45; ctx.drawImage(RN.mask, ax, ay - (n + 1) * 8); ctx.globalAlpha = 1; }
@@ -145,13 +152,13 @@ function drawWorld(dt) {
       const p = mp[i];
       if (p) {
         const pdf = PROPDEF[p]; if (pdf.light) lights.push(ax + 16, ay + 6, 76, 0);
-        if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
+        if (pdf.w) { if (tall && fogOf(h) >= 5) continue; const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
         else if (pdf.flat) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay);
         else {
           const py = ay - 8 + (td.liq ? 8 : 0); let fade = false;
           if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 5 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.35; } }
-          if (pdf.top) { const tsh = tileSheet(pdf.toptint), nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
-          else tileIm(ctx, tileSheet(pdf.tint), pdf.im, ax, py);
+          if (pdf.top) { const tsh = SH(pdf.toptint, h) || base, nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
+          else TI(SH(pdf.tint, h + 1), pdf.im, ax, py);
           if (fade) ctx.globalAlpha = 1;
         }
       }
@@ -194,6 +201,17 @@ function drawWorld(dt) {
       ctx.globalCompositeOperation = 'source-over';
     }
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+  } else if (m.vista) {
+    // open air inside the mountain's shadow: drifting haze, a dim rim to the view, and warm pools around braziers
+    if (!RN.mist) { const c = mkCanvas(160, 56), x = c.getContext('2d'), g = x.createRadialGradient(80, 28, 2, 80, 28, 80); g.addColorStop(0, 'rgba(120,132,176,0.5)'); g.addColorStop(1, 'rgba(120,132,176,0)'); x.fillStyle = g; x.setTransform(1, 0, 0, 0.35, 0, 18); x.fillRect(0, -60, 160, 180); RN.mist = c; }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < 7; q++) { const sp = 5 + q * 2.3, mx = ((q * 173 + time * sp - camX * 0.5) % (W + 320) + (W + 320)) % (W + 320) - 160, my = ((q * 97 - camY * 0.35) % (H + 120) + (H + 120)) % (H + 120) - 60; ctx.globalAlpha = 0.16 + 0.07 * Math.sin(time * 0.3 + q); ctx.drawImage(RN.mist, mx, my, 320, 112); }
+    ctx.globalAlpha = 1;
+    for (let q = 0; q < lights.length; q += 4) { const sx = lights[q], sy = lights[q + 1], r = lights[q + 2] * 0.8 + Math.sin(time * 7 + q) * 3; const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(255,150,60,0.3)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = 'source-over';
+    if (!RN.vig || RN.vig.width !== W || RN.vig.height !== H) { const c = mkCanvas(W, H), x = c.getContext('2d'), g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72); g.addColorStop(0, 'rgba(8,9,16,0)'); g.addColorStop(1, 'rgba(8,9,16,0.78)'); x.fillStyle = g; x.fillRect(0, 0, W, H); RN.vig = c; }
+    ctx.drawImage(RN.vig, 0, 0);
+    if (RN.toll > 0) { ctx.globalAlpha = Math.min(0.22, RN.toll * 0.22); ctx.fillStyle = '#8088b0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; RN.toll -= dt * 0.7; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
     dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.88; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
@@ -238,11 +256,12 @@ function drawEntity(ctx, e, camX, camY, time) {
     let fx = Math.round(wpx(mo.vx, mo.vy) - camX), fy = Math.round(wpy(mo.vx, mo.vy, z) - camY);
     if (fx < -70 || fx > RN.W + 70 || fy < -30 || fy > RN.H + 110) return;
     const sc = md.scale || 1, cr = md.crit ? CRIT[md.crit] : null;
-    shadowAt(ctx, fx, Math.round(wpy(mo.vx, mo.vy, gz) - camY), Math.round((cr ? 10 : 8) * sc));
+    if (!mo.fell) shadowAt(ctx, fx, Math.round(wpy(mo.vx, mo.vy, gz) - camY), Math.round((cr ? 10 : 8) * sc));
     const still = mo.para > 0 || mo.sleep > 0 || mo.stone > 0;
     if (mo.atk > 0) { const k = mo.atk / 0.3, l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 2 : 8); fx += Math.round(mo.adx * l); fy += Math.round(mo.ady * l); }
+    if (mo.fell && mo.dieT) { const k = clamp(1 - mo.dieT / 0.9, 0, 1), k2 = Math.min(1, k * 2.5); fx += Math.round((mo.fell[0] - mo.fell[1]) * 16 * k2); fy += Math.round((mo.fell[0] + mo.fell[1]) * 8 * k2 + k * k * 170); }
     const back = mo.face & 2 ? 1 : 0, flip = !!(mo.face & 1);
-    if (mo.dieT) ctx.globalAlpha = clamp(mo.dieT / 0.4, 0, 1); else if (md.ghost) ctx.globalAlpha = 0.75;
+    if (mo.dieT) ctx.globalAlpha = clamp(mo.dieT / (mo.fell ? 0.5 : 0.4), 0, 1); else if (md.ghost) ctx.globalAlpha = 0.75;
     const hl = RN.hoverMon === mo || G.target === mo; let top;
     if (cr) {
       const an = mo.atk > 0 ? cr.a.atk : mo.mv ? cr.a.move : cr.a.idle, dir = back ? (flip ? 'NW' : 'NE') : (flip ? 'SW' : 'SE');
@@ -255,7 +274,7 @@ function drawEntity(ctx, e, camX, camY, time) {
       const s = AS * sc, row = md.row + back;
       let frame = mo.mv ? ((time * 7 + mo.x) | 0) & 1 : ((time * 2 + mo.x * 0.37) | 0) & 1; if (mo.atk > 0) frame = mo.atk / 0.3 > 0.5 ? 2 : 3; if (still) frame = 0;
       if (hl && !mo.dieT) drawWhiteRim(ctx, row, frame, flip, fx, fy, s); else if (!mo.dieT) drawDarkOutline(ctx, row, frame, flip, fx, fy, s);
-      if (mo.flash > 0 || mo.dieT) drawWhite(ctx, row, frame, flip, fx, fy, s); else drawSprite(ctx, charSheet(md.tint), row, frame, flip, fx, fy, s);
+      if (mo.flash > 0 || (mo.dieT && !mo.fell)) drawWhite(ctx, row, frame, flip, fx, fy, s); else drawSprite(ctx, charSheet(md.tint), row, frame, flip, fx, fy, s);
       top = Math.round(fy - 13 * s) + 1;
     }
     ctx.globalAlpha = 1;
@@ -280,6 +299,7 @@ function drawEntity(ctx, e, camX, camY, time) {
       if (o.k === 'loot') { ctx.drawImage(iconCanvas(o.icon || 'gem:brown'), 0, 0, 8, 8, fx - 8, fy - 12 + Math.round(Math.sin(time * 3 + o.x) * 2), 16, 16); return; }
       if (!spr) return;
       if (RN.hoverObj === o) { ctx.globalAlpha = 0.6; ctx.drawImage(IMG.marks, 16, 0, 16, 7, fx - 16, fy - 8, 32, 14); ctx.globalAlpha = 1; }
+      if (o.k === 'bell') { const sw = G.flags['kill_' + DUNGEONS[m.id].boss] ? 0 : Math.round(Math.sin(time * 1.3) * 3); ctx.drawImage(spr, 0, 0, 16, 17, fx - 32 + sw, fy - 58, 64, 68); return; }
       ctx.drawImage(spr, 0, 0, 16, 17, fx - 16, fy - 26 + (o.k === 'portal' ? Math.round(Math.sin(time * 3) * 2) : 0), 32, 34);
       if (o.glow && !o.used) { ctx.fillStyle = o.glow; ctx.globalAlpha = 0.5 + Math.sin(time * 4) * 0.3; ctx.fillRect(fx - 2, fy - 30 - (((time * 3) | 0) % 3) * 2, 4, 4); ctx.globalAlpha = 1; }
     }

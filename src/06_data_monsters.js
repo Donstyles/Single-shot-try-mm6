@@ -79,6 +79,9 @@ defMon('shade3', 'Dread Wraith', 16, 35, { ac: 70, hpM: 0.9, dtype: 'dark', fx: 
 defMon('imp1', 'Imp', 20, 11, { dtype: 'fire', res: { fire: 100, cold: -50 }, spd: 3, fam: 'fiend' });
 defMon('imp2', 'Hellion', 20, 24, { tint: tH(25, 1.2), cast: { elem: 'fire', ch: 50, col: '#f47e1b', range: 7, m: 1.2 }, res: { fire: 200, cold: -50 }, spd: 3, fam: 'fiend' });
 defMon('imp3', 'Pit Fiend', 20, 36, { tint: tH(-60, 1, 0.75), dmgM: 1.2, hpM: 1.2, cast: { elem: 'fire', ch: 40, col: '#e6482e', range: 7, m: 1.3, aoe: 1 }, res: { fire: 200, magic: 30 }, spd: 3.1, fam: 'fiend' });
+defMon('pilgrim1', 'Risen Pilgrim', 18, 10, { tint: tH(200, 0.5, 0.85), undead: 1, res: { poison: 200, cold: 40 }, fam: 'undead' });
+defMon('pilgrim2', 'Hollow Archer', 22, 11, { tint: tH(0, 0.15, 0.8), undead: 1, ranged: { col: '#a8b0c0', range: 8 }, keep: 3, dmgM: 0.9, res: { poison: 200 }, fam: 'undead' });
+defMon('mourner', 'Mourner', 30, 12, { tint: tH(40, 0.4, 0.8), fly: 1, ghost: 1, undead: 1, cast: { elem: 'dark', ch: 60, col: '#8e478c', range: 7, m: 1.1 }, hpM: 0.7, keep: 3, res: { phys: 40, poison: 200 }, gold: [0, 0], drop: 6, fam: 'undead' });
 // --- bosses ---
 const BOSS = { boss: 1, scale: 2, drop: 100, flee: 0, sight: 10 };
 const defBoss = (id, name, row, lvl, o) => defMon(id, name, row, lvl, Object.assign({}, BOSS, { hpM: 4, xpM: 6, dmgM: 1.15 }, o));
@@ -87,6 +90,7 @@ defBoss('boss_brood', 'The Broodmother', 24, 6, { fx: { eff: 'poison', ch: 40 },
 defBoss('boss_marta', 'Red Marta', 22, 10, { tint: tH(120), ranged: { col: '#e6482e', range: 7 }, fam: 'outlaw' });
 defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'cold', ch: 40, col: '#8aebf1', range: 7, m: 1.2 }, res: { magic: 50, poison: 200 }, fam: 'undead' });
 defBoss('boss_brack', 'Captain Brack', 0, 13, { tint: [{ only: [185, 260], set: 150, s: 0.6, l: 0.7 }], fam: 'outlaw' });
+defBoss('boss_bellkeeper', 'The Bellkeeper', 0, 15, { scale: 3, tint: [{ only: [185, 260], set: 235, s: 0.35, l: 0.55 }], undead: 1, fx: { eff: 'fear', ch: 10 }, res: { poison: 200, dark: 50 }, hpM: 4, fam: 'undead' });
 defBoss('boss_tide', 'The Drowned Hierophant', 30, 16, { tint: tH(-30, 1.2), fly: 1, ghost: 1, undead: 1, cast: { elem: 'cold', ch: 60, col: '#8aebf1', range: 8, m: 1.3, aoe: 1 }, res: { phys: 50, poison: 200, cold: 200 }, fam: 'undead' });
 defBoss('boss_gutter', 'The Gutter Prince', 6, 14, { tint: [{ only: [185, 260], set: 100, s: 0.5, l: 0.6 }], fx: { eff: 'poison', ch: 35 }, spd: 3.4, rec: 1.5, fam: 'outlaw' });
 defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 12 }, res: { poison: 200, magic: 40 }, fam: 'cult' });

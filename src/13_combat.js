@@ -59,6 +59,7 @@ function heroStrike(i, mo, ranged) {
   if (special === 'dawn' && md.undead) dmg *= 2;
   dmg = Math.max(1, dmg);
   const dealt = damageMonster(mo, dmg, 'phys', crit);
+  if (!ranged && mo.hp > 0 && G.map.tall) { shove(mo, crit ? 100 : 20); if (mo.hp <= 0) return; }
   if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, 3 + (sp >> 1)), ENCH[special].elem);
   if (mo.hp > 0 && G.buffs.kindle) damageMonster(mo, roll(1, 4 + Math.floor(G.buffs.kindle.pow / 2)), 'fire');
   if (special === 'venom' && mo.hp > 0) { mo.poison = 8; mo.poisonP = 1 + Math.floor(sp / 3); }
@@ -116,6 +117,15 @@ function damageMonster(mo, dmg, el, crit) {
   if (mo.hp <= 0) killMonster(mo);
   return dmg;
 }
+// On the Bell Stair a heavy blow drives a foe back a pace. If there is only air behind it, it falls.
+function shove(mo, pct) {
+  const m = G.map, md = MON[mo.id], P_ = G.party; if (md.boss || md.fly || !chance(pct)) return;
+  const dx = sign(mo.x - P_.x), dy = sign(mo.y - P_.y); if (!dx && !dy) return;
+  const h = m.h[mo.y * m.w + mo.x], cand = [[dx, dy]]; if (dx && dy) cand.push([dx, 0], [0, dy]); else if (dx) cand.push([dx, 1], [dx, -1]); else cand.push([1, dy], [-1, dy]);
+  const drop = (x, y) => { if (!inMap(m, x, y)) return true; const i = y * m.w + x; return !m.t[i] || (!m.s[i] && m.h[i] <= h - 3); };
+  for (const [cx, cy] of cand) if (drop(mo.x + cx, mo.y + cy)) { mo.fell = [cx, cy]; addFloat(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + 2, 'falls', '#cfc6b8', 1); log(md.name + ' is driven over the edge.', 'kill'); killMonster(mo); mo.dieT = 0.9; sfx('fall'); return; }
+  const nx = mo.x + dx, ny = mo.y + dy; if (monFreeStep(m, mo, nx, ny, false)) { monStep(mo, nx, ny); mo.para = Math.max(mo.para || 0, 0.5); }
+}
 function killMonster(mo) {
   const md = MON[mo.id], m = G.map, P_ = G.party;
   mo.hp = 0; mo.dieT = 0.4; if (m.occ[mo.y * m.w + mo.x] > 0) m.occ[mo.y * m.w + mo.x] = 0;
@@ -132,6 +142,7 @@ function killMonster(mo) {
   addParts(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), md.boss ? 40 : 12, ['#cfc6b8', '#7d7071', '#e6482e'], { sp: 35, life: 0.7 });
   sfx(md.boss ? 'bossdie' : 'die'); if (md.boss) { RN.shake = 5; RN.flash = 0.5; RN.flashCol = '#fff'; }
   onKill(mo); checkAutoQuests();
+  if (mo.id === 'boss_bellkeeper') setTimeout(() => msgBox('The bell is still', 'The Bellkeeper lowers his hands. For a moment he looks at them, as a man does who has finished a long day’s work, and then he is gone.<br><br>The bell swings once more and comes to rest. Below you the stair is silent, all the way down.<br><br>Return to <b>Bellwarden Oswin</b> in Highspire.'), 800);
   if (mo.id === 'boss_malgrim') setTimeout(() => msgBox('The Hollow King falls', 'Malgrim’s crown of ash crumbles. Across the realm, the dead lie down and the fires sink back under the earth.<br><br>Return to <b>Regent Maelis</b> in Highspire.'), 800);
 }
 // ---- monster AI ----
@@ -154,12 +165,14 @@ function updateMonsters(dt) {
     const dP = cheb(mo.x, mo.y, P_.x, P_.y);
     if (dP > 30) continue;
     if (m.safe && m.safe[P_.y * w + P_.x]) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
+    // on the stair, foes that must walk to reach you only stir once there is a way to you; archers and the winged need none
+    const afar = m.tall && !md.ranged && !md.cast && !md.fly && !md.boss && FLOW[mo.y * w + mo.x] < 0;
     if (mo.state === 'idle') {
-      if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
+      if (!afar && dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
         if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'great foe')); sfx('bossdie'); RN.shake = 2; }
         hint('fight', IS_TOUCH ? 'Enemies! Hold <b>Attack</b> to fight with whoever is ready, tap <b>Quick</b> for a quick spell. <b>Turns</b> stops the clock for turn-based fighting.' : 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
-        for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
+        for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4 && (!m.tall || Math.abs(m.h[o.y * w + o.x] - m.h[mo.y * w + mo.x]) <= 3)) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {
         mo.wt -= dt; if (mo.wt <= 0) { mo.wt = 2 + Math.random() * 5; const d = DIRS8[rnd(8)], nx = mo.x + d[0], ny = mo.y + d[1]; if (cheb(nx, ny, mo.home[0], mo.home[1]) <= 4 && monFreeStep(m, mo, nx, ny, md.fly) && !m.ev[ny * w + nx]) monStep(mo, nx, ny); }
         continue;
@@ -172,7 +185,7 @@ function updateMonsters(dt) {
       if (gid) for (let d = 0; d < 8 && n < want; d++) { const nx = mo.x + DIRS8[d][0] * 2, ny = mo.y + DIRS8[d][1] * 2; if (inMap(m, nx, ny) && canStand(m, nx, ny) && !m.occ[ny * w + nx]) { const g = mkMon(gid, nx, ny); g.state = 'hunt'; g.alertT = 0.8; m.mons.push(g); m.occ[ny * w + nx] = m.mons.length; addParts(nx, ny, tileH(m, nx, ny), 12, '#8e478c', { sp: 30 }); n++; } }
       if (n) log('Reinforcements answer the call!', 'bad');
     }
-    if (dP > md.sight * 2.4 && !md.boss) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
+    if ((dP > md.sight * 2.4 && !md.boss) || afar) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
     const fleeing = mo.fear > 0 || (md.flee && mo.hp < md.hp * md.flee && !md.boss);
     const melee = inMelee(mo);
     const seeP = dP <= 11 && los(m, mo.x, mo.y, P_.x, P_.y);

@@ -4,7 +4,7 @@ function showTitle() {
   G.mode = 'title'; $('hud').hidden = true; closeAllWins(); const t = $('title'); t.hidden = false;
   const has = [0, 1, 2, 3].some(s => saveInfo(s));
   t.innerHTML = '<div style="text-align:center;max-width:720px"><canvas id="titlecv" width="240" height="76"></canvas><h1 class="logo">EMBERCROWN</h1><p class="tag">A realm without a king. Four wanderers. One broken crown.</p><div class="tmenu">' +
-    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button>' + mobileTitleNote() + '</div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old tradition. Your saves are kept in this browser.</p></div>';
+    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="stair">Climb the Bell Stair</button><button class="btn" data-t="help">How to play</button>' + mobileTitleNote() + '</div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old tradition. Your saves are kept in this browser.</p></div>';
   t.onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return; audioInit(); sfx('click'); const a = b.dataset.t;
     if (a === 'fs') { goFullscreen(true); return; }
@@ -12,6 +12,7 @@ function showTitle() {
     if (a === 'new') { if (saveInfo(0)) confirmBox('Starting a new game will overwrite the autosave (' + esc(saveInfo(0)) + '). Your numbered slots are kept. Continue?', showCreate); else showCreate(); }
     else if (a === 'continue') { let best = -1, bt = -1; for (let s = 0; s < 4; s++) { const st = saveStamp(s); if (st > bt) { bt = st; best = s; } } if (best >= 0) loadGame(best); }
     else if (a === 'load') { const w = openWin({ title: 'Load game', cls: 'small', acts: { load: v => { w.close(); loadGame(+v); } }, body: '<div class="list">' + [0, 1, 2, 3].map(s => { const i = saveInfo(s); return i ? '<div class="li" data-a="load" data-v="' + s + '"><div class="grow"><b>' + (s ? 'Slot ' + s : 'Autosave') + '</b><br><span class="small">' + esc(i) + '</span></div></div>' : ''; }).join('') + '</div>' }); }
+    else if (a === 'stair') confirmBox('Begin at the foot of the <b>Bell Stair</b> with a seasoned company of four, each at level 14?' + (saveInfo(0) ? '<br><small>This will overwrite the autosave. Your numbered slots are kept.</small>' : ''), startExpedition);
     else if (a === 'help') openWin({ title: 'How to play', cls: 'mid', body: helpHTML() });
   };
   if (typeof musicFor === 'function') musicFor(null);
@@ -24,11 +25,12 @@ function drawTitle(dt) {
   for (let i = -1; i < 9; i++) { const tx = i * 32 - off, v = i + n0; tile(22 + ((((v + 1) % 3) + 3) % 3), tx, 44); }
   const fr = Math.floor(titleAnim * 6) & 1; [6, 4, 2, 0].forEach((row, k) => { x.drawImage(IMG.charso, fr * 16, row * 17, 16, 17, 44 + k * 40, 22 + ((fr + k) & 1) * 2, 32, 34); });
 }
+const CLASS_SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
 const DEFAULT_PARTY = [['knight', 'Aldric'], ['ranger', 'Kestrel'], ['cleric', 'Brenna'], ['sorcerer', 'Nyx']];
 function showCreate() {
   const t = $('title'); let cur = 0;
   // sensible default spread of the ten free points for each class; the player can move them
-  const SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
+  const SPREAD = CLASS_SPREAD;
   const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 0, add: Object.assign({}, SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 }));
   const setCls = (p, cls) => { p.cls = cls; p.add = Object.assign({}, SPREAD[cls]); p.pts = 0; p.picks = CLASSES[cls].pick.slice(); };
   function tintOf(p) { return p.tint ? HERO_TINTS[p.tint] : CLASSES[p.cls].tint; }
@@ -57,14 +59,34 @@ function showCreate() {
   };
   render();
 }
-function newGame(defs) {
+function newGame(defs, expedition) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
   G.party = { members, gold: 300, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
+  if (expedition) return;
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and a shared resolve to help where you can. You have come to the village of <b>Millhaven</b>, where the <b>Reeve</b> is asking for aid. His hall is the nearest door, marked with a crown.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the ground to walk, or use the stick. Tap a door to go in. The Menu button has a guide to the controls.' : 'Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.') + '</p>', () => { autosave(); });
+}
+// A seasoned company set down at the foot of the Bell Stair, for those who wish to make the climb at once.
+function startExpedition() {
+  const LV = 14, tier = Math.floor(LV / 7);
+  newGame(DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, add: Object.assign({}, CLASS_SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 })), true);
+  const P_ = G.party;
+  for (const ch of P_.members) {
+    while (ch.level < LV) levelUp(ch); ch.xp = 500 * ch.level * (ch.level - 1); ch.skp = 0;
+    for (const k in ch.skills) { ch.skills[k].l = Math.max(1, Math.min(10, Math.floor(LV / 2.5) + 1)); ch.skills[k].m = Math.min(skillCap(ch.cls, k), 2); }
+    for (const sl in ch.eq) { const base = ch.eq[sl].id.replace(/\d$/, ''); if (ITEMS[base + tier]) ch.eq[sl] = mkItem(base + tier); }
+    for (const sl of ['helm', 'boots', 'gloves', 'cloak']) if (ITEMS[sl + tier]) ch.eq[sl] = mkItem(sl + tier);
+    for (const sp of SPELL_LIST) if (ch.skills[sp.school] && sp.lv <= 7 && sp.school !== 'light' && sp.school !== 'dark') ch.spells[sp.id] = 1;
+    dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch);
+  }
+  P_.gold = 1500; P_.food = 12; P_.lastTown = 'highspire'; G.visited.highspire = 1; G.visited.millhaven = 1;
+  for (const id of ['pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_blue', 'pot_blue']) giveItem(mkItem(id));
+  getMap('stonereach'); const out = DUNGEONS.bellstair.out; enterMap('stonereach', out.x, out.y, { noSave: 1 });
+  startQuest('sq_bell'); uiDirty = true;
+  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the doorway to go in. Pinch to see more of the climb.' : 'Step onto the doormat to go in. Use the mouse wheel or <kbd>-</kbd> to see more of the climb.') + '</p>', () => { autosave(); });
 }
 function startPlay() { G.mode = 'play'; $('title').hidden = true; $('title').innerHTML = ''; $('hud').hidden = false; $('log').innerHTML = ''; resizeView(); uiDirty = true; }
 function showEnding() {

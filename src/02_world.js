@@ -1,5 +1,5 @@
 // ===== World model: tiles, props, structures, map grid, pathfinding, LOS =====
-const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22, EARTH: 23, DGRASS: 24, DEAD: 25 };
+const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22, EARTH: 23, DGRASS: 24, DEAD: 25, CRAG: 26, PAVE: 27, STEP: 28 };
 // Tiles come from the 32px sheet (index = picture number in the pack). im = variants picked per tile,
 // tint = recoloured copy of the sheet (TILE_TINTS), liq = liquid (drawn sunk, not walkable), col = minimap colour.
 const TILE_TINTS = {
@@ -7,6 +7,7 @@ const TILE_TINTS = {
   dry: [{ only: [50, 175], h: -30, s: 0.72, l: 0.95 }], dead: [{ only: [50, 175], set: 285, s: 0.2, l: 0.72 }],
   lava: [{ only: [175, 265], set: 14, s: 1.7, l: 1.75 }], mire: [{ only: [175, 265], set: 96, s: 0.62, l: 1.25 }],
   warm: [{ set: 36, s: 3.4, l: 1.12 }], red: [{ set: 6, s: 2.0, l: 1.22 }], blue: [{ set: 214, s: 1.5, l: 1.15 }], gold: [{ set: 44, s: 2.4, l: 1.5 }],
+  gloom: [{ set: 252, s: 0.55, l: 0.6 }], pale: [{ set: 230, s: 0.5, l: 1.08 }],
   frost: [{ only: [270, 360], set: 205, s: 1.1, l: 1.1 }], ember: [{ set: 12, s: 1.5, l: 0.8 }], night: [{ set: 265, s: 0.9, l: 0.7 }],
 };
 const GRASS_IM = [22, 23, 24, 37, 38, 39, 37, 38], WATER_IM = [100, 101, 102, 103, 102, 101, 97, 98, 99, 100, 103];
@@ -24,8 +25,9 @@ const TILEDEF = [
   { n: 'boardwalk', im: [25, 26], walk: 1, col: '#6a4434', road: 1 }, { n: 'pavers', im: [63], tint: 'warm', walk: 1, col: '#b89c70', road: 1 },
   { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 }, { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 },
   { n: 'dark earth', im: [17, 18, 19, 20, 21], walk: 1, col: '#6a3c28' }, { n: 'deep grass', im: [40], walk: 1, col: '#3c7a34' }, { n: 'withered grass', im: GRASS_IM, tint: 'dead', walk: 1, col: '#6a5a70' },
+  { n: 'crag', im: [11, 12, 13, 14, 15, 16], tint: 'gloom', col: '#2a2638', fill: 11, fillN: 6, ft: 1 }, { n: 'causeway', im: [63], tint: 'pale', walk: 1, col: '#a8b0c0', road: 1, fill: 61, fillN: 1, ft: 1 }, { n: 'stair', im: [61], tint: 'pale', walk: 1, col: '#8890a4', road: 1 },
 ];
-for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].edge = [22, 23, 24]; }
+for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].fillN = 3; TILEDEF[k].edge = [22, 23, 24]; }
 TILEDEF[T.DGRASS].edge = [40];
 const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45 };
 // im = sheet picture drawn one level above the ground tile; w = hand-drawn sprite (drawn double size); flat = drawn in place of the tile surface
@@ -62,10 +64,11 @@ const STRUCT = [
   { wall: 61, roof: 61, n: 3 },                        // 15 rampart
   { wall: 25, roof: 25, n: 2 },                        // 16 wooden wall
   { wall: 61, wt: 'night', roof: 63, rt: 'night', n: 3 }, // 17 obsidian wall
+  { wall: 61, wt: 'gloom', roof: 63, rt: 'gloom', n: 15 }, // 18 the Bell Stair's gate tower and summit stones
 ];
 function newMap(id, w, h) {
   const n = w * h;
-  return { id, w, d: h, t: new Uint8Array(n), h: new Int8Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
+  return { id, w, d: h, t: new Uint8Array(n), h: new Int16Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
     seen: new Uint8Array(n), vis: new Uint8Array(n), lb: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
 }
 const inMap = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.d;
@@ -118,8 +121,10 @@ function findPath(m, sx, sy, tx, ty, opts) {
       if (nx < 0 || ny < 0 || nx >= w || ny >= m.d) continue;
       const ni = ny * w + nx; if (closed[ni]) continue;
       if (!stepOK(m, cx, cy, nx, ny)) continue;
-      const oc = m.occ[ni]; if ((oc > 0 || oc === -2) && ni !== ti) continue;
-      const ev = m.ev[ni]; let evc = 0; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
+      const oc = m.occ[ni]; let evc = 0;
+      // on a causeway one pace wide a foe in the way is something to walk up to, not a wall
+      if ((oc > 0 || oc === -2) && ni !== ti) { if (oc > 0 && m.tall) evc = 30; else continue; }
+      const ev = m.ev[ni]; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
       const ng = g[cur] + (d < 4 ? 1 : 1.41) + evc;
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }
     }
@@ -138,7 +143,7 @@ function los(m, x0, y0, x1, y1) {
     const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
     if (x === x1 && y === y1) return true;
     const i = y * m.w + x;
-    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
+    if (m.s[i] || (m.t[i] === 0 && !m.tall) || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
   }
 }
 // multi-source BFS distance field from the party (for monster pursuit)
@@ -165,6 +170,7 @@ function computeFOV(m, px, py, rad) {
   m.vis.fill(0);
   const w = m.w;
   const mark = (x, y) => { if (inMap(m, x, y)) { const i = y * w + x; m.vis[i] = 1; m.seen[i] = 1; } };
+  if (m.vista) { m.vis.fill(1); m.seen.fill(1); return; }
   if (m.outdoor) {
     const r = rad;
     for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) if (inMap(m, x, y) && (x - px) * (x - px) + (y - py) * (y - py) <= r * r) mark(x, y);

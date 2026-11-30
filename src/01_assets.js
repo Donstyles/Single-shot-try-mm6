@@ -37,6 +37,7 @@ function drawArt(ctx, rows, ox, oy, pal3) {
 const E16 = '................';
 function pad17(rows, top) { const out = []; for (let i = 0; i < top; i++) out.push(E16); rows.forEach(r => out.push(r)); while (out.length < 17) out.push(E16); return out; }
 const WORLD_ART = {
+  bell: pad17(['....KKKKKKKK....', '....K..ee..K....', '....K.eFFe.K....', '....K.eFFe.K....', '....KeFFFFeK....', '....KeFyFFeK....', '....eFFyFFFe....', '....eFyFFFFe....', '...eeeeeeeeee...', '....K..ee..K....', '....K......K....', '...KKK....KKK...'], 2),
   chest: pad17(['....eeeeeeee....', '...eFfFFFFfFe...', '...efffyyfffe...', '...eeeeykeeee...', '...eEfEyyEfEe...', '...eEfEEEEfEe...', '...eEfEEEEfEe...', '....eeeeeeee....'], 6),
   chestopen: pad17(['....eeeeeeee....', '...eEEEEEEEEe...', '...eEkkkkkkEe...', '...eEkyykykEe...', '...eeeeeeeeee...', '...ekkkkkkkke...', '...eeeeykeeee...', '...eEfEyyEfEe...', '...eEfEEEEfEe...', '...eEfEEEEfEe...', '....eeeeeeee....'], 3),
   barrel: pad17(['.....eeeeee.....', '....eEffffEe....', '....KKKKKKKK....', '....eEffffEe....', '....eEffffEe....', '....eEffffEe....', '....KKKKKKKK....', '....eEffffEe....', '.....eeeeee.....'], 5),
@@ -184,6 +185,13 @@ let CHARS_WHITE = null, CHARS_WHITE_F = null, CHARS_DARK = null, CHARS_DARK_F = 
 let DECAL = {}, TRUNK = null;
 const TILE_SHEETS = {};
 function tileSheet(tint) { if (!tint) return IMG.tiles32; return TILE_SHEETS[tint] || (TILE_SHEETS[tint] = recolor(IMG.tiles32, TILE_TINTS[tint])); }
+// copies of a tile sheet washed toward the fog colour, for depth and height haze (idx 0 = clear)
+const FOG_SHEETS = {};
+function fogSheet(tint, idx, col) {
+  if (!idx) return tileSheet(tint); const arr = FOG_SHEETS[tint || '-'] || (FOG_SHEETS[tint || '-'] = []); let c = arr[idx];
+  if (!c) { const src = tileSheet(tint); c = mkCanvas(src.width, src.height); const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = idx / 8; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); arr[idx] = c; }
+  return c;
+}
 const CRIT_SHEETS = {};
 function critSheet(tint) { const key = tint ? JSON.stringify(tint) : '-'; return CRIT_SHEETS[key] || (CRIT_SHEETS[key] = recolor(IMG.critters, tint)); }
 function buildSprites() {

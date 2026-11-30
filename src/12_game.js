@@ -20,7 +20,7 @@ function updateSky() {
 function isMapOutdoor(id) { return !!REGIONS[id]; }
 function getMap(id) {
   if (MAPS[id]) return MAPS[id];
-  const m = REGIONS[id] ? genRegion(REGIONS[id]) : genDungeon(DUNGEONS[id]);
+  const m = REGIONS[id] ? genRegion(REGIONS[id]) : DUNGEONS[id].gen === 'spire' ? genSpire(DUNGEONS[id]) : genDungeon(DUNGEONS[id]);
   m.p0 = m.p.slice(); MAPS[id] = m; return m;
 }
 function saveMapState() {
@@ -64,6 +64,8 @@ function mkObj(m, s, st) {
   else if (s.k === 'obelisk') { o.spr = 'obelisk'; o.glow = '#8aebf1'; o.used = !!G.flags['ws_' + s.id]; }
   else if (s.k === 'altar') { o.spr = 'altar'; o.glow = '#fff275'; o.stat = s.stat; o.res = s.res; o.used = !!G.flags['altar_' + s.id]; }
   else if (s.k === 'stairs') { o.spr = 'stairs'; o.block = 0; }
+  else if (s.k === 'stele') { o.spr = 'tomb'; o.n = s.n; }
+  else if (s.k === 'bell') { o.spr = 'bell'; }
   else if (s.k === 'font') { o.spr = 'fountain'; o.glow = '#8aebf1'; o.used = !!st.gone[s.id]; }
   else if (s.k === 'gate') { o.key = s.key; if (st.gone[s.id]) return null; }
   else if (s.k === 'prisoner') { if (G.flags['freed_' + s.id]) return null; const n = NPCS[s.id]; o.row = n.row; o.tint = n.tint; o.face = 0; o.npc = s.id; o.prisoner = 1; }
@@ -92,7 +94,9 @@ function enterMap(id, x, y, opt) {
   P_.vis = [0, 1, 2, 3].map(i => ({ x, y, fx: x, fy: y, tx: x, ty: y, face: P_.vis && P_.vis[i] ? P_.vis[i].face : 0, atk: 0, flash: 0 }));
   rebuildOcc(m); computeFlow(m); computeFOV(m, x, y, m.outdoor ? 16 : 9);
   RN.camSnap = true; FX.parts = []; FX.projs = []; FX.floats = []; RN.marks = null;
+  if ((RN.wasTall || 0) !== (m.tall || 0) && RN.cv) { RN.wasTall = m.tall || 0; resizeView(); }
   if (m.towns) for (const t of m.towns) if (cheb(x, y, t.x, t.y) <= t.r) G.visited[t.id] = 1;
+  if (!opt.quiet && !m.outdoor && DUNGEONS[id].intro && !G.flags['intro_' + id]) { G.flags['intro_' + id] = 1; log(DUNGEONS[id].intro, 'quest'); }
   if (!opt.quiet) { banner(m.name, m.outdoor ? (REGIONS[id].lvl ? 'Danger: level ' + REGIONS[id].lvl + '+' : '') : 'Dungeon · level ' + DUNGEONS[id].lvl); }
   if (typeof musicFor === 'function') musicFor(m);
   if (typeof updateHUD === 'function') updateHUD(true);
@@ -110,6 +114,8 @@ let condTick = 0;
 function simulate(dt) {
   advanceTime(dt);
   const P_ = G.party, m = G.map;
+  // the bell on the summit tolls until its keeper is at rest
+  if (m.tall && !G.flags['kill_' + DUNGEONS[m.id].boss]) { m.tollT = (m.tollT == null ? 9 : m.tollT) - dt; if (m.tollT <= 0) { m.tollT = 24 + Math.random() * 10; sfx('bell'); RN.toll = 1; RN.shake = Math.max(RN.shake, 0.5); if (!m.tolled) { m.tolled = 1; log('Far above, the bell tolls.', 'note'); } } }
   // party movement
   if (P_.mv) {
     P_.mv.t += dt / P_.mv.dur; const k = Math.min(1, P_.mv.t);
@@ -219,7 +225,7 @@ function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
 function tryEnterDungeon(id) {
   const d = DUNGEONS[id];
   if (d.req && d.req.item && !countItem(d.req.item)) { msgBox(d.name, d.req.msg); return; }
-  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
+  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); if (m.vista) hint('ledge', 'The stair is narrow and the fall is long. A strong blow can drive a foe over the edge, and archers above can loose down on you. Zoom out to see more of the climb.'); else hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];
@@ -252,7 +258,7 @@ function useProp(x, y) {
 }
 function objName(o) {
   if (o.npc) return NPCS[o.npc].name; if (o.k === 'chest') return o.open ? 'Opened chest' : (o.big ? 'Great chest' : 'Chest'); if (o.k === 'obelisk') return 'Waystone';
-  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
+  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'stele') return 'Pilgrim’s stone'; if (o.k === 'bell') return 'The Last Bell'; if (o.k === 'loot') return 'Loot'; return '';
 }
 function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
@@ -275,6 +281,8 @@ function interact(o) {
   }
   if (o.k === 'chest') { openChest(o); return; }
   if (o.k === 'obelisk') { readWaystone(o); return; }
+  if (o.k === 'stele') { const d = DUNGEONS[m.id]; sfx('talk'); msgBox('Pilgrim’s stone', '<p class="verse">' + ((d.steles || [])[o.n] || '') + '</p>'); return; }
+  if (o.k === 'bell') { log(G.flags['kill_' + DUNGEONS[m.id].boss] ? 'The bell hangs still. The wind moves around it and does not wake it.' : 'The bell swings with no hand upon it.', 'note'); return; }
   if (o.k === 'font') {
     if (o.used) { log('The font is dry.', 'dim'); return; }
     o.used = true; G.mapState[m.id].gone[o.id] = 1; for (const ch of P_.members) { if (ch.cond.dead) continue; cure(ch, ['weak', 'poison', 'fear', 'sleep']); healChar(ch, Math.ceil(maxHP(ch) * 0.6)); ch.sp = Math.min(maxSP(ch), ch.sp + Math.ceil(maxSP(ch) * 0.6)); }

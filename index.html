@@ -299,6 +299,7 @@ function drawArt(ctx, rows, ox, oy, pal3) {
 const E16 = '................';
 function pad17(rows, top) { const out = []; for (let i = 0; i < top; i++) out.push(E16); rows.forEach(r => out.push(r)); while (out.length < 17) out.push(E16); return out; }
 const WORLD_ART = {
+  bell: pad17(['....KKKKKKKK....', '....K..ee..K....', '....K.eFFe.K....', '....K.eFFe.K....', '....KeFFFFeK....', '....KeFyFFeK....', '....eFFyFFFe....', '....eFyFFFFe....', '...eeeeeeeeee...', '....K..ee..K....', '....K......K....', '...KKK....KKK...'], 2),
   chest: pad17(['....eeeeeeee....', '...eFfFFFFfFe...', '...efffyyfffe...', '...eeeeykeeee...', '...eEfEyyEfEe...', '...eEfEEEEfEe...', '...eEfEEEEfEe...', '....eeeeeeee....'], 6),
   chestopen: pad17(['....eeeeeeee....', '...eEEEEEEEEe...', '...eEkkkkkkEe...', '...eEkyykykEe...', '...eeeeeeeeee...', '...ekkkkkkkke...', '...eeeeykeeee...', '...eEfEyyEfEe...', '...eEfEEEEfEe...', '...eEfEEEEfEe...', '....eeeeeeee....'], 3),
   barrel: pad17(['.....eeeeee.....', '....eEffffEe....', '....KKKKKKKK....', '....eEffffEe....', '....eEffffEe....', '....eEffffEe....', '....KKKKKKKK....', '....eEffffEe....', '.....eeeeee.....'], 5),
@@ -446,6 +447,13 @@ let CHARS_WHITE = null, CHARS_WHITE_F = null, CHARS_DARK = null, CHARS_DARK_F = 
 let DECAL = {}, TRUNK = null;
 const TILE_SHEETS = {};
 function tileSheet(tint) { if (!tint) return IMG.tiles32; return TILE_SHEETS[tint] || (TILE_SHEETS[tint] = recolor(IMG.tiles32, TILE_TINTS[tint])); }
+// copies of a tile sheet washed toward the fog colour, for depth and height haze (idx 0 = clear)
+const FOG_SHEETS = {};
+function fogSheet(tint, idx, col) {
+  if (!idx) return tileSheet(tint); const arr = FOG_SHEETS[tint || '-'] || (FOG_SHEETS[tint || '-'] = []); let c = arr[idx];
+  if (!c) { const src = tileSheet(tint); c = mkCanvas(src.width, src.height); const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = idx / 8; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); arr[idx] = c; }
+  return c;
+}
 const CRIT_SHEETS = {};
 function critSheet(tint) { const key = tint ? JSON.stringify(tint) : '-'; return CRIT_SHEETS[key] || (CRIT_SHEETS[key] = recolor(IMG.critters, tint)); }
 function buildSprites() {
@@ -511,7 +519,7 @@ function uiSliceURL(x, y, w, h) {
 
 // ---- 02_world.js
 // ===== World model: tiles, props, structures, map grid, pathfinding, LOS =====
-const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22, EARTH: 23, DGRASS: 24, DEAD: 25 };
+const T = { VOID: 0, DIRT: 1, GRASS: 2, STONE: 3, SAND: 4, WATER: 5, SNOW: 6, ICE: 7, LAVA: 8, DRY: 9, SWAMP: 10, PATH: 11, SPATH: 12, BSAND: 13, BSTONE: 14, CARPET: 15, WOOD: 16, SLAB1: 17, SLAB2: 18, SLAB3: 19, SLAB4: 20, BRIDGEX: 21, BRIDGEY: 22, EARTH: 23, DGRASS: 24, DEAD: 25, CRAG: 26, PAVE: 27, STEP: 28 };
 // Tiles come from the 32px sheet (index = picture number in the pack). im = variants picked per tile,
 // tint = recoloured copy of the sheet (TILE_TINTS), liq = liquid (drawn sunk, not walkable), col = minimap colour.
 const TILE_TINTS = {
@@ -519,6 +527,7 @@ const TILE_TINTS = {
   dry: [{ only: [50, 175], h: -30, s: 0.72, l: 0.95 }], dead: [{ only: [50, 175], set: 285, s: 0.2, l: 0.72 }],
   lava: [{ only: [175, 265], set: 14, s: 1.7, l: 1.75 }], mire: [{ only: [175, 265], set: 96, s: 0.62, l: 1.25 }],
   warm: [{ set: 36, s: 3.4, l: 1.12 }], red: [{ set: 6, s: 2.0, l: 1.22 }], blue: [{ set: 214, s: 1.5, l: 1.15 }], gold: [{ set: 44, s: 2.4, l: 1.5 }],
+  gloom: [{ set: 252, s: 0.55, l: 0.6 }], pale: [{ set: 230, s: 0.5, l: 1.08 }],
   frost: [{ only: [270, 360], set: 205, s: 1.1, l: 1.1 }], ember: [{ set: 12, s: 1.5, l: 0.8 }], night: [{ set: 265, s: 0.9, l: 0.7 }],
 };
 const GRASS_IM = [22, 23, 24, 37, 38, 39, 37, 38], WATER_IM = [100, 101, 102, 103, 102, 101, 97, 98, 99, 100, 103];
@@ -536,8 +545,9 @@ const TILEDEF = [
   { n: 'boardwalk', im: [25, 26], walk: 1, col: '#6a4434', road: 1 }, { n: 'pavers', im: [63], tint: 'warm', walk: 1, col: '#b89c70', road: 1 },
   { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 }, { n: 'bridge', im: [25], walk: 1, bridge: 1, col: '#6a4434', road: 1 },
   { n: 'dark earth', im: [17, 18, 19, 20, 21], walk: 1, col: '#6a3c28' }, { n: 'deep grass', im: [40], walk: 1, col: '#3c7a34' }, { n: 'withered grass', im: GRASS_IM, tint: 'dead', walk: 1, col: '#6a5a70' },
+  { n: 'crag', im: [11, 12, 13, 14, 15, 16], tint: 'gloom', col: '#2a2638', fill: 11, fillN: 6, ft: 1 }, { n: 'causeway', im: [63], tint: 'pale', walk: 1, col: '#a8b0c0', road: 1, fill: 61, fillN: 1, ft: 1 }, { n: 'stair', im: [61], tint: 'pale', walk: 1, col: '#8890a4', road: 1 },
 ];
-for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].edge = [22, 23, 24]; }
+for (const k of [T.GRASS, T.DRY, T.DGRASS, T.SNOW, T.DEAD]) { TILEDEF[k].fill = 0; TILEDEF[k].fillN = 3; TILEDEF[k].edge = [22, 23, 24]; }
 TILEDEF[T.DGRASS].edge = [40];
 const P = { NONE: 0, ROCKS: 1, BOULDER: 2, REEDS: 3, BERRY: 4, DEADBUSH: 5, FIRE: 6, STUMP: 7, FLOWER: 8, CRYSTAL: 9, LOG: 10, CACTUS: 11, SPIKE: 12, FENCEA: 13, FENCEB: 14, TREE1: 15, TREE2: 16, TREE3: 17, MUSHROOM: 18, BONES: 19, TOMB: 20, TORCH: 21, LILY: 22, WEB: 23, BANNER: 24, BARREL: 25, CRATE: 26, STATUE: 27, TENT: 28, WELL: 29, GOLD: 30, PICKED: 31, FOUNTAIN: 32, BUSH1: 33, BUSH2: 34, BUSH3: 35, HEDGE: 36, BROCK: 37, BROCK2: 38, REDROCK: 39, WROCK: 40, WROCK2: 41, TUFT: 42, PETALS: 43, LOGPILE: 44, FERN: 45 };
 // im = sheet picture drawn one level above the ground tile; w = hand-drawn sprite (drawn double size); flat = drawn in place of the tile surface
@@ -574,10 +584,11 @@ const STRUCT = [
   { wall: 61, roof: 61, n: 3 },                        // 15 rampart
   { wall: 25, roof: 25, n: 2 },                        // 16 wooden wall
   { wall: 61, wt: 'night', roof: 63, rt: 'night', n: 3 }, // 17 obsidian wall
+  { wall: 61, wt: 'gloom', roof: 63, rt: 'gloom', n: 15 }, // 18 the Bell Stair's gate tower and summit stones
 ];
 function newMap(id, w, h) {
   const n = w * h;
-  return { id, w, d: h, t: new Uint8Array(n), h: new Int8Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
+  return { id, w, d: h, t: new Uint8Array(n), h: new Int16Array(n), p: new Uint8Array(n), s: new Uint8Array(n), v: new Uint8Array(n),
     seen: new Uint8Array(n), vis: new Uint8Array(n), lb: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
 }
 const inMap = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.d;
@@ -630,8 +641,10 @@ function findPath(m, sx, sy, tx, ty, opts) {
       if (nx < 0 || ny < 0 || nx >= w || ny >= m.d) continue;
       const ni = ny * w + nx; if (closed[ni]) continue;
       if (!stepOK(m, cx, cy, nx, ny)) continue;
-      const oc = m.occ[ni]; if ((oc > 0 || oc === -2) && ni !== ti) continue;
-      const ev = m.ev[ni]; let evc = 0; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
+      const oc = m.occ[ni]; let evc = 0;
+      // on a causeway one pace wide a foe in the way is something to walk up to, not a wall
+      if ((oc > 0 || oc === -2) && ni !== ti) { if (oc > 0 && m.tall) evc = 30; else continue; }
+      const ev = m.ev[ni]; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
       const ng = g[cur] + (d < 4 ? 1 : 1.41) + evc;
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }
     }
@@ -650,7 +663,7 @@ function los(m, x0, y0, x1, y1) {
     const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; }
     if (x === x1 && y === y1) return true;
     const i = y * m.w + x;
-    if (m.s[i] || m.t[i] === 0 || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
+    if (m.s[i] || (m.t[i] === 0 && !m.tall) || m.h[i] > hmax || (m.lb && m.lb[i])) return false;
   }
 }
 // multi-source BFS distance field from the party (for monster pursuit)
@@ -677,6 +690,7 @@ function computeFOV(m, px, py, rad) {
   m.vis.fill(0);
   const w = m.w;
   const mark = (x, y) => { if (inMap(m, x, y)) { const i = y * w + x; m.vis[i] = 1; m.seen[i] = 1; } };
+  if (m.vista) { m.vis.fill(1); m.seen.fill(1); return; }
   if (m.outdoor) {
     const r = rad;
     for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) if (inMap(m, x, y) && (x - px) * (x - px) + (y - py) * (y - py) <= r * r) mark(x, y);
@@ -875,6 +889,7 @@ const ARTIFACTS = {
   art_ogrefists: { name: 'Ogre Fists', base: 'gloves4', mods: { mig: 25 }, d: 'Crude gauntlets of terrible strength.' },
   art_shadowcloak: { name: 'Cloak of Dusk', base: 'cloak4', mods: { lck: 25, ac: 8, rmagic: 20 }, d: 'It drinks the light around you.' },
   art_phoenix: { name: 'Phoenix Pendant', base: 'amulet4', mods: { hp: 60, rfire: 30, per: 15 }, d: 'Warm as a living heart.' },
+  art_pilgrimbell: { name: "Pilgrim's Bell", base: 'amulet4', mods: { rall: 15, hp: 30, sp: 30 }, d: 'A small bronze bell that makes no sound. The dead keep their distance from it.' },
   art_archmage: { name: "Archmage's Signet", base: 'ring4', mods: { sp: 60, int: 15 }, d: 'Sealed a hundred great workings.' },
 };
 for (const k in ARTIFACTS) { const a = ARTIFACTS[k], b = ITEMS[a.base]; ITEMS[k] = Object.assign({}, b, { name: a.name, mods: a.mods, wspec: a.wspec, wp: a.p, art: 1, val: b.val * 4 + 3000, d: a.d }); }
@@ -1119,6 +1134,9 @@ defMon('shade3', 'Dread Wraith', 16, 35, { ac: 70, hpM: 0.9, dtype: 'dark', fx: 
 defMon('imp1', 'Imp', 20, 11, { dtype: 'fire', res: { fire: 100, cold: -50 }, spd: 3, fam: 'fiend' });
 defMon('imp2', 'Hellion', 20, 24, { tint: tH(25, 1.2), cast: { elem: 'fire', ch: 50, col: '#f47e1b', range: 7, m: 1.2 }, res: { fire: 200, cold: -50 }, spd: 3, fam: 'fiend' });
 defMon('imp3', 'Pit Fiend', 20, 36, { tint: tH(-60, 1, 0.75), dmgM: 1.2, hpM: 1.2, cast: { elem: 'fire', ch: 40, col: '#e6482e', range: 7, m: 1.3, aoe: 1 }, res: { fire: 200, magic: 30 }, spd: 3.1, fam: 'fiend' });
+defMon('pilgrim1', 'Risen Pilgrim', 18, 10, { tint: tH(200, 0.5, 0.85), undead: 1, res: { poison: 200, cold: 40 }, fam: 'undead' });
+defMon('pilgrim2', 'Hollow Archer', 22, 11, { tint: tH(0, 0.15, 0.8), undead: 1, ranged: { col: '#a8b0c0', range: 8 }, keep: 3, dmgM: 0.9, res: { poison: 200 }, fam: 'undead' });
+defMon('mourner', 'Mourner', 30, 12, { tint: tH(40, 0.4, 0.8), fly: 1, ghost: 1, undead: 1, cast: { elem: 'dark', ch: 60, col: '#8e478c', range: 7, m: 1.1 }, hpM: 0.7, keep: 3, res: { phys: 40, poison: 200 }, gold: [0, 0], drop: 6, fam: 'undead' });
 // --- bosses ---
 const BOSS = { boss: 1, scale: 2, drop: 100, flee: 0, sight: 10 };
 const defBoss = (id, name, row, lvl, o) => defMon(id, name, row, lvl, Object.assign({}, BOSS, { hpM: 4, xpM: 6, dmgM: 1.15 }, o));
@@ -1127,6 +1145,7 @@ defBoss('boss_brood', 'The Broodmother', 24, 6, { fx: { eff: 'poison', ch: 40 },
 defBoss('boss_marta', 'Red Marta', 22, 10, { tint: tH(120), ranged: { col: '#e6482e', range: 7 }, fam: 'outlaw' });
 defBoss('boss_barrow', 'The Barrow King', 18, 12, { undead: 1, cast: { elem: 'cold', ch: 40, col: '#8aebf1', range: 7, m: 1.2 }, res: { magic: 50, poison: 200 }, fam: 'undead' });
 defBoss('boss_brack', 'Captain Brack', 0, 13, { tint: [{ only: [185, 260], set: 150, s: 0.6, l: 0.7 }], fam: 'outlaw' });
+defBoss('boss_bellkeeper', 'The Bellkeeper', 0, 15, { scale: 3, tint: [{ only: [185, 260], set: 235, s: 0.35, l: 0.55 }], undead: 1, fx: { eff: 'fear', ch: 10 }, res: { poison: 200, dark: 50 }, hpM: 4, fam: 'undead' });
 defBoss('boss_tide', 'The Drowned Hierophant', 30, 16, { tint: tH(-30, 1.2), fly: 1, ghost: 1, undead: 1, cast: { elem: 'cold', ch: 60, col: '#8aebf1', range: 8, m: 1.3, aoe: 1 }, res: { phys: 50, poison: 200, cold: 200 }, fam: 'undead' });
 defBoss('boss_gutter', 'The Gutter Prince', 6, 14, { tint: [{ only: [185, 260], set: 100, s: 0.5, l: 0.6 }], fx: { eff: 'poison', ch: 35 }, spd: 3.4, rec: 1.5, fam: 'outlaw' });
 defBoss('boss_morwen', 'Mother Morwen', 18, 19, { tint: tH(60, 1.1), cast: { elem: 'poison', ch: 65, col: '#71aa34', range: 8, m: 1.3, aoe: 1 }, fx: { eff: 'disease', ch: 12 }, res: { poison: 200, magic: 40 }, fam: 'cult' });
@@ -1191,7 +1210,7 @@ bld('pb_training', 'Marines’ Yard', 'training', 'Bosun Harl', { cap: 28 });
 bld('pb_house1', "Old Sailor's Shack", 'house', 'Barnaby Squall', { npcs: ['barnaby'], struct: 10 });
 // --- Highspire (Stonereach) ---
 bld('hs_castle', 'Highspire Keep', 'castle', 'Regent Maelis', { npcs: ['regent', 'commander'], town: 'highspire' });
-bld('hs_tavern', 'The Crowned Stag', 'tavern', 'Goodwife Elspeth', { town: 'highspire', npcs: ['elspeth'], rumors: ['r_sewers', 'r_masters', 'r_light', 'r_vault', 'r_shrine'] });
+bld('hs_tavern', 'The Crowned Stag', 'tavern', 'Goodwife Elspeth', { town: 'highspire', npcs: ['elspeth'], rumors: ['r_sewers', 'r_masters', 'r_light', 'r_vault', 'r_shrine', 'r_bell', 'r_ledge'] });
 bld('hs_weapon', 'Royal Armoury', 'weapon', 'Master Gareth', { lvl: 4 });
 bld('hs_armor', 'The Gilded Gorget', 'armor', 'Dame Hollis', { lvl: 4 });
 bld('hs_magic', "Alchemists' Row", 'magic', 'Alda Quince', { lvl: 4 });
@@ -1267,6 +1286,14 @@ dng('warren', 'Goblin Warren', 'cave', 2, { rooms: 8, w: 40, h: 40, mons: [['gob
 dng('webwood', 'Webwood Hollow', 'cave', 3, { rooms: 8, w: 40, h: 40, mons: [['spider1', 6], ['bat1', 3], ['slime1', 2]], boss: 'boss_brood', guard: 'spider1', guards: 3, chests: 2, bossChest: ['q_ring'], bossDrop: ['q_broodfang'], density: 0.8, traps: 1 });
 dng('hideout', 'Bandit Hideout', 'mine', 6, { rooms: 10, mons: [['bandit1', 4], ['thug1', 4], ['poacher1', 3]], boss: 'boss_marta', guard: 'thug1', chests: 3, special: [{ t: 'prisoner', id: 'pris_wren', n: 0 }], locked: 1 });
 dng('barrow', 'Hollow Oak Barrow', 'crypt', 8, { rooms: 10, mons: [['skel1', 5], ['ghost1', 3], ['bat2', 2]], boss: 'boss_barrow', guard: 'skel1', chests: 3 });
+dng('bellstair', 'The Bell Stair', 'spire', 13, { gen: 'spire', seed: 4127, mons: [['pilgrim1', 5], ['pilgrim2', 3], ['ghost1', 2], ['mourner', 2]], boss: 'boss_bellkeeper', guard: 'pilgrim1', traps: 0,
+  intro: 'The stair climbs out of sight. There is no wind here, and no birdsong. Somewhere far above, a bell is tolling.',
+  steles: ['Here the road ends and the stair begins. Carry your dead gently. Do not look down.',
+    'We built this stair for our grandmothers’ grandmothers. We will not live to see the top. We build it still.',
+    'The bell at the summit calls the dead to their rest. When you hear it, bow your head, and they will pass you by.',
+    'I counted the steps until my counting failed me. If you have come this far, you are braver than I was. Go on.',
+    'The crown is broken. The bell tolls without a hand upon it, and those we carried up are walking down.',
+    'I was the last to climb. The Bellkeeper would not let me ring it. If you read this, forgive him. He has kept his watch too long.'] });
 dng('grotto', "Smugglers' Grotto", 'grotto', 10, { rooms: 11, mons: [['bandit2', 5], ['slime2', 3], ['thug1', 2], ['mage1', 2]], boss: 'boss_brack', guard: 'bandit2', chests: 4, bossChest: ['q_tome'], locked: 1 });
 dng('sunken', 'The Sunken Temple', 'temple', 13, { rooms: 12, w: 50, h: 50, mons: [['ghost1', 3], ['slime2', 4], ['skel1', 3], ['ghost2', 2], ['cult1', 2]], boss: 'boss_tide', guard: 'ghost2', guards: 2, chests: 4, bossChest: ['q_pearl'], density: 0.75 });
 dng('sewers', 'Highspire Sewers', 'sewer', 11, { rooms: 12, w: 50, h: 50, mons: [['slime2', 3], ['spider2', 3], ['bat2', 3], ['bandit2', 3], ['mage1', 1]], boss: 'boss_gutter', guard: 'bandit2', chests: 4, bossChest: ['q_chalice'], wide: 1 });
@@ -1306,10 +1333,10 @@ region('saltcoast', 'Saltcoast', 'coast', 2, 1, 303, { lvl: 8,
   scatter: { n: 38, mons: [['boar1', 1], ['stag1', 1], ['bandit2', 3], ['slime2', 4], ['bat2', 2], ['gob2', 2], ['gax2', 2], ['gar2', 1], ['spider2', 1], ['mage1', 1], ['ghost1', 1]] } });
 region('stonereach', 'Stonereach', 'meadow', 1, 0, 404, { lvl: 9,
   towns: [{ id: 'highspire', name: 'Highspire', x: 40, y: 42, r: 17, street: T.SLAB2, buildings: ['hs_castle', 'hs_tavern', 'hs_weapon', 'hs_armor', 'hs_temple', 'hs_magic', 'hs_bank', 'hs_training', 'hs_guild_el', 'hs_guild_cl', 'hs_guild_light', 'hs_general', 'hs_stable', 'hs_house1', 'hs_house2', 'hs_house3'],
-    npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
-  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
+    npcs: ['guard_hs', 'guard_hs2', 'noble1', 'peasant4', 'herald', 'oswin'], props: [P.STATUE, P.BANNER, P.BANNER, P.WELL, P.BANNER] }],
+  features: [{ t: 'dungeon', id: 'sewers', x: 62, y: 60, struct: 3 }, { t: 'dungeon', id: 'vault', x: 16, y: 20, struct: 15 }, { t: 'dungeon', id: 'bellstair', x: 42, y: 12, struct: 18, torch: 0 }, { t: 'obelisk', id: 'ws4', x: 68, y: 14 }, { t: 'farm', id: 'sr_farm1', x: 14, y: 42 }, { t: 'farm', id: 'sr_farm2', x: 40, y: 70, crop: P.BERRY }, { t: 'altar', id: 'al_mig', x: 14, y: 64, stat: 'mig' },
     { t: 'camp', id: 'st1', x: 64, y: 30, mons: ['gob2', 'gsp2', 'gax2', 'gar2', 'gsh2'] }],
-  roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault']],
+  roads: [['highspire', 'S'], ['highspire', 'W'], ['highspire', 'E'], ['highspire', 'sewers'], ['highspire', 'vault'], ['highspire', 'bellstair']],
   scatter: { n: 34, mons: [['wolf2', 2], ['badger2', 2], ['stag1', 1], ['gob2', 3], ['gsp2', 3], ['gar2', 2], ['gax2', 2], ['thug1', 2], ['bandit2', 2], ['bat2', 2], ['mage1', 1], ['gsh2', 1]] } });
 region('dunes', 'Dunes of Sarn', 'desert', 1, 2, 505, { lvl: 14,
   towns: [{ id: 'amberwell', name: 'Amberwell', x: 40, y: 36, buildings: ['aw_hall', 'aw_tavern', 'aw_weapon', 'aw_armor', 'aw_magic', 'aw_temple', 'aw_general', 'aw_training', 'aw_stable', 'aw_guild_cl', 'aw_house1', 'aw_house2'], npcs: ['guard_aw', 'merchant1', 'nomad1'], props: [P.CRATE, P.BARREL, P.BANNER] }],
@@ -1414,6 +1441,10 @@ npc('torvald', 'Torvald', 0, TB(25), 'The mead is hot and the fire is high. Come
 npc('ashara', 'Captain Ashara', 0, [{ only: [185, 260], set: 10, s: 1.1, l: 0.8 }], 'Cinder Watch still stands. We hold because we must. State your business.', [['The Wastes', 'The Emberforge to the east arms the Hollow King’s knights. The Demon Gate to the north lets worse things through. Break either one, and you will have saved lives here.']]);
 npc('soot', 'Soot', 6, TB(15), 'Welcome. The ale is poor and the ash gets into everything, but the door is always open.', [['Dusk', 'The Conclave here will teach Dark magic to those raised in rank. They ask no questions of those who come to learn.']]);
 npc('ysolt', 'Lamplighter Ysolt', 6, [{ only: [185, 260], set: 50, s: 1.1, l: 1.3 }], 'One light, kept. Rest here. Nothing else in Gloamreach is kind.', [['The Citadel', 'South. Its gate opens for the Ember Crown and for nothing else. The Pale Regent’s barrow, to the west, holds one of the shards.']]);
+npc('oswin', 'Bellwarden Oswin', 2, [{ only: [185, 260], s: 0.15, l: 0.9 }], 'I kept the stair for forty years. I cannot keep it any longer, and it shames me to ask another to climb it.', [
+  ['The Bell Stair', 'Our people have carried their dead up that mountain since before there were kings. At the summit hangs a bell. When it is rung, the dead know they are home, and they rest.'],
+  ['The Bellkeeper', 'He was my teacher, and a gentle man. When the crown broke, the bell began to toll with no hand upon it, and the dead rose at its call. He climbed to still it. He has not come down.'],
+  ['The climb', 'The stair is narrow and the fall is long. Keep your back to the wall. A strong blow at the edge can send a foe over it. And do not look for the top. You will not see it until you stand on it.']]);
 // outdoor townsfolk
 npc('guard_mh', 'Town Guard', 0, TB(110), 'Keep to the road and you should be safe. Goblins have made a warren to the north.', []);
 npc('peasant1', 'Miller', 2, TB(40), 'The mill has been still since the goblins came. Reeve Aldous is looking for help, in the hall. And Farmer Tobin, out south-east by his field, has troubles of his own.', []);
@@ -1505,6 +1536,7 @@ quest('sq_undead', { name: 'Lay Them Down', giver: 'halloran', offer: 'Ten of th
 quest('sq_jarl', { name: 'Break the Jarl', giver: 'sigrun', offer: 'Hrimgar raids my hold every thaw. Bring me word that he is dead, and Rimehold’s armoury is open to you.', prog: 'The Jarl lives. The glacier is north.', done: 'Then we will live to see the spring. Our armoury is yours. Let me choose the finest piece for you.', log: 'Slay Jarl Hrimgar in the Glacier Caverns.', need: { kill: 'boss_jarl' }, rew: { xp: 12000, gold: 4000, gen: ['armor', 6] } });
 quest('sq_gate', { name: 'Shut the Gate', giver: 'ashara', offer: 'Every fiend that crosses the Demon Gate is one more on my walls. Kill its keeper.', prog: 'The Gate still burns on the horizon.', done: 'I can see the sky over it again. The Watch salutes you.', log: 'Slay Azgaroth in the Demon Gate.', need: { kill: 'boss_gate' }, rew: { xp: 25000, gold: 8000, items: ['art_oathkeeper'] } });
 quest('sq_wraiths', { name: 'Lantern Oil', giver: 'ysolt', offer: 'The Dread Wraiths circle closer each night. Unmake six, and the Lantern will burn another year.', prog: 'Six wraiths. The dark is patient. Be more patient still.', done: 'The flame stands straighter. Drink these. I have kept them for someone who would need them.', log: 'Destroy 6 Dread Wraiths in Gloamreach.', need: { kills: ['shade3', 6] }, rew: { xp: 30000, items: ['ess_end', 'ess_spd', 'pot_white'] } });
+quest('sq_bell', { name: 'The Last Bell', giver: 'oswin', offer: 'The bell tolls day and night, and every toll wakes more of the dead we carried up. Climb the Bell Stair, north-east of the city, and bring my teacher peace. I know no other way to still it.', prog: 'I still hear it. Each toll is a little louder than the last.', done: 'It has stopped. Listen. Forty years I have known that mountain, and I have never heard it so quiet. Thank you. Take this. It was his before it was mine.', log: 'Climb the Bell Stair, north-east of Highspire, and lay the Bellkeeper to rest.', need: { kill: 'boss_bellkeeper' }, rew: { xp: 7000, gold: 2000, items: ['art_pilgrimbell'] } });
 quest('sq_waystones', { name: 'The Nine Waystones', hidden: 1, log: 'Find and read all nine Waystones, one in each land. Then seek the ring of stones in Greenhollow.', need: { flag: 'ws_all' }, auto: 1, rew: { xp: 15000 } });
 const RUMORS = {
   r_warren: 'Goblins never dig far from water. Follow the north road until it ends.', r_trainers1: 'Sergeant Brock at the Drill Yard can make an Expert of you in Bodybuilding, Meditation or Learning, once your skill is four.',
@@ -1522,6 +1554,7 @@ const RUMORS = {
   r_undead: 'Turn Undead sends them fleeing, and gives you time to strike.', r_tidewalk: 'A Tidewalk spell turns the whole fen into a road.',
   r_glacier: 'The rime goblins hate fire. So does their Jarl.', r_keep: 'The Frozen Keep’s gate is barred from within. One of the Black Guard carries the key.', r_bjorn: 'Ironwright Bjorn: Master of every armor.', r_ysra: 'Elder Ysra: Master of body and mind.', r_cold: 'Cast a Frost Ward before you face the Rime Lich. Many have died for want of one.',
   r_forge: 'The Forge Tyrant bathes in lava. Do not fight him on his own floor.', r_gate: 'Azgaroth’s gaze fills the bravest with fear. Carry Clear Mind.', r_dark: 'The Conclave teaches Dark magic. Bring gold and a promotion.', r_fireres: 'Cast Fire Ward before you enter the Wastes, and cast it again when it fades.', r_gloam: 'South-west of here lies Gloamreach. Nothing that lives there is at peace.',
+  r_bell: 'A bell tolls from the mountain north-east of the city. No living hand rings it.', r_ledge: 'On a narrow ledge, a strong blow can send a foe over the edge.',
   r_citadel: 'The Citadel is south. It will not open without the crown.', r_pale: 'The Pale Regent drains the magic from your veins. Strike fast.', r_crown: 'Crownwright Dorn in Highspire is the last of his line.',
 };
 
@@ -1870,6 +1903,122 @@ function genDungeon(def) {
   return m;
 }
 
+// ---------- the Bell Stair: a spire climbed by narrow causeways on its two visible faces ----------
+// The mountain rises toward the map's far corner. Each causeway ("leg") follows one contour of the mountain at a
+// fixed height, rounds the prow, and ends in a flight of steps up to the next one. Open-air rifts cut both faces
+// and are crossed by plank spans. Heights are in 8px levels, so the summit stands about a thousand pixels above
+// the door: far more than any screen shows at once.
+function genSpire(def) {
+  const why = {};
+  // try a number of layouts and keep the one with the most spans across open air
+  let best = null, good = 0;
+  for (let att = 0; att < 240 && good < 14; att++) { const m = buildSpire(def, (def.seed || 1) + att * 131, r => { why[r] = (why[r] || 0) + 1; return null; }); if (m) { good++; if (!best || m.spans > best.spans) best = m; } }
+  if (best) return best;
+  throw new Error('spire generation failed ' + JSON.stringify(why));
+}
+function buildSpire(def, seed, fail) {
+  const LEGS = 14, RISE = 7, RUN = RISE - 2, cTop = 16, cBot = cTop + 2 * (LEGS - 1), S = cBot + 13, m = newMap(def.id, S, S);
+  m.outdoor = false; m.name = def.name; m.signs = []; m.fix = new Uint8Array(S * S); m.tall = 1; m.vista = 1; m.amb = m.fog = '#0c0e17'; m.mood = 'spire';
+  const R = mulberry32(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const H0 = 50, legH = k => H0 + k * RISE, lane = k => cBot - 2 * k, topH = legH(LEGS), I = (x, y) => y * S + x;
+  // arm 0 is the face toward +y (tiles (c - a, c)), arm 1 the face toward +x (tiles (c, c - a)); a = distance from the prow
+  const at = (c, arm, a) => arm ? [c, c - a] : [c - a, c];
+  const bands = [[ri(19, 21), ri(32, 34)], [ri(23, 25), ri(36, 38)]];
+  const inBand = (arm, w) => bands[arm].some(lo => w >= lo && w <= lo + 2), nearBand = (arm, w) => bands[arm].some(lo => w >= lo - 1 && w <= lo + 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = I(x, y), c = Math.max(x, y), arm = x >= y ? 1 : 0, w = arm ? y : x, n = hash2(x, y, seed);
+    m.v[i] = (hash2(x, y, seed + 5) * 256) | 0;
+    if (c <= cTop - 2) { m.t[i] = T.PAVE; m.h[i] = topH; continue; }
+    if (c - w >= 4 && inBand(arm, w)) continue; // open air
+    m.t[i] = T.CRAG;
+    if (c > cBot) m.h[i] = H0 - 3 - (c - cBot - 1) * 4 - ((n * 3) | 0);
+    else { const j = cBot - c, k = j >> 1; m.h[i] = (j & 1) ? legH(k) + 1 + ((n * 3) | 0) : legH(k) - 1 - ((n * 3) | 0); }
+  }
+  // plan the climb
+  const legs = []; let arm = 0, a = 11; while (a > 5 && nearBand(0, cBot - a)) a--;
+  if (nearBand(0, cBot - a)) return fail('start');
+  const a0 = a;
+  for (let k = 0; k < LEGS; k++) {
+    const c = lane(k), sa = 1 - arm, opts = [];
+    for (let b = 2; b <= Math.min(13, c - RUN - 5) && opts.length < 4; b++) { let ok = true; for (let d = b; d <= b + RUN; d++) if (nearBand(sa, c - d)) ok = false; if (ok) opts.push(b); }
+    if (!opts.length) return fail('flight' + k);
+    const b = opts[ri(0, opts.length - 1)];
+    legs.push({ k, c, H: legH(k), arm, a, sa, b }); a = b + RUN - 2; arm = sa;
+  }
+  const order = []; let spans = 0;
+  const set = (x, y, t, h, k) => { const i = I(x, y); if (!m.t[i]) { t = T.BRIDGEX; spans++; } m.t[i] = t; m.h[i] = h; m.p[i] = 0; m.fix[i] = 5; order.push([x, y, k, t]); };
+  for (const L of legs) {
+    for (let d = L.a; d >= 0; d--) { const [x, y] = at(L.c, L.arm, d); set(x, y, T.PAVE, L.H, L.k); }
+    for (let d = 1; d <= L.b; d++) { const [x, y] = at(L.c, L.sa, d); set(x, y, T.PAVE, L.H, L.k); }
+    for (let q = 1; q <= RUN; q++) { const [x, y] = at(L.c, L.sa, L.b + q); set(x, y, T.STEP, L.H + q, L.k); }
+    const [ex, ey] = at(L.c, L.sa, L.b + RUN); set(L.sa ? ex - 1 : ex, L.sa ? ey : ey - 1, T.STEP, L.H + RUN + 1, L.k);
+    // a brazier on the scree behind the foot of each flight
+    const [bx, by] = at(L.c, L.sa, L.b), ti = I(L.sa ? bx - 1 : bx, L.sa ? by : by - 1); if (m.t[ti] === T.CRAG && !m.fix[ti]) { m.p[ti] = P.TORCH; m.fix[ti] = 1; }
+  }
+  if (spans < 6) return fail('spans' + spans); // at least four spans across open air
+  // landings: wider terraces beyond where some flights arrive
+  const rooms = [];
+  for (const L of legs) {
+    if (L.k % 3 !== 0) continue;
+    for (let len = 5; len >= 3; len--) {
+      const tiles = []; let ok = true;
+      for (let d = L.a + 1; d <= L.a + len && ok; d++) for (let dl = -1; dl <= 1; dl++) { const w = L.c - d, x = L.arm ? L.c + dl : w, y = L.arm ? w : L.c + dl; if (w < 4 || !m.t[I(x, y)] || m.fix[I(x, y)]) { ok = false; break; } tiles.push([x, y, dl]); }
+      if (!ok) continue;
+      for (const [x, y] of tiles) { const i = I(x, y); m.t[i] = T.PAVE; m.h[i] = L.H; m.p[i] = 0; m.fix[i] = 6; }
+      const xs = tiles.map(t => t[0]), ys = tiles.map(t => t[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
+      rooms.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, cx: (x0 + x1) >> 1, cy: (y0 + y1) >> 1, links: 1, k: L.k, tiles, back: tiles.filter(t => t[2] === -1), mid: tiles.filter(t => t[2] === 0) }); break;
+    }
+  }
+  if (rooms.length < 4 || rooms[0].k !== 0) return fail('rooms' + rooms.length + (rooms[0] ? rooms[0].k : 'x'));
+  // the summit: a paved court ringed by standing stones on its far sides
+  for (let q = 0; q <= cTop - 2; q += 2) { m.s[I(q, 0)] = 18; m.s[I(0, q)] = 18; }
+  const boss = { x: 2, y: 2, w: cTop - 4, h: cTop - 4, cx: 8, cy: 8, links: 1 };
+  // loose stones and spurs on the rock, bones on the causeways
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+    const i = I(x, y), r = hash2(x, y, seed + 77); if (m.p[i] || m.s[i]) continue;
+    if (m.t[i] === T.CRAG && !m.fix[i]) { if (r < 0.045) m.p[i] = P.SPIKE; else if (r < 0.075) m.p[i] = P.BOULDER; else if (r < 0.11) m.p[i] = P.ROCKS; }
+    else if (m.t[i] === T.PAVE && m.fix[i] === 6 && r < 0.12) m.p[i] = P.BONES;
+  }
+  // the way in and out
+  const st = at(cBot, 0, a0); m.start = st; m.ev[I(st[0], st[1])] = { type: 'exit' }; m.spawn.push({ k: 'stairs', x: st[0], y: st[1] });
+  // pilgrims' stones at the prow of five causeways, and one on the summit
+  const texts = def.steles || []; let sn = 0;
+  for (const L of legs) { if (L.k % 3 !== 0 || sn >= texts.length - 1) continue; const x = L.c - 1, y = L.c - 1, i = I(x, y); m.h[i] = L.H + 1; m.p[i] = 0; m.fix[i] = 1; m.spawn.push({ k: 'stele', id: def.id + '_s' + sn, n: sn++, x, y }); }
+  if (texts.length) m.spawn.push({ k: 'stele', id: def.id + '_s' + sn, n: texts.length - 1, x: 9, y: 4 });
+  m.spawn.push({ k: 'bell', id: def.id + '_bell', x: 5, y: 5 });
+  // the dead on the stair
+  const tbl = []; for (const [id, wgt] of def.mons) for (let k = 0; k < wgt; k++) tbl.push(id);
+  const taken = new Set([I(st[0], st[1])]), free = (x, y) => !taken.has(I(x, y)) && cheb(x, y, st[0], st[1]) > 6;
+  const flats = k => order.filter(o => o[2] === k && o[3] === T.PAVE);
+  for (const L of legs) {
+    // the first causeway is quiet, and the next two hold only those who must walk to reach you
+    const f = flats(L.k), n = !L.k ? 0 : 1 + (R() < 0.55 ? 1 : 0) + (L.k >= 9 && R() < 0.5 ? 1 : 0);
+    for (let q = 0; q < n; q++) for (let tries = 0; tries < 12; tries++) { const o = f[ri(0, f.length - 1)]; if (!free(o[0], o[1])) continue; taken.add(I(o[0], o[1])); m.spawn.push({ k: 'mon', id: L.k <= 2 ? tbl[0] : tbl[ri(0, tbl.length - 1)], x: o[0], y: o[1] }); break; }
+  }
+  let ci = 0;
+  rooms.forEach((r, n) => {
+    if (!n) return; // the first landing is a place to gather yourself
+    const cnt = 2 + (R() < 0.5 ? 1 : 0);
+    for (let q = 0; q < cnt; q++) { const o = r.mid[ri(0, r.mid.length - 1)]; if (taken.has(I(o[0], o[1]))) continue; taken.add(I(o[0], o[1])); m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: o[0], y: o[1] }); }
+    const c = r.back[r.back.length >> 1]; taken.add(I(c[0], c[1])); m.fix[I(c[0], c[1])] = 1;
+    m.spawn.push({ k: 'chest', id: def.id + '_c' + (ci++), x: c[0], y: c[1], tl: def.tl || 1 });
+    if (n === 2 || n === rooms.length - 1) { const f = r.back[0]; taken.add(I(f[0], f[1])); m.spawn.push({ k: 'font', id: def.id + '_font' + n, x: f[0], y: f[1] }); }
+  });
+  m.spawn.push({ k: 'mon', id: def.boss, x: boss.cx, y: boss.cy, boss: 1 });
+  for (const [gx, gy] of [[5, 10], [10, 5]]) m.spawn.push({ k: 'mon', id: def.guard || tbl[0], x: gx, y: gy });
+  m.spawn.push({ k: 'chest', id: def.id + '_boss', x: 4, y: 8, tl: (def.tl || 1) + 1, big: 1, items: def.bossChest || null });
+  m.spans = spans; m.rooms = rooms.concat([boss]); m.startRoom = rooms[0]; m.bossRoom = boss;
+  let lo = 1e9; for (let i = 0; i < S * S; i++) if (m.t[i] && m.h[i] < lo) lo = m.h[i];
+  m.zTop = topH + STRUCT[18].n + 4; m.zBot = lo - 2;
+  // the whole climb must be walkable from the door to the bell
+  { const seen = new Uint8Array(S * S), q = [I(st[0], st[1])]; seen[q[0]] = 1;
+    while (q.length) { const c = q.pop(), cx = c % S, cy = (c / S) | 0; for (let d = 0; d < 8; d++) { const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1]; if (!inMap(m, nx, ny)) continue; const ni = I(nx, ny); if (seen[ni] || !stepOK(m, cx, cy, nx, ny)) continue; seen[ni] = 1; q.push(ni); } }
+    if (!seen[I(boss.cx, boss.cy)]) return fail('summit');
+    // no short cuts: every flight must be the only way up from its causeway
+    for (const s of m.spawn) if (s.k === 'mon' && !seen[I(s.x, s.y)]) return fail('mon'); }
+  return m;
+}
+
 // ---- 11_party.js
 // ===== Characters & party rules =====
 const EQ_SLOTS = ['main', 'off', 'bow', 'body', 'helm', 'cloak', 'gloves', 'boots', 'amulet', 'ring1', 'ring2'];
@@ -2098,7 +2247,7 @@ function updateSky() {
 function isMapOutdoor(id) { return !!REGIONS[id]; }
 function getMap(id) {
   if (MAPS[id]) return MAPS[id];
-  const m = REGIONS[id] ? genRegion(REGIONS[id]) : genDungeon(DUNGEONS[id]);
+  const m = REGIONS[id] ? genRegion(REGIONS[id]) : DUNGEONS[id].gen === 'spire' ? genSpire(DUNGEONS[id]) : genDungeon(DUNGEONS[id]);
   m.p0 = m.p.slice(); MAPS[id] = m; return m;
 }
 function saveMapState() {
@@ -2142,6 +2291,8 @@ function mkObj(m, s, st) {
   else if (s.k === 'obelisk') { o.spr = 'obelisk'; o.glow = '#8aebf1'; o.used = !!G.flags['ws_' + s.id]; }
   else if (s.k === 'altar') { o.spr = 'altar'; o.glow = '#fff275'; o.stat = s.stat; o.res = s.res; o.used = !!G.flags['altar_' + s.id]; }
   else if (s.k === 'stairs') { o.spr = 'stairs'; o.block = 0; }
+  else if (s.k === 'stele') { o.spr = 'tomb'; o.n = s.n; }
+  else if (s.k === 'bell') { o.spr = 'bell'; }
   else if (s.k === 'font') { o.spr = 'fountain'; o.glow = '#8aebf1'; o.used = !!st.gone[s.id]; }
   else if (s.k === 'gate') { o.key = s.key; if (st.gone[s.id]) return null; }
   else if (s.k === 'prisoner') { if (G.flags['freed_' + s.id]) return null; const n = NPCS[s.id]; o.row = n.row; o.tint = n.tint; o.face = 0; o.npc = s.id; o.prisoner = 1; }
@@ -2170,7 +2321,9 @@ function enterMap(id, x, y, opt) {
   P_.vis = [0, 1, 2, 3].map(i => ({ x, y, fx: x, fy: y, tx: x, ty: y, face: P_.vis && P_.vis[i] ? P_.vis[i].face : 0, atk: 0, flash: 0 }));
   rebuildOcc(m); computeFlow(m); computeFOV(m, x, y, m.outdoor ? 16 : 9);
   RN.camSnap = true; FX.parts = []; FX.projs = []; FX.floats = []; RN.marks = null;
+  if ((RN.wasTall || 0) !== (m.tall || 0) && RN.cv) { RN.wasTall = m.tall || 0; resizeView(); }
   if (m.towns) for (const t of m.towns) if (cheb(x, y, t.x, t.y) <= t.r) G.visited[t.id] = 1;
+  if (!opt.quiet && !m.outdoor && DUNGEONS[id].intro && !G.flags['intro_' + id]) { G.flags['intro_' + id] = 1; log(DUNGEONS[id].intro, 'quest'); }
   if (!opt.quiet) { banner(m.name, m.outdoor ? (REGIONS[id].lvl ? 'Danger: level ' + REGIONS[id].lvl + '+' : '') : 'Dungeon · level ' + DUNGEONS[id].lvl); }
   if (typeof musicFor === 'function') musicFor(m);
   if (typeof updateHUD === 'function') updateHUD(true);
@@ -2188,6 +2341,8 @@ let condTick = 0;
 function simulate(dt) {
   advanceTime(dt);
   const P_ = G.party, m = G.map;
+  // the bell on the summit tolls until its keeper is at rest
+  if (m.tall && !G.flags['kill_' + DUNGEONS[m.id].boss]) { m.tollT = (m.tollT == null ? 9 : m.tollT) - dt; if (m.tollT <= 0) { m.tollT = 24 + Math.random() * 10; sfx('bell'); RN.toll = 1; RN.shake = Math.max(RN.shake, 0.5); if (!m.tolled) { m.tolled = 1; log('Far above, the bell tolls.', 'note'); } } }
   // party movement
   if (P_.mv) {
     P_.mv.t += dt / P_.mv.dur; const k = Math.min(1, P_.mv.t);
@@ -2297,7 +2452,7 @@ function flashHeroes() { for (const v of G.party.vis) v.flash = 0.15; }
 function tryEnterDungeon(id) {
   const d = DUNGEONS[id];
   if (d.req && d.req.item && !countItem(d.req.item)) { msgBox(d.name, d.req.msg); return; }
-  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
+  confirmBox('Enter ' + d.name + '?<br><small>Recommended level ' + d.lvl + '+</small>', () => { const m = getMap(id); enterMap(id, m.start[0], m.start[1]); if (m.vista) hint('ledge', 'The stair is narrow and the fall is long. A strong blow can drive a foe over the edge, and archers above can loose down on you. Zoom out to see more of the climb.'); else hint('dark', 'Dungeons are dark and remembered only where you have walked. Torchlight widens your light; the way out is where you came in.'); });
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];
@@ -2330,7 +2485,7 @@ function useProp(x, y) {
 }
 function objName(o) {
   if (o.npc) return NPCS[o.npc].name; if (o.k === 'chest') return o.open ? 'Opened chest' : (o.big ? 'Great chest' : 'Chest'); if (o.k === 'obelisk') return 'Waystone';
-  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'loot') return 'Loot'; return '';
+  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'stele') return 'Pilgrim’s stone'; if (o.k === 'bell') return 'The Last Bell'; if (o.k === 'loot') return 'Loot'; return '';
 }
 function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
@@ -2353,6 +2508,8 @@ function interact(o) {
   }
   if (o.k === 'chest') { openChest(o); return; }
   if (o.k === 'obelisk') { readWaystone(o); return; }
+  if (o.k === 'stele') { const d = DUNGEONS[m.id]; sfx('talk'); msgBox('Pilgrim’s stone', '<p class="verse">' + ((d.steles || [])[o.n] || '') + '</p>'); return; }
+  if (o.k === 'bell') { log(G.flags['kill_' + DUNGEONS[m.id].boss] ? 'The bell hangs still. The wind moves around it and does not wake it.' : 'The bell swings with no hand upon it.', 'note'); return; }
   if (o.k === 'font') {
     if (o.used) { log('The font is dry.', 'dim'); return; }
     o.used = true; G.mapState[m.id].gone[o.id] = 1; for (const ch of P_.members) { if (ch.cond.dead) continue; cure(ch, ['weak', 'poison', 'fear', 'sleep']); healChar(ch, Math.ceil(maxHP(ch) * 0.6)); ch.sp = Math.min(maxSP(ch), ch.sp + Math.ceil(maxSP(ch) * 0.6)); }
@@ -2532,6 +2689,7 @@ function heroStrike(i, mo, ranged) {
   if (special === 'dawn' && md.undead) dmg *= 2;
   dmg = Math.max(1, dmg);
   const dealt = damageMonster(mo, dmg, 'phys', crit);
+  if (!ranged && mo.hp > 0 && G.map.tall) { shove(mo, crit ? 100 : 20); if (mo.hp <= 0) return; }
   if (mo.hp > 0 && special && ENCH[special].elem) damageMonster(mo, roll(1, 3 + (sp >> 1)), ENCH[special].elem);
   if (mo.hp > 0 && G.buffs.kindle) damageMonster(mo, roll(1, 4 + Math.floor(G.buffs.kindle.pow / 2)), 'fire');
   if (special === 'venom' && mo.hp > 0) { mo.poison = 8; mo.poisonP = 1 + Math.floor(sp / 3); }
@@ -2589,6 +2747,15 @@ function damageMonster(mo, dmg, el, crit) {
   if (mo.hp <= 0) killMonster(mo);
   return dmg;
 }
+// On the Bell Stair a heavy blow drives a foe back a pace. If there is only air behind it, it falls.
+function shove(mo, pct) {
+  const m = G.map, md = MON[mo.id], P_ = G.party; if (md.boss || md.fly || !chance(pct)) return;
+  const dx = sign(mo.x - P_.x), dy = sign(mo.y - P_.y); if (!dx && !dy) return;
+  const h = m.h[mo.y * m.w + mo.x], cand = [[dx, dy]]; if (dx && dy) cand.push([dx, 0], [0, dy]); else if (dx) cand.push([dx, 1], [dx, -1]); else cand.push([1, dy], [-1, dy]);
+  const drop = (x, y) => { if (!inMap(m, x, y)) return true; const i = y * m.w + x; return !m.t[i] || (!m.s[i] && m.h[i] <= h - 3); };
+  for (const [cx, cy] of cand) if (drop(mo.x + cx, mo.y + cy)) { mo.fell = [cx, cy]; addFloat(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + 2, 'falls', '#cfc6b8', 1); log(md.name + ' is driven over the edge.', 'kill'); killMonster(mo); mo.dieT = 0.9; sfx('fall'); return; }
+  const nx = mo.x + dx, ny = mo.y + dy; if (monFreeStep(m, mo, nx, ny, false)) { monStep(mo, nx, ny); mo.para = Math.max(mo.para || 0, 0.5); }
+}
 function killMonster(mo) {
   const md = MON[mo.id], m = G.map, P_ = G.party;
   mo.hp = 0; mo.dieT = 0.4; if (m.occ[mo.y * m.w + mo.x] > 0) m.occ[mo.y * m.w + mo.x] = 0;
@@ -2605,6 +2772,7 @@ function killMonster(mo) {
   addParts(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), md.boss ? 40 : 12, ['#cfc6b8', '#7d7071', '#e6482e'], { sp: 35, life: 0.7 });
   sfx(md.boss ? 'bossdie' : 'die'); if (md.boss) { RN.shake = 5; RN.flash = 0.5; RN.flashCol = '#fff'; }
   onKill(mo); checkAutoQuests();
+  if (mo.id === 'boss_bellkeeper') setTimeout(() => msgBox('The bell is still', 'The Bellkeeper lowers his hands. For a moment he looks at them, as a man does who has finished a long day’s work, and then he is gone.<br><br>The bell swings once more and comes to rest. Below you the stair is silent, all the way down.<br><br>Return to <b>Bellwarden Oswin</b> in Highspire.'), 800);
   if (mo.id === 'boss_malgrim') setTimeout(() => msgBox('The Hollow King falls', 'Malgrim’s crown of ash crumbles. Across the realm, the dead lie down and the fires sink back under the earth.<br><br>Return to <b>Regent Maelis</b> in Highspire.'), 800);
 }
 // ---- monster AI ----
@@ -2627,12 +2795,14 @@ function updateMonsters(dt) {
     const dP = cheb(mo.x, mo.y, P_.x, P_.y);
     if (dP > 30) continue;
     if (m.safe && m.safe[P_.y * w + P_.x]) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
+    // on the stair, foes that must walk to reach you only stir once there is a way to you; archers and the winged need none
+    const afar = m.tall && !md.ranged && !md.cast && !md.fly && !md.boss && FLOW[mo.y * w + mo.x] < 0;
     if (mo.state === 'idle') {
-      if (dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
+      if (!afar && dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
         if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'great foe')); sfx('bossdie'); RN.shake = 2; }
         hint('fight', IS_TOUCH ? 'Enemies! Hold <b>Attack</b> to fight with whoever is ready, tap <b>Quick</b> for a quick spell. <b>Turns</b> stops the clock for turn-based fighting.' : 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
-        for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4) { o.state = 'hunt'; o.alertT = 0.8; }
+        for (const o of m.mons) if (o !== mo && o.hp > 0 && o.state === 'idle' && cheb(o.x, o.y, mo.x, mo.y) <= 4 && (!m.tall || Math.abs(m.h[o.y * w + o.x] - m.h[mo.y * w + mo.x]) <= 3)) { o.state = 'hunt'; o.alertT = 0.8; }
       } else {
         mo.wt -= dt; if (mo.wt <= 0) { mo.wt = 2 + Math.random() * 5; const d = DIRS8[rnd(8)], nx = mo.x + d[0], ny = mo.y + d[1]; if (cheb(nx, ny, mo.home[0], mo.home[1]) <= 4 && monFreeStep(m, mo, nx, ny, md.fly) && !m.ev[ny * w + nx]) monStep(mo, nx, ny); }
         continue;
@@ -2645,7 +2815,7 @@ function updateMonsters(dt) {
       if (gid) for (let d = 0; d < 8 && n < want; d++) { const nx = mo.x + DIRS8[d][0] * 2, ny = mo.y + DIRS8[d][1] * 2; if (inMap(m, nx, ny) && canStand(m, nx, ny) && !m.occ[ny * w + nx]) { const g = mkMon(gid, nx, ny); g.state = 'hunt'; g.alertT = 0.8; m.mons.push(g); m.occ[ny * w + nx] = m.mons.length; addParts(nx, ny, tileH(m, nx, ny), 12, '#8e478c', { sp: 30 }); n++; } }
       if (n) log('Reinforcements answer the call!', 'bad');
     }
-    if (dP > md.sight * 2.4 && !md.boss) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
+    if ((dP > md.sight * 2.4 && !md.boss) || afar) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; continue; }
     const fleeing = mo.fear > 0 || (md.flee && mo.hp < md.hp * md.flee && !md.boss);
     const melee = inMelee(mo);
     const seeP = dP <= 11 && los(m, mo.x, mo.y, P_.x, P_.y);
@@ -2849,7 +3019,9 @@ function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
   // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6) + RN.userZoom; z = clamp(z, 1, 8);
+  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 430, ch / 242)), 1, 6);
+  if (G.map && G.map.tall && z > 2) z--; // stand further back where the climb itself is the sight
+  z = clamp(z + RN.userZoom, 1, 8);
   RN.zoom = z; RN.W = Math.ceil(cw / z); RN.H = Math.ceil(ch / z);
   RN.cv.width = RN.W; RN.cv.height = RN.H; RN.cv.style.width = RN.W * z + 'px'; RN.cv.style.height = RN.H * z + 'px';
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
@@ -2880,7 +3052,7 @@ function structTop(m, i) { const s = m.s[i]; if (!s) return 0; if (m.low && m.lo
 function pickTile(m, px, py) {
   const wx = px + RN.camX, wy = py + RN.camY;
   // scan from the front (high z) back: the first column whose top or exposed face covers the pixel wins
-  for (let z = 30; z >= -1; z -= 0.5) {
+  for (let z = m.zTop || 30; z >= (m.zBot || -1); z -= 0.5) {
     const yy = wy + z * 8 - 16, xx = wx - 16;
     const x = Math.round((xx / 16 + yy / 8) / 2), y = Math.round((yy / 8 - xx / 16) / 2);
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.t[i]) continue;
@@ -2925,10 +3097,16 @@ function drawWorld(dt) {
   const base = IMG.tiles32, w = m.w, hgt = m.h, mt = m.t, ms = m.s, mp = m.p, mv = m.v;
   const wv = m.wv || (m.wv = waterDepth(m));
   const uMin = Math.floor((camX - 32) / 16), uMax = Math.ceil((camX + W) / 16);
-  const dMin = Math.floor((camY - 48) / 8), dMax = Math.ceil((camY + H + 190) / 8);
+  const tall = m.tall ? 1 : 0, VD = tall ? 26 : 2, LD = tall ? 26 : 10;
+  const dMin = Math.floor((camY - 48) / 8) + Math.min(0, m.zBot || 0), dMax = Math.ceil((camY + H + 190) / 8) + (m.zTop || 0);
+  // tall maps: everything well below the party sinks into haze, everything far above dims to a silhouette
+  let lzf = lz; if (tall && P_.mv) lzf = lerp(tileH(m, lead.fx, lead.fy), tileH(m, lead.tx, lead.ty), Math.min(1, P_.mv.t));
+  const fogOf = z => { const dz = z - lzf; if (dz < 0) { const f = (-dz - 3) / 22; return f <= 0 ? 0 : f >= 1 ? 8 : Math.round(f * 8); } const f = (dz - 6) / 26; return f <= 0 ? 0 : Math.min(6, Math.round(f * 8)); };
+  const SH = tall ? (tint, z) => { const k = fogOf(z); return k >= 8 ? null : fogSheet(tint, k, m.fog); } : tint => tileSheet(tint);
+  const TI = (sh, k, dx, dy) => { if (sh) ctx.drawImage(sh, (k % 12) * 32, ((k / 12) | 0) * 32, 32, 32, dx, dy, 32, 32); };
   // entity buckets
   const nb = dMax - dMin + 1; const buckets = RN.buckets || (RN.buckets = []); for (let i = 0; i < nb; i++) { if (buckets[i]) buckets[i].length = 0; else buckets[i] = []; }
-  const put = (e, x, y) => { const d = Math.ceil(x + y - 0.01) - dMin; if (d >= 0 && d < nb) buckets[d].push(e); };
+  const put = (e, x, y) => { if (tall && e.k !== 'hero' && fogOf(tileH(m, x, y)) >= 5) return; const d = Math.ceil(x + y - 0.01) - dMin; if (d >= 0 && d < nb) buckets[d].push(e); };
   for (let k = 3; k >= 0; k--) { const v = P_.vis[k]; if (k && cheb(v.x, v.y, lead.x, lead.y) < 0.05 && !P_.mv) continue; put({ k: 'hero', i: k, x: v.x, y: v.y }, v.x, v.y); }
   const indoor = !m.outdoor;
   for (const mo of m.mons) { if (mo.hp <= 0 && !mo.dieT) continue; if (indoor && !m.vis[Math.round(mo.vy) * w + Math.round(mo.vx)]) continue; put({ k: 'mon', o: mo, x: mo.vx, y: mo.vy }, mo.vx, mo.vy); }
@@ -2944,24 +3122,23 @@ function drawWorld(dt) {
       const i = y * w + x, t = mt[i]; if (!t) continue;
       if (indoor && !m.seen[i]) continue;
       const td = TILEDEF[t], h = hgt[i], ax = u * 16 - camX, ay = d * 8 - h * 8 - camY;
-      if (ay > H + 100) continue;
-      let fr = h - 2, fl = h - 2;
+      if (ay > H + 100 || (tall && ay + 250 < 0)) continue;
+      let fr = h - VD, fl = h - VD;
       if (x + 1 < w && mt[i + 1]) fr = hgt[i + 1] - (TILEDEF[mt[i + 1]].liq ? 1 : 0);
       if (y + 1 < m.d && mt[i + w]) fl = hgt[i + w] - (TILEDEF[mt[i + w]].liq ? 1 : 0);
-      const low = Math.max(fr < fl ? fr : fl, h - 10), s = ms[i], v = mv[i];
+      let low = Math.max(fr < fl ? fr : fl, h - LD); if (td.bridge && low < h - 2) low = h - 2; const s = ms[i], v = mv[i];
       if (s) { // the ground under a wall is the wall itself
-        const sd = STRUCT[s], wsh = tileSheet(sd.wt);
-        for (let z = low + 1; z <= h; z++) tileIm(ctx, wsh, sd.wall, ax, d * 8 - z * 8 - camY);
+        const sd = STRUCT[s];
+        for (let z = low + 1; z <= h; z++) TI(SH(sd.wt, z), sd.wall, ax, d * 8 - z * 8 - camY);
       } else if (td.liq) {
         const sh = tileSheet(td.tint), set = WATER_SET[wv[i]];
         tileIm(ctx, sh, set[(v + ((time * 0.45 + (v & 15) * 0.21) | 0)) % set.length], ax, ay);
         if (((v + ((time * 1.5) | 0)) & 31) === 0) tileIm(ctx, sh, 82 + (v & 3), ax, ay + 6);
         if (td.glow && (x + y) % 3 === 0) lights.push(ax + 16, ay + 22, 46, 1);
       } else {
-        const sh = tileSheet(td.tint);
-        if (h - 1 > low) { const fsh = td.fill != null ? base : sh, fim = td.fill != null ? td.fill : td.im[0]; for (let z = low + 1; z < h; z++) tileIm(ctx, fsh, fim + (td.fill != null ? (v + z) % 3 : 0), ax, d * 8 - z * 8 - camY); }
+        if (h - 1 > low) { const ft = td.fill != null && !td.ft ? null : td.tint, fim = td.fill != null ? td.fill : td.im[0], fn = td.fillN || 1; for (let z = low + 1; z < h; z++) TI(SH(ft, z), fim + (fn > 1 ? (v + z * 5) % fn : 0), ax, d * 8 - z * 8 - camY); }
         const set = td.edge && (fr < h || fl < h) ? td.edge : td.im;
-        tileIm(ctx, sh, set[v % set.length], ax, ay);
+        TI(SH(td.tint, h), set[v % set.length], ax, ay);
       }
       if (!indoor) { const e = Math.min(x, y, w - 1 - x, m.d - 1 - y); if (e < 3) { ctx.globalAlpha = (3 - e) * 0.22; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; } }
       if (indoor && m.vis[i] === 0 && !s) { /* remembered but not visible: darken */ ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay + (td.liq ? 8 : 0)); ctx.globalAlpha = 1; }
@@ -2972,14 +3149,14 @@ function drawWorld(dt) {
       const ev = m.ev[i]; if (ev && ev.type === 'trap' && ev.found && !ev.done) ctx.drawImage(MK, 0, 8, 16, 7, ax, my + 1, 32, 14);
       // structure: n wall slabs and a roof
       if (s) {
-        const sd = STRUCT[s], n = sd.n, wsh = tileSheet(sd.wt), rsh = tileSheet(sd.rt);
-        if (m.low && m.low[i]) { tileIm(ctx, rsh, sd.roof, ax, ay - 8); if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay - 8); ctx.globalAlpha = 1; } } else {
+        const sd = STRUCT[s], n = sd.n;
+        if (m.low && m.low[i]) { TI(SH(sd.rt, h + 1), sd.roof, ax, ay - 8); if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.5; ctx.drawImage(RN.mask, ax, ay - 8); ctx.globalAlpha = 1; } } else {
           const rise = m.rise ? m.rise[i] : 0, k = d - pd; let fade = false;
           if (k > 0 && k <= n + 6 && Math.abs(u - pu) <= 2) fade = true;
           if (!fade && hov && hov.x + hov.y < d && d - hov.x - hov.y <= n + rise + 3 && Math.abs(u - (hov.x - hov.y)) <= 1) fade = true;
           if (fade) ctx.globalAlpha = 0.3;
-          for (let b = 1; b <= n; b++) tileIm(ctx, wsh, sd.wall, ax, ay - b * 8);
-          for (let b = n + 1; b <= n + 1 + rise; b++) tileIm(ctx, rsh, sd.roof, ax, ay - b * 8);
+          for (let b = 1; b <= n; b++) TI(SH(sd.wt, h + b), sd.wall, ax, ay - b * 8);
+          for (let b = n + 1; b <= n + 1 + rise; b++) TI(SH(sd.rt, h + b), sd.roof, ax, ay - b * 8);
           const dc = m.decals[i]; if (dc) for (let q = 0; q < dc.length; q++) { let nm = dc[q][0]; const dy = ay - (dc[q][1] + 1) * 8 - 16; if (night > 0.5 && nm.startsWith('win')) { lights.push(ax + (nm.endsWith('l') ? 8 : 24), dy + 38, 26, 0); nm = 'winlit' + nm.slice(3); } ctx.drawImage(DECAL[nm], ax, dy); }
           if (fade) ctx.globalAlpha = 1;
           else if (indoor && m.vis[i] === 0) { ctx.globalAlpha = 0.45; ctx.drawImage(RN.mask, ax, ay - (n + 1) * 8); ctx.globalAlpha = 1; }
@@ -2988,13 +3165,13 @@ function drawWorld(dt) {
       const p = mp[i];
       if (p) {
         const pdf = PROPDEF[p]; if (pdf.light) lights.push(ax + 16, ay + 6, 76, 0);
-        if (pdf.w) { const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
+        if (pdf.w) { if (tall && fogOf(h) >= 5) continue; const spr = (pdf.w2 && ((time * 6 + x) | 0) & 1) ? WSPR[pdf.w2] : WSPR[pdf.w]; ctx.drawImage(spr, 0, 0, 16, 17, ax, ay - 10 + (td.liq ? 8 : 0), 32, 34); }
         else if (pdf.flat) tileIm(ctx, tileSheet(td.tint), pdf.im, ax, ay);
         else {
           const py = ay - 8 + (td.liq ? 8 : 0); let fade = false;
           if (pdf.tall) { const k = d - pd; if (k > 0 && k <= 5 && Math.abs(u - pu) <= 1) { fade = true; ctx.globalAlpha = 0.35; } }
-          if (pdf.top) { const tsh = tileSheet(pdf.toptint), nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
-          else tileIm(ctx, tileSheet(pdf.tint), pdf.im, ax, py);
+          if (pdf.top) { const tsh = SH(pdf.toptint, h) || base, nv = pdf.top[2] || 1, t0 = pdf.top[0], r = pdf.top[1]; ctx.drawImage(TRUNK, ax, py); if (pdf.bare) tileIm(ctx, tsh, t0, ax, py - r); else { tileIm(ctx, tsh, t0 + v % nv, ax - 9, py - r + 4); tileIm(ctx, tsh, t0 + (v >> 2) % nv, ax + 9, py - r + 3); tileIm(ctx, tsh, t0 + (v >> 4) % nv, ax, py - r - 7); } }
+          else TI(SH(pdf.tint, h + 1), pdf.im, ax, py);
           if (fade) ctx.globalAlpha = 1;
         }
       }
@@ -3037,6 +3214,17 @@ function drawWorld(dt) {
       ctx.globalCompositeOperation = 'source-over';
     }
     if (G.duskK > 0.02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(lerp(255, 190, G.duskK)) + ',' + Math.round(lerp(255, 150, G.duskK)) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+  } else if (m.vista) {
+    // open air inside the mountain's shadow: drifting haze, a dim rim to the view, and warm pools around braziers
+    if (!RN.mist) { const c = mkCanvas(160, 56), x = c.getContext('2d'), g = x.createRadialGradient(80, 28, 2, 80, 28, 80); g.addColorStop(0, 'rgba(120,132,176,0.5)'); g.addColorStop(1, 'rgba(120,132,176,0)'); x.fillStyle = g; x.setTransform(1, 0, 0, 0.35, 0, 18); x.fillRect(0, -60, 160, 180); RN.mist = c; }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let q = 0; q < 7; q++) { const sp = 5 + q * 2.3, mx = ((q * 173 + time * sp - camX * 0.5) % (W + 320) + (W + 320)) % (W + 320) - 160, my = ((q * 97 - camY * 0.35) % (H + 120) + (H + 120)) % (H + 120) - 60; ctx.globalAlpha = 0.16 + 0.07 * Math.sin(time * 0.3 + q); ctx.drawImage(RN.mist, mx, my, 320, 112); }
+    ctx.globalAlpha = 1;
+    for (let q = 0; q < lights.length; q += 4) { const sx = lights[q], sy = lights[q + 1], r = lights[q + 2] * 0.8 + Math.sin(time * 7 + q) * 3; const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, 'rgba(255,150,60,0.3)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = 'source-over';
+    if (!RN.vig || RN.vig.width !== W || RN.vig.height !== H) { const c = mkCanvas(W, H), x = c.getContext('2d'), g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72); g.addColorStop(0, 'rgba(8,9,16,0)'); g.addColorStop(1, 'rgba(8,9,16,0.78)'); x.fillStyle = g; x.fillRect(0, 0, W, H); RN.vig = c; }
+    ctx.drawImage(RN.vig, 0, 0);
+    if (RN.toll > 0) { ctx.globalAlpha = Math.min(0.22, RN.toll * 0.22); ctx.fillStyle = '#8088b0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; RN.toll -= dt * 0.7; }
   } else {
     const dc = RN.dark, dx = dc.getContext('2d'); dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H);
     dx.fillStyle = m.amb || '#0a0810'; dx.globalAlpha = 0.88; dx.fillRect(0, 0, W, H); dx.globalAlpha = 1;
@@ -3081,11 +3269,12 @@ function drawEntity(ctx, e, camX, camY, time) {
     let fx = Math.round(wpx(mo.vx, mo.vy) - camX), fy = Math.round(wpy(mo.vx, mo.vy, z) - camY);
     if (fx < -70 || fx > RN.W + 70 || fy < -30 || fy > RN.H + 110) return;
     const sc = md.scale || 1, cr = md.crit ? CRIT[md.crit] : null;
-    shadowAt(ctx, fx, Math.round(wpy(mo.vx, mo.vy, gz) - camY), Math.round((cr ? 10 : 8) * sc));
+    if (!mo.fell) shadowAt(ctx, fx, Math.round(wpy(mo.vx, mo.vy, gz) - camY), Math.round((cr ? 10 : 8) * sc));
     const still = mo.para > 0 || mo.sleep > 0 || mo.stone > 0;
     if (mo.atk > 0) { const k = mo.atk / 0.3, l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 2 : 8); fx += Math.round(mo.adx * l); fy += Math.round(mo.ady * l); }
+    if (mo.fell && mo.dieT) { const k = clamp(1 - mo.dieT / 0.9, 0, 1), k2 = Math.min(1, k * 2.5); fx += Math.round((mo.fell[0] - mo.fell[1]) * 16 * k2); fy += Math.round((mo.fell[0] + mo.fell[1]) * 8 * k2 + k * k * 170); }
     const back = mo.face & 2 ? 1 : 0, flip = !!(mo.face & 1);
-    if (mo.dieT) ctx.globalAlpha = clamp(mo.dieT / 0.4, 0, 1); else if (md.ghost) ctx.globalAlpha = 0.75;
+    if (mo.dieT) ctx.globalAlpha = clamp(mo.dieT / (mo.fell ? 0.5 : 0.4), 0, 1); else if (md.ghost) ctx.globalAlpha = 0.75;
     const hl = RN.hoverMon === mo || G.target === mo; let top;
     if (cr) {
       const an = mo.atk > 0 ? cr.a.atk : mo.mv ? cr.a.move : cr.a.idle, dir = back ? (flip ? 'NW' : 'NE') : (flip ? 'SW' : 'SE');
@@ -3098,7 +3287,7 @@ function drawEntity(ctx, e, camX, camY, time) {
       const s = AS * sc, row = md.row + back;
       let frame = mo.mv ? ((time * 7 + mo.x) | 0) & 1 : ((time * 2 + mo.x * 0.37) | 0) & 1; if (mo.atk > 0) frame = mo.atk / 0.3 > 0.5 ? 2 : 3; if (still) frame = 0;
       if (hl && !mo.dieT) drawWhiteRim(ctx, row, frame, flip, fx, fy, s); else if (!mo.dieT) drawDarkOutline(ctx, row, frame, flip, fx, fy, s);
-      if (mo.flash > 0 || mo.dieT) drawWhite(ctx, row, frame, flip, fx, fy, s); else drawSprite(ctx, charSheet(md.tint), row, frame, flip, fx, fy, s);
+      if (mo.flash > 0 || (mo.dieT && !mo.fell)) drawWhite(ctx, row, frame, flip, fx, fy, s); else drawSprite(ctx, charSheet(md.tint), row, frame, flip, fx, fy, s);
       top = Math.round(fy - 13 * s) + 1;
     }
     ctx.globalAlpha = 1;
@@ -3123,6 +3312,7 @@ function drawEntity(ctx, e, camX, camY, time) {
       if (o.k === 'loot') { ctx.drawImage(iconCanvas(o.icon || 'gem:brown'), 0, 0, 8, 8, fx - 8, fy - 12 + Math.round(Math.sin(time * 3 + o.x) * 2), 16, 16); return; }
       if (!spr) return;
       if (RN.hoverObj === o) { ctx.globalAlpha = 0.6; ctx.drawImage(IMG.marks, 16, 0, 16, 7, fx - 16, fy - 8, 32, 14); ctx.globalAlpha = 1; }
+      if (o.k === 'bell') { const sw = G.flags['kill_' + DUNGEONS[m.id].boss] ? 0 : Math.round(Math.sin(time * 1.3) * 3); ctx.drawImage(spr, 0, 0, 16, 17, fx - 32 + sw, fy - 58, 64, 68); return; }
       ctx.drawImage(spr, 0, 0, 16, 17, fx - 16, fy - 26 + (o.k === 'portal' ? Math.round(Math.sin(time * 3) * 2) : 0), 32, 34);
       if (o.glow && !o.used) { ctx.fillStyle = o.glow; ctx.globalAlpha = 0.5 + Math.sin(time * 4) * 0.3; ctx.fillRect(fx - 2, fy - 30 - (((time * 3) | 0) % 3) * 2, 4, 4); ctx.globalAlpha = 1; }
     }
@@ -3716,7 +3906,7 @@ function showTitle() {
   G.mode = 'title'; $('hud').hidden = true; closeAllWins(); const t = $('title'); t.hidden = false;
   const has = [0, 1, 2, 3].some(s => saveInfo(s));
   t.innerHTML = '<div style="text-align:center;max-width:720px"><canvas id="titlecv" width="240" height="76"></canvas><h1 class="logo">EMBERCROWN</h1><p class="tag">A realm without a king. Four wanderers. One broken crown.</p><div class="tmenu">' +
-    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="help">How to play</button>' + mobileTitleNote() + '</div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old tradition. Your saves are kept in this browser.</p></div>';
+    (has ? '<button class="btn gold" data-t="continue">Continue</button>' : '') + '<button class="btn' + (has ? '' : ' gold') + '" data-t="new">New game</button>' + (has ? '<button class="btn" data-t="load">Load game</button>' : '') + '<button class="btn" data-t="stair">Climb the Bell Stair</button><button class="btn" data-t="help">How to play</button>' + mobileTitleNote() + '</div><p class="small" style="color:#9a8fa8;margin-top:18px">A party role-playing game in the old tradition. Your saves are kept in this browser.</p></div>';
   t.onclick = e => {
     const b = e.target.closest('[data-t]'); if (!b) return; audioInit(); sfx('click'); const a = b.dataset.t;
     if (a === 'fs') { goFullscreen(true); return; }
@@ -3724,6 +3914,7 @@ function showTitle() {
     if (a === 'new') { if (saveInfo(0)) confirmBox('Starting a new game will overwrite the autosave (' + esc(saveInfo(0)) + '). Your numbered slots are kept. Continue?', showCreate); else showCreate(); }
     else if (a === 'continue') { let best = -1, bt = -1; for (let s = 0; s < 4; s++) { const st = saveStamp(s); if (st > bt) { bt = st; best = s; } } if (best >= 0) loadGame(best); }
     else if (a === 'load') { const w = openWin({ title: 'Load game', cls: 'small', acts: { load: v => { w.close(); loadGame(+v); } }, body: '<div class="list">' + [0, 1, 2, 3].map(s => { const i = saveInfo(s); return i ? '<div class="li" data-a="load" data-v="' + s + '"><div class="grow"><b>' + (s ? 'Slot ' + s : 'Autosave') + '</b><br><span class="small">' + esc(i) + '</span></div></div>' : ''; }).join('') + '</div>' }); }
+    else if (a === 'stair') confirmBox('Begin at the foot of the <b>Bell Stair</b> with a seasoned company of four, each at level 14?' + (saveInfo(0) ? '<br><small>This will overwrite the autosave. Your numbered slots are kept.</small>' : ''), startExpedition);
     else if (a === 'help') openWin({ title: 'How to play', cls: 'mid', body: helpHTML() });
   };
   if (typeof musicFor === 'function') musicFor(null);
@@ -3736,11 +3927,12 @@ function drawTitle(dt) {
   for (let i = -1; i < 9; i++) { const tx = i * 32 - off, v = i + n0; tile(22 + ((((v + 1) % 3) + 3) % 3), tx, 44); }
   const fr = Math.floor(titleAnim * 6) & 1; [6, 4, 2, 0].forEach((row, k) => { x.drawImage(IMG.charso, fr * 16, row * 17, 16, 17, 44 + k * 40, 22 + ((fr + k) & 1) * 2, 32, 34); });
 }
+const CLASS_SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
 const DEFAULT_PARTY = [['knight', 'Aldric'], ['ranger', 'Kestrel'], ['cleric', 'Brenna'], ['sorcerer', 'Nyx']];
 function showCreate() {
   const t = $('title'); let cur = 0;
   // sensible default spread of the ten free points for each class; the player can move them
-  const SPREAD = { knight: { mig: 4, end: 3, acc: 3 }, paladin: { mig: 3, per: 3, end: 2, acc: 2 }, ranger: { acc: 4, spd: 3, int: 3 }, cleric: { per: 5, end: 3, spd: 2 }, sorcerer: { int: 5, end: 3, spd: 2 }, druid: { int: 3, per: 3, end: 2, spd: 2 } };
+  const SPREAD = CLASS_SPREAD;
   const pc = DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, pts: 0, add: Object.assign({}, SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 }));
   const setCls = (p, cls) => { p.cls = cls; p.add = Object.assign({}, SPREAD[cls]); p.pts = 0; p.picks = CLASSES[cls].pick.slice(); };
   function tintOf(p) { return p.tint ? HERO_TINTS[p.tint] : CLASSES[p.cls].tint; }
@@ -3769,14 +3961,34 @@ function showCreate() {
   };
   render();
 }
-function newGame(defs) {
+function newGame(defs, expedition) {
   G.flags = {}; G.quests = {}; G.kills = {}; G.mapState = {}; G.buffs = {}; G.visited = {}; G.shops = {}; G.bounty = null; G.time = 8 * 60; G.tb = false; G.target = null; G.pick = null; G.stats = { kills: 0, steps: 0 }; G.logHist = []; G.map = null; G.waterWalk = false;
   for (const k in MAPS) delete MAPS[k];
   const members = defs.map(d => { const ch = newChar(d.cls, d.name); ch.tint = d.tint; for (const s in d.add || {}) ch.stats[s] += d.add[s]; finishChar(ch, d.picks); return ch; });
   G.party = { members, gold: 300, food: 7, bank: 0, x: 40, y: 46, sel: 0, map: 'greenhollow', trail: [], vis: null, mv: null, path: null, lastTown: 'millhaven', hires: [] };
   startPlay(); updateSky();
+  if (expedition) return;
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
   msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and a shared resolve to help where you can. You have come to the village of <b>Millhaven</b>, where the <b>Reeve</b> is asking for aid. His hall is the nearest door, marked with a crown.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the ground to walk, or use the stick. Tap a door to go in. The Menu button has a guide to the controls.' : 'Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.') + '</p>', () => { autosave(); });
+}
+// A seasoned company set down at the foot of the Bell Stair, for those who wish to make the climb at once.
+function startExpedition() {
+  const LV = 14, tier = Math.floor(LV / 7);
+  newGame(DEFAULT_PARTY.map(([cls, name]) => ({ cls, name, add: Object.assign({}, CLASS_SPREAD[cls]), picks: CLASSES[cls].pick.slice(), tint: 0 })), true);
+  const P_ = G.party;
+  for (const ch of P_.members) {
+    while (ch.level < LV) levelUp(ch); ch.xp = 500 * ch.level * (ch.level - 1); ch.skp = 0;
+    for (const k in ch.skills) { ch.skills[k].l = Math.max(1, Math.min(10, Math.floor(LV / 2.5) + 1)); ch.skills[k].m = Math.min(skillCap(ch.cls, k), 2); }
+    for (const sl in ch.eq) { const base = ch.eq[sl].id.replace(/\d$/, ''); if (ITEMS[base + tier]) ch.eq[sl] = mkItem(base + tier); }
+    for (const sl of ['helm', 'boots', 'gloves', 'cloak']) if (ITEMS[sl + tier]) ch.eq[sl] = mkItem(sl + tier);
+    for (const sp of SPELL_LIST) if (ch.skills[sp.school] && sp.lv <= 7 && sp.school !== 'light' && sp.school !== 'dark') ch.spells[sp.id] = 1;
+    dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch);
+  }
+  P_.gold = 1500; P_.food = 12; P_.lastTown = 'highspire'; G.visited.highspire = 1; G.visited.millhaven = 1;
+  for (const id of ['pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_blue', 'pot_blue']) giveItem(mkItem(id));
+  getMap('stonereach'); const out = DUNGEONS.bellstair.out; enterMap('stonereach', out.x, out.y, { noSave: 1 });
+  startQuest('sq_bell'); uiDirty = true;
+  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the doorway to go in. Pinch to see more of the climb.' : 'Step onto the doormat to go in. Use the mouse wheel or <kbd>-</kbd> to see more of the climb.') + '</p>', () => { autosave(); });
 }
 function startPlay() { G.mode = 'play'; $('title').hidden = true; $('title').innerHTML = ''; $('hud').hidden = false; $('log').innerHTML = ''; resizeView(); uiDirty = true; }
 function showEnding() {
@@ -3809,6 +4021,8 @@ function noise(dur, vol, freq, delay, q) {
   s.connect(f); f.connect(g); g.connect(MASTER); s.start(t); s.stop(t + dur + 0.02);
 }
 const SFX = {
+  bell: () => { tone(82, 5.5, 'sine', 0.3); tone(164.5, 4.2, 'sine', 0.14); tone(227, 3.2, 'sine', 0.08); tone(246, 3.6, 'triangle', 0.05); tone(443, 1.6, 'sine', 0.04); noise(0.08, 0.1, 900); },
+  fall: () => { tone(520, 0.8, 'sine', 0.07, 0.25); noise(0.25, 0.12, 300, 0.75); },
   click: () => tone(700, 0.04, 'square', 0.05), coin: () => { tone(1320, 0.07, 'square', 0.06); tone(1760, 0.12, 'square', 0.06, 1, 0.06); },
   swing: () => noise(0.12, 0.12, 2400, 0, 0.6), hit: () => { noise(0.1, 0.22, 700); tone(160, 0.1, 'square', 0.08, 0.5); }, miss: () => noise(0.09, 0.06, 4000),
   bow: () => { tone(520, 0.08, 'triangle', 0.1, 0.5); noise(0.06, 0.05, 3000); }, arrowhit: () => { noise(0.07, 0.16, 1500); tone(220, 0.06, 'square', 0.06, 0.6); },
@@ -3840,13 +4054,13 @@ const MOODS = {
   forest: { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 76, wave: 'triangle', dens: 0.6 }, coast: { root: 55, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 80, wave: 'sine', dens: 0.7 },
   desert: { root: 52, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 72, wave: 'square', dens: 0.55 }, swamp: { root: 46, scale: [0, 2, 3, 5, 7, 8], bpm: 58, wave: 'triangle', dens: 0.45 },
   snow: { root: 57, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 60, wave: 'sine', dens: 0.5 }, volcanic: { root: 45, scale: [0, 1, 3, 5, 6, 8, 10], bpm: 70, wave: 'sawtooth', dens: 0.5 },
-  shadow: { root: 44, scale: [0, 2, 3, 6, 7, 8], bpm: 52, wave: 'triangle', dens: 0.4 }, dungeon: { root: 43, scale: [0, 3, 5, 6, 7, 10], bpm: 56, wave: 'triangle', dens: 0.4 },
+  shadow: { root: 44, scale: [0, 2, 3, 6, 7, 8], bpm: 52, wave: 'triangle', dens: 0.4 }, dungeon: { root: 43, scale: [0, 3, 5, 6, 7, 10], bpm: 56, wave: 'triangle', dens: 0.4 }, spire: { root: 38, scale: [0, 1, 3, 6, 7], bpm: 38, wave: 'sine', dens: 0.22 },
 };
 let musTimer = null, musState = null;
 function musicFor(m) {
   if (musTimer) { clearInterval(musTimer); musTimer = null; }
   if (!AC || !G.opts.music) return;
-  const mood = MOODS[!m ? 'title' : m.outdoor ? (m.biome || 'meadow') : 'dungeon'] || MOODS.meadow;
+  const mood = MOODS[!m ? 'title' : m.mood ? m.mood : m.outdoor ? (m.biome || 'meadow') : 'dungeon'] || MOODS.meadow;
   const R = mulberry32(hashStr(m ? m.id : 'title'));
   musState = { mood, step: 0, next: AC.currentTime + 0.2, deg: 0, R, motif: Array.from({ length: 8 }, () => Math.floor(R() * 5) - 2) };
   musTimer = setInterval(musTick, 120);

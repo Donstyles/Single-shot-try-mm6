@@ -316,3 +316,119 @@ function genDungeon(def) {
   for (let k = 0; k < (def.traps || 0); k++) { const r = others[ri(0, others.length - 1)]; const p = freeIn(r, 0); if (p) { const i = p[1] * W + p[0]; if (!m.ev[i]) m.ev[i] = { type: 'trap', lvl: def.lvl || 1, kind: ['fire', 'poison', 'dart', 'shock'][ri(0, 3)] }; } }
   return m;
 }
+
+// ---------- the Bell Stair: a spire climbed by narrow causeways on its two visible faces ----------
+// The mountain rises toward the map's far corner. Each causeway ("leg") follows one contour of the mountain at a
+// fixed height, rounds the prow, and ends in a flight of steps up to the next one. Open-air rifts cut both faces
+// and are crossed by plank spans. Heights are in 8px levels, so the summit stands about a thousand pixels above
+// the door: far more than any screen shows at once.
+function genSpire(def) {
+  const why = {};
+  // try a number of layouts and keep the one with the most spans across open air
+  let best = null, good = 0;
+  for (let att = 0; att < 240 && good < 14; att++) { const m = buildSpire(def, (def.seed || 1) + att * 131, r => { why[r] = (why[r] || 0) + 1; return null; }); if (m) { good++; if (!best || m.spans > best.spans) best = m; } }
+  if (best) return best;
+  throw new Error('spire generation failed ' + JSON.stringify(why));
+}
+function buildSpire(def, seed, fail) {
+  const LEGS = 14, RISE = 7, RUN = RISE - 2, cTop = 16, cBot = cTop + 2 * (LEGS - 1), S = cBot + 13, m = newMap(def.id, S, S);
+  m.outdoor = false; m.name = def.name; m.signs = []; m.fix = new Uint8Array(S * S); m.tall = 1; m.vista = 1; m.amb = m.fog = '#0c0e17'; m.mood = 'spire';
+  const R = mulberry32(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const H0 = 50, legH = k => H0 + k * RISE, lane = k => cBot - 2 * k, topH = legH(LEGS), I = (x, y) => y * S + x;
+  // arm 0 is the face toward +y (tiles (c - a, c)), arm 1 the face toward +x (tiles (c, c - a)); a = distance from the prow
+  const at = (c, arm, a) => arm ? [c, c - a] : [c - a, c];
+  const bands = [[ri(19, 21), ri(32, 34)], [ri(23, 25), ri(36, 38)]];
+  const inBand = (arm, w) => bands[arm].some(lo => w >= lo && w <= lo + 2), nearBand = (arm, w) => bands[arm].some(lo => w >= lo - 1 && w <= lo + 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = I(x, y), c = Math.max(x, y), arm = x >= y ? 1 : 0, w = arm ? y : x, n = hash2(x, y, seed);
+    m.v[i] = (hash2(x, y, seed + 5) * 256) | 0;
+    if (c <= cTop - 2) { m.t[i] = T.PAVE; m.h[i] = topH; continue; }
+    if (c - w >= 4 && inBand(arm, w)) continue; // open air
+    m.t[i] = T.CRAG;
+    if (c > cBot) m.h[i] = H0 - 3 - (c - cBot - 1) * 4 - ((n * 3) | 0);
+    else { const j = cBot - c, k = j >> 1; m.h[i] = (j & 1) ? legH(k) + 1 + ((n * 3) | 0) : legH(k) - 1 - ((n * 3) | 0); }
+  }
+  // plan the climb
+  const legs = []; let arm = 0, a = 11; while (a > 5 && nearBand(0, cBot - a)) a--;
+  if (nearBand(0, cBot - a)) return fail('start');
+  const a0 = a;
+  for (let k = 0; k < LEGS; k++) {
+    const c = lane(k), sa = 1 - arm, opts = [];
+    for (let b = 2; b <= Math.min(13, c - RUN - 5) && opts.length < 4; b++) { let ok = true; for (let d = b; d <= b + RUN; d++) if (nearBand(sa, c - d)) ok = false; if (ok) opts.push(b); }
+    if (!opts.length) return fail('flight' + k);
+    const b = opts[ri(0, opts.length - 1)];
+    legs.push({ k, c, H: legH(k), arm, a, sa, b }); a = b + RUN - 2; arm = sa;
+  }
+  const order = []; let spans = 0;
+  const set = (x, y, t, h, k) => { const i = I(x, y); if (!m.t[i]) { t = T.BRIDGEX; spans++; } m.t[i] = t; m.h[i] = h; m.p[i] = 0; m.fix[i] = 5; order.push([x, y, k, t]); };
+  for (const L of legs) {
+    for (let d = L.a; d >= 0; d--) { const [x, y] = at(L.c, L.arm, d); set(x, y, T.PAVE, L.H, L.k); }
+    for (let d = 1; d <= L.b; d++) { const [x, y] = at(L.c, L.sa, d); set(x, y, T.PAVE, L.H, L.k); }
+    for (let q = 1; q <= RUN; q++) { const [x, y] = at(L.c, L.sa, L.b + q); set(x, y, T.STEP, L.H + q, L.k); }
+    const [ex, ey] = at(L.c, L.sa, L.b + RUN); set(L.sa ? ex - 1 : ex, L.sa ? ey : ey - 1, T.STEP, L.H + RUN + 1, L.k);
+    // a brazier on the scree behind the foot of each flight
+    const [bx, by] = at(L.c, L.sa, L.b), ti = I(L.sa ? bx - 1 : bx, L.sa ? by : by - 1); if (m.t[ti] === T.CRAG && !m.fix[ti]) { m.p[ti] = P.TORCH; m.fix[ti] = 1; }
+  }
+  if (spans < 6) return fail('spans' + spans); // at least four spans across open air
+  // landings: wider terraces beyond where some flights arrive
+  const rooms = [];
+  for (const L of legs) {
+    if (L.k % 3 !== 0) continue;
+    for (let len = 5; len >= 3; len--) {
+      const tiles = []; let ok = true;
+      for (let d = L.a + 1; d <= L.a + len && ok; d++) for (let dl = -1; dl <= 1; dl++) { const w = L.c - d, x = L.arm ? L.c + dl : w, y = L.arm ? w : L.c + dl; if (w < 4 || !m.t[I(x, y)] || m.fix[I(x, y)]) { ok = false; break; } tiles.push([x, y, dl]); }
+      if (!ok) continue;
+      for (const [x, y] of tiles) { const i = I(x, y); m.t[i] = T.PAVE; m.h[i] = L.H; m.p[i] = 0; m.fix[i] = 6; }
+      const xs = tiles.map(t => t[0]), ys = tiles.map(t => t[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
+      rooms.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, cx: (x0 + x1) >> 1, cy: (y0 + y1) >> 1, links: 1, k: L.k, tiles, back: tiles.filter(t => t[2] === -1), mid: tiles.filter(t => t[2] === 0) }); break;
+    }
+  }
+  if (rooms.length < 4 || rooms[0].k !== 0) return fail('rooms' + rooms.length + (rooms[0] ? rooms[0].k : 'x'));
+  // the summit: a paved court ringed by standing stones on its far sides
+  for (let q = 0; q <= cTop - 2; q += 2) { m.s[I(q, 0)] = 18; m.s[I(0, q)] = 18; }
+  const boss = { x: 2, y: 2, w: cTop - 4, h: cTop - 4, cx: 8, cy: 8, links: 1 };
+  // loose stones and spurs on the rock, bones on the causeways
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+    const i = I(x, y), r = hash2(x, y, seed + 77); if (m.p[i] || m.s[i]) continue;
+    if (m.t[i] === T.CRAG && !m.fix[i]) { if (r < 0.045) m.p[i] = P.SPIKE; else if (r < 0.075) m.p[i] = P.BOULDER; else if (r < 0.11) m.p[i] = P.ROCKS; }
+    else if (m.t[i] === T.PAVE && m.fix[i] === 6 && r < 0.12) m.p[i] = P.BONES;
+  }
+  // the way in and out
+  const st = at(cBot, 0, a0); m.start = st; m.ev[I(st[0], st[1])] = { type: 'exit' }; m.spawn.push({ k: 'stairs', x: st[0], y: st[1] });
+  // pilgrims' stones at the prow of five causeways, and one on the summit
+  const texts = def.steles || []; let sn = 0;
+  for (const L of legs) { if (L.k % 3 !== 0 || sn >= texts.length - 1) continue; const x = L.c - 1, y = L.c - 1, i = I(x, y); m.h[i] = L.H + 1; m.p[i] = 0; m.fix[i] = 1; m.spawn.push({ k: 'stele', id: def.id + '_s' + sn, n: sn++, x, y }); }
+  if (texts.length) m.spawn.push({ k: 'stele', id: def.id + '_s' + sn, n: texts.length - 1, x: 9, y: 4 });
+  m.spawn.push({ k: 'bell', id: def.id + '_bell', x: 5, y: 5 });
+  // the dead on the stair
+  const tbl = []; for (const [id, wgt] of def.mons) for (let k = 0; k < wgt; k++) tbl.push(id);
+  const taken = new Set([I(st[0], st[1])]), free = (x, y) => !taken.has(I(x, y)) && cheb(x, y, st[0], st[1]) > 6;
+  const flats = k => order.filter(o => o[2] === k && o[3] === T.PAVE);
+  for (const L of legs) {
+    // the first causeway is quiet, and the next two hold only those who must walk to reach you
+    const f = flats(L.k), n = !L.k ? 0 : 1 + (R() < 0.55 ? 1 : 0) + (L.k >= 9 && R() < 0.5 ? 1 : 0);
+    for (let q = 0; q < n; q++) for (let tries = 0; tries < 12; tries++) { const o = f[ri(0, f.length - 1)]; if (!free(o[0], o[1])) continue; taken.add(I(o[0], o[1])); m.spawn.push({ k: 'mon', id: L.k <= 2 ? tbl[0] : tbl[ri(0, tbl.length - 1)], x: o[0], y: o[1] }); break; }
+  }
+  let ci = 0;
+  rooms.forEach((r, n) => {
+    if (!n) return; // the first landing is a place to gather yourself
+    const cnt = 2 + (R() < 0.5 ? 1 : 0);
+    for (let q = 0; q < cnt; q++) { const o = r.mid[ri(0, r.mid.length - 1)]; if (taken.has(I(o[0], o[1]))) continue; taken.add(I(o[0], o[1])); m.spawn.push({ k: 'mon', id: tbl[ri(0, tbl.length - 1)], x: o[0], y: o[1] }); }
+    const c = r.back[r.back.length >> 1]; taken.add(I(c[0], c[1])); m.fix[I(c[0], c[1])] = 1;
+    m.spawn.push({ k: 'chest', id: def.id + '_c' + (ci++), x: c[0], y: c[1], tl: def.tl || 1 });
+    if (n === 2 || n === rooms.length - 1) { const f = r.back[0]; taken.add(I(f[0], f[1])); m.spawn.push({ k: 'font', id: def.id + '_font' + n, x: f[0], y: f[1] }); }
+  });
+  m.spawn.push({ k: 'mon', id: def.boss, x: boss.cx, y: boss.cy, boss: 1 });
+  for (const [gx, gy] of [[5, 10], [10, 5]]) m.spawn.push({ k: 'mon', id: def.guard || tbl[0], x: gx, y: gy });
+  m.spawn.push({ k: 'chest', id: def.id + '_boss', x: 4, y: 8, tl: (def.tl || 1) + 1, big: 1, items: def.bossChest || null });
+  m.spans = spans; m.rooms = rooms.concat([boss]); m.startRoom = rooms[0]; m.bossRoom = boss;
+  let lo = 1e9; for (let i = 0; i < S * S; i++) if (m.t[i] && m.h[i] < lo) lo = m.h[i];
+  m.zTop = topH + STRUCT[18].n + 4; m.zBot = lo - 2;
+  // the whole climb must be walkable from the door to the bell
+  { const seen = new Uint8Array(S * S), q = [I(st[0], st[1])]; seen[q[0]] = 1;
+    while (q.length) { const c = q.pop(), cx = c % S, cy = (c / S) | 0; for (let d = 0; d < 8; d++) { const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1]; if (!inMap(m, nx, ny)) continue; const ni = I(nx, ny); if (seen[ni] || !stepOK(m, cx, cy, nx, ny)) continue; seen[ni] = 1; q.push(ni); } }
+    if (!seen[I(boss.cx, boss.cy)]) return fail('summit');
+    // no short cuts: every flight must be the only way up from its causeway
+    for (const s of m.spawn) if (s.k === 'mon' && !seen[I(s.x, s.y)]) return fail('mon'); }
+  return m;
+}

@@ -76,6 +76,7 @@ const ARTIFACTS = {
   art_ogrefists: { name: 'Ogre Fists', base: 'gloves4', mods: { mig: 25 }, d: 'Crude gauntlets of terrible strength.' },
   art_shadowcloak: { name: 'Cloak of Dusk', base: 'cloak4', mods: { lck: 25, ac: 8, rmagic: 20 }, d: 'It drinks the light around you.' },
   art_phoenix: { name: 'Phoenix Pendant', base: 'amulet4', mods: { hp: 60, rfire: 30, per: 15 }, d: 'Warm as a living heart.' },
+  art_pilgrimbell: { name: "Pilgrim's Bell", base: 'amulet4', mods: { rall: 15, hp: 30, sp: 30 }, d: 'A small bronze bell that makes no sound. The dead keep their distance from it.' },
   art_archmage: { name: "Archmage's Signet", base: 'ring4', mods: { sp: 60, int: 15 }, d: 'Sealed a hundred great workings.' },
 };
 for (const k in ARTIFACTS) { const a = ARTIFACTS[k], b = ITEMS[a.base]; ITEMS[k] = Object.assign({}, b, { name: a.name, mods: a.mods, wspec: a.wspec, wp: a.p, art: 1, val: b.val * 4 + 3000, d: a.d }); }
