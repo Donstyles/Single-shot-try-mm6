@@ -96,8 +96,17 @@ balconies, wall-walks behind battlements, overhangs and clefts. It has a castle 
 three-storey ranges of stacked rooms with galleries and stairs, and a gallery in a wall; timber houses; a quarter of flat-roofed desert houses; and a cliff. Eight colour
 sets (meadow, autumn, snow, swamp, sandstone, desert, cavern, lava) recolour the same blocks, and trees, palms, cacti
 are assembled from the pack's bushes. The view turns in quarter turns, and rooms are cut open along the line of
-sight when the character is inside. Build it with `node concept/build.js`. The game itself still uses
-the height field.
+sight when the character is inside. The game itself still uses the height field.
+
+`concept/grand.html` is a second map on the same engine: a castle at the character's own scale, about 130 tiles
+square, where a tile is roughly a metre and a storey is eight cells. It has a moated outer curtain with corner
+towers, bastions and a gatehouse, a raised inner ward with its own wall, a keep of five storeys over a dungeon, a
+great hall over an undercroft, kitchens, a chapel, barracks and stables, with spiral and straight stairs joining
+every floor.
+
+Both pages are built by `node concept/build.js` from `concept/src`: `engine.js` is the shared block engine,
+`map_castle.js` and `map_grand.js` are the two maps, and `page_*.html` hold each page's text. The engine draws only
+the blocks on screen and skips any block that another hides on the view line, which is what lets the large map run.
 
 ## Building
 

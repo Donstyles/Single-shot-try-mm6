@@ -328,7 +328,8 @@ function buildAtlas() {
     cols.forEach(([tile, m, vary], v) => {
       const mt = MAT[m], tc = theme.cls[mt.cls], glow = mt.cls === 'fire' || (theme.glow && theme.glow.includes(mt.cls)), cover = theme.cover && si < 2 && theme.coverOn.includes(mt.cls);
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-        let c0 = tilePx(tile, x, y); if (!c0) continue; const part = y < edgeY(x) ? 0 : x < 16 ? 1 : 2;
+        // the pack's blocks leave a pixel open here and there along their seams; inside the block's outline those are closed from a neighbour
+        let c0 = tilePx(tile, x, y) || (mt.cls !== 'water' && y + 0.5 >= 8 + Math.abs(15.5 - x) / 2 && y < edgeY(x) + 8 && (tilePx(tile, x < 16 ? x + 1 : x - 1, y) || (y > 0 && tilePx(tile, x, y - 1)) || (y < 31 && tilePx(tile, x, y + 1)))); if (!c0) continue; const part = y < edgeY(x) ? 0 : x < 16 ? 1 : 2;
         c0 = recolor(recolor(c0, mt.spec), vary); if (tc) c0 = recolor(c0, tc.top || tc.side ? (part === 0 ? tc.top : tc.side) : tc); if (cover && part === 0) c0 = recolor(c0, theme.cover);
         const k = ((part * 32 + y) * nVar * 32 + v * 32 + x) * 4; for (let q = 0; q < 3; q++) o[k + q] = Math.max(0, Math.min(255, c0[q] * (glow ? 1 : sh[q] * amb[q]))); o[k + 3] = 255;
       }
@@ -452,10 +453,19 @@ const SL = new Uint8Array(N + W * D); // blocks sliced away: the upper storeys o
 // upper body, and, when she is under a roof, the whole room around her from knee height up: so parapets and the foot of a
 // front wall stay, and ceilings, upper storeys and anything else in the way give way.
 const COVER = []; for (const [a, b, cs] of [[0, 0, [-2, -1, 0, 1, 2]], [1, 0, [0, 1, 2]], [0, 1, [0, 1, 2]]]) for (const c of cs) COVER.push([a, b, c]);
-function computeCut() {
+// A block is hidden when another stands exactly in front of it on the view line: that one, or whatever covers it, fills the
+// same picture. HID holds this for every cell; the lines through blocks that the cut clears or restores are worked out again.
+const HID = new Uint8Array(N); let useHid = true;
+function hideLine(i) {
+  let x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); const k = Math.min(W - 1 - x, D - 1 - y, (H - 1 - z) >> 1); x += k; y += k; z += 2 * k; let h = 0;
+  for (; x >= 0 && y >= 0 && z >= 0; x--, y--, z -= 2) { const j = I(x, y, z); HID[j] = h; if (!h && V[j] && V[j] !== M.WATER && !FADE[j] && !SL[j]) h = 1; }
+}
+function computeCut() { const old = fadeList.concat(sliceList); cutBlocks(); for (const i of old) hideLine(i); for (const i of fadeList) hideLine(i); for (const i of sliceList) hideLine(i); }
+function cutBlocks() {
   for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; for (const i of sliceList) SL[i] = 0; fadeList = []; behindList = []; sliceList = []; indoors = false; if (whole) return;
-  const air = [], add = (x, y, z0, z1) => { for (let z = z0; z <= z1; z++) air.push(x, y, z); };
+  const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };   // from: how many tiles toward the eye the clearing starts
   add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
+  if (RM.ceiling) { add(hero.x, hero.y, hero.z, hero.z + 1, 2); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz, hero.fz + 1, 2); }   // her legs too, unless it is only the parapet beside her that covers them
   if (roofed(hero.x, hero.y, hero.z)) { // the room: roofed floor she could walk to, near her and near her level
     indoors = true; const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
     for (let n = 0; n < q.length && q.length < RM.cells; n++) { const [x, y, z] = q[n]; let top = z; while (top < z + 7 && top < H - 1 && !solid(x, y, top + 1)) top++; add(x, y, z + 1, top);
@@ -465,14 +475,15 @@ function computeCut() {
     // A real room, not just an arch or an eave: take the storeys above her off the whole building, so its plan shows.
     // The building is whatever solid stone above her ceiling hangs together with the ceiling of this room.
     // On a large map the cut is made at her own ceiling, so a high hall keeps its walls, and it stops a little beyond the room.
-    if (q.length >= 6) { let cut = hero.z + 5; const st = []; let bx0 = 0, by0 = 0, bx1 = W - 1, by1 = D - 1;
+    if (q.length >= (RM.sliceMin || 6)) { let cut = hero.z + 5; const st = []; let bx0 = 0, by0 = 0, bx1 = W - 1, by1 = D - 1;
       if (RM.ceiling) { let t = hero.z; while (t < H - 1 && !solid(hero.x, hero.y, t)) t++; cut = Math.max(cut, t); bx0 = W; by0 = D; bx1 = by1 = 0; for (const [x, y] of q) { bx0 = Math.min(bx0, x - RM.margin); by0 = Math.min(by0, y - RM.margin); bx1 = Math.max(bx1, x + RM.margin); by1 = Math.max(by1, y + RM.margin); } }
-      for (const [x, y] of q) for (let z = cut; z < H; z++) { const i = I(x, y, z); if (V[i] && !SL[i]) { SL[i] = 1; st.push(i); sliceList.push(i); break; } }
+      if (RM.ceiling) { for (let z = cut; z < H; z++) for (let y = Math.max(0, by0); y <= Math.min(D - 1, by1); y++) for (let x = Math.max(0, bx0); x <= Math.min(W - 1, bx1); x++) { const i = I(x, y, z); if (V[i] && V[i] !== M.WATER) { SL[i] = 1; sliceList.push(i); } } }
+      else for (const [x, y] of q) for (let z = cut; z < H; z++) { const i = I(x, y, z); if (V[i] && !SL[i]) { SL[i] = 1; st.push(i); sliceList.push(i); break; } }
       while (st.length) { const i = st.pop(), x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D));
         for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const nx = x + a, ny = y + b, nz = z + c; if (nx < bx0 || ny < by0 || nx > bx1 || ny > by1 || nx < 0 || ny < 0 || nx >= W || ny >= D || nz < cut || nz >= H) continue; const j = I(nx, ny, nz); if (!V[j] || SL[j] || V[j] === M.WATER) continue; SL[j] = 1; st.push(j); sliceList.push(j); } } }
   }
-  for (let n = 0; n < air.length; n += 3) { const x = air[n], y = air[n + 1], z = air[n + 2];
-    for (let k = 0; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
+  for (let n = 0; n < air.length; n += 4) { const x = air[n], y = air[n + 1], z = air[n + 2];
+    for (let k = air[n + 3]; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
       for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = 1; fadeList.push(i);
         for (const [px, py, pz] of [[cx - 1, cy, cz], [cx, cy - 1, cz], [cx, cy, cz - 1]]) if (px >= 0 && py >= 0 && pz >= 0) { const j = I(px, py, pz); if (!BEHIND[j]) { BEHIND[j] = 1; behindList.push(j); } } } } }
   // her own floor and the blocks under her are never cleared
@@ -484,6 +495,8 @@ function faceMask(x, y, z) { return (opaque(x, y, z + 1) ? 0 : 1) | (opaque(x, y
 function prepare() {
   for (let z = 0, i = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++, i++) MASK[i] = V[i] ? faceMask(x, y, z) : 0;
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { let t = 0; for (let z = H - 1; z >= 0; z--) if (V[I(x, y, z)]) { t = z; break; } colTop[y * W + x] = t; }
+  const step = 1 + W + 2 * W * D;   // the next cell toward the eye
+  for (let z = H - 1, i = N - 1; z >= 0; z--) for (let y = D - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--, i--) { if (x === W - 1 || y === D - 1 || z >= H - 2) { HID[i] = 0; continue; } const j = i + step; HID[i] = HID[j] || (V[j] && V[j] !== M.WATER && !FADE[j] && !SL[j]) ? 1 : 0; }
   markStairs(); wholeDirty = true;
 }
 // Every cell whose picture could fall in a rectangle of the world, in drawing order: far diagonals first, then upward, then
@@ -561,6 +574,7 @@ function draw() {
   let done = false; const later = [], heroNow = () => { drawHero(); for (let n = 0; n < later.length; n += 4) cell(later[n], later[n + 1], later[n + 2], later[n + 3]); done = true; };
   const far = whole ? 1e9 : 0;
   visit(cx - 48 - far, cx + VW + 16 + far, cy - 40 - far, cy + VH + 96 + far, s => { if (!done && s > depth) heroNow(); }, (i, x, y, z) => {
+    if (useHid && HID[i] && V[i] !== M.WATER && !(PROP[y * W + x] && PROPZ[y * W + x] === z)) return;   // nothing of it shows (a plant on it would stand clear)
     if (!done && ((x === hero.x && y === hero.y && z >= hero.z) || (x === hero.fx && y === hero.fy && z >= hero.fz && !(x === hero.x && y === hero.y)))) { later.push(i, x, y, z); return; }   // what stands over her own tile is drawn after her
     cell(i, x, y, z);
   });
@@ -620,7 +634,7 @@ const im = new Image(); im.onload = () => {
   setTheme(0); fit(); requestAnimationFrame(tick);
 };
 im.src = TILES_URL;
-window.__castle = { MAP, M, hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, turn: turnView, toView, get W() { return W; }, get D() { return D; }, get rot() { return ROT; }, H };
+window.__castle = { setHide: v => { useHid = v; wholeDirty = true; }, MAP, M, draw, visit, cam, hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, turn: turnView, toView, get W() { return W; }, get D() { return D; }, get rot() { return ROT; }, H };
 })();
 
 </script>

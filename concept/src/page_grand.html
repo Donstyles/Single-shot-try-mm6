@@ -1,0 +1,24 @@
+<title>The Grand Castle</title>
+<div class="wrap">
+  <header>
+    <h1>The Grand Castle</h1>
+    <p>A castle at the character&rsquo;s own scale, built on the block grid: a tile is about a metre across and every storey is eight cells high. A moated outer curtain with corner towers and a gatehouse, a raised inner ward with its own wall and towers, a keep of five storeys over a dungeon, a great hall over an undercroft, kitchens, a chapel, barracks and stables. Every room can be walked into.</p>
+  </header>
+
+  <section class="panel" aria-label="Stage">
+    <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The castle. Click or tap a floor to walk there."></canvas>
+      <div id="hud" aria-live="polite"><svg id="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f1a28" stroke="#382f47"/><g id="needle"><path d="M15 3 L19.5 16 L15 13.5 L10.5 16 Z" fill="#e8a13c"/><path d="M15 27 L18 16.5 L15 18 L12 16.5 Z" fill="#6c6078"/></g></svg><span id="level"></span></div></div>
+    <div class="row" id="themes"><h3>Colours</h3></div>
+    <div class="row" id="places"><h3>Go and look</h3></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. The needle points north as the view turns, and the label says which floor she is on. Each storey is a shade lighter than the one below, and steps are tinted. Indoors, the building is cut off above her floor, with the cut walls shown dark.</p></div>
+  </section>
+
+  <section class="notes">
+    <div><h4>The outer works</h4><p>The road crosses the moat on a stone bridge and passes under the gatehouse, which has a guard room either side of the passage, a winch room over it and a spiral stair to its roof. The outer curtain is three tiles thick with a walk behind battlements; a long stair climbs to it inside the south wall, each corner tower has a room on every storey round a spiral stair, and two bastions stand out into the moat. In the outer bailey are the barracks with a dormitory upstairs, the stables, a smithy, a storehouse, a well and a training yard.</p></div>
+    <div><h4>The inner ward</h4><p>A grand stair climbs a full storey to the inner gate. Inside stand the keep, with a guard hall, the lord&rsquo;s hall, a bedchamber, a library and a top chamber, one above another beside a stair hall, a dungeon below and a roof walk between four turrets; the great hall, two storeys high, with a dais, long tables, a minstrels&rsquo; gallery over the screens passage and an undercroft beneath that opens to the outer bailey by a cart tunnel; the kitchen with the solar above it; a chapel; a well and a hedged garden.</p></div>
+    <div><h4>Finding your way</h4><p>The buttons carry her to each place. Every storey is drawn a shade lighter than the one below, steps are tinted, and the label names her level. Indoors the storeys above her room are lifted off and the cut walls drawn dark, so the plan of the room shows; a high hall keeps its full walls. Turn the view to see the faces that look away.</p></div>
+  </section>
+
+  <footer>Blocks: 32 &times; 32 Pixel Isometric Tiles by scrabling, some recoloured here. Character: &ldquo;Viking F-1&rdquo; by LIJJ. A private concept page, on the same block engine as the first concept map.</footer>
+</div>
+
