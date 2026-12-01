@@ -232,19 +232,19 @@ function recolor(c, spec) {
 const SNOW = { mix: [236, 242, 250], k: 0.86 }, ASH = { mix: [70, 62, 66], k: 0.5 };
 const THEMES = [
   { name: 'Meadow', bg: '#0d1016', cls: {}, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
-  { name: 'Autumn', bg: '#14100c', amb: [1.04, 0.98, 0.9], cls: { ground: { top: { h: 70, s: 0.72, l: 0.96 } }, plant: { h: 30, s: 1.1 } }, plants: { flower: 0.02, tuft: 0.05, bush: 0.035, rock: 0.012, log: 0.012, tree: 0.04 }, trees: ['round', 'round2', 'round'], hue: [{ h: 28, s: 1.25, l: 1.05 }, { h: 8, s: 1.2 }, { h: 44, s: 1.3, l: 1.1 }, { h: 18, s: 1.2 }] },
-  { name: 'Snow', bg: '#0e131c', amb: [0.96, 1, 1.08], shades: [[0.74, 0.8, 1.0], [0.5, 0.54, 0.74]], cover: SNOW, coverOn: ['ground', 'soil', 'path', 'masonry', 'rock', 'roof', 'roof2', 'adobe', 'white', 'dome', 'plant', 'wood', 'cloth'],
+  { name: 'Autumn', bg: '#14100c', amb: [1.04, 0.98, 0.9], grass: { h: 64, s: 0.75, l: 0.98 }, cls: { ground: { top: { h: 70, s: 0.72, l: 0.96 } }, plant: { h: 30, s: 1.1 } }, plants: { flower: 0.02, tuft: 0.05, bush: 0.035, rock: 0.012, log: 0.012, tree: 0.04 }, trees: ['round', 'round2', 'round'], hue: [{ h: 28, s: 1.25, l: 1.05 }, { h: 8, s: 1.2 }, { h: 44, s: 1.3, l: 1.1 }, { h: 18, s: 1.2 }] },
+  { name: 'Snow', bg: '#0e131c', amb: [0.96, 1, 1.08], grass: { mix: [226, 234, 244], k: 0.78 }, shades: [[0.74, 0.8, 1.0], [0.5, 0.54, 0.74]], cover: SNOW, coverOn: ['ground', 'soil', 'path', 'masonry', 'rock', 'roof', 'roof2', 'adobe', 'white', 'dome', 'plant', 'wood', 'cloth'],
     cls: { ground: { side: { sa: 0.12, l: 0.9 } }, masonry: { s: 0.6, l: 1.05 }, rock: { sa: 0.1, l: 1.05 }, water: { h: 200, s: 0.4, l: 1.16 }, plant: { h: 150, s: 0.5, l: 0.8 } },
     plants: { flower: 0, tuft: 0.01, bush: 0.02, rock: 0.015, log: 0.008, tree: 0.04 }, trees: ['pine', 'pine', 'bare'], hue: [{ h: 150, s: 0.5, l: 0.85 }], snowy: 1 },
   { name: 'Swamp', bg: '#0b100c', amb: [0.9, 0.98, 0.86], cls: { ground: { top: { h: 86, s: 0.6, l: 0.74 }, side: { l: 0.6 } }, soil: { l: 0.6 }, path: { h: 40, s: 0.6, l: 0.66 }, water: { h: 92, sa: 0.42, l: 0.5 }, masonry: { h: 100, sa: 0.1, l: 0.8 }, rock: { h: 70, sa: 0.18, l: 0.7 }, plant: { h: 100, s: 0.75, l: 0.72 }, plaster: { l: 0.82 }, roof: { l: 0.75 }, roof2: { h: 150, l: 0.8 } },
     plants: { flower: 0.01, tuft: 0.09, bush: 0.05, rock: 0.008, log: 0.02, tree: 0.035, reed: 0.07 }, trees: ['bare', 'round2', 'willow'], hue: [{ h: 96, s: 0.7, l: 0.7 }, { h: 76, s: 0.6, l: 0.75 }] },
   { name: 'Sandstone', bg: '#15110b', amb: [1.04, 1, 0.94], cls: { masonry: { h: 37, sa: 0.36, l: 1.2 }, rock: { h: 28, sa: 0.42, l: 1.08 }, ground: { top: { h: 66, s: 0.7, l: 1.06 } }, roof2: { h: 16, sa: 0.5, l: 1.25 }, plant: { h: 82, s: 0.8 } },
     plants: { flower: 0.03, tuft: 0.04, bush: 0.025, rock: 0.015, log: 0.004, tree: 0.03 }, trees: ['cypress', 'palm', 'round'], hue: [{ h: 84, s: 0.8 }] },
-  { name: 'Desert', bg: '#17120a', amb: [1.06, 1.0, 0.9], cls: { ground: { top: { h: 42, sa: 0.5, l: 1.92 }, side: { h: 34, sa: 0.42, l: 1.5 } }, soil: { h: 34, sa: 0.42, l: 1.5 }, path: { h: 36, sa: 0.38, l: 1.42 }, masonry: { h: 38, sa: 0.34, l: 1.24 }, rock: { h: 20, sa: 0.5, l: 1.1 }, water: { h: 176, s: 1.1, l: 0.95 }, plant: { h: 70, s: 0.55, l: 0.95 }, plaster: { l: 1.05 }, roof2: { h: 16, sa: 0.5, l: 1.25 } },
+  { name: 'Desert', bg: '#17120a', amb: [1.06, 1.0, 0.9], grass: { h: 52, sa: 0.42, l: 1.25 }, cls: { ground: { top: { h: 42, sa: 0.5, l: 1.92 }, side: { h: 34, sa: 0.42, l: 1.5 } }, soil: { h: 34, sa: 0.42, l: 1.5 }, path: { h: 36, sa: 0.38, l: 1.42 }, masonry: { h: 38, sa: 0.34, l: 1.24 }, rock: { h: 20, sa: 0.5, l: 1.1 }, water: { h: 176, s: 1.1, l: 0.95 }, plant: { h: 70, s: 0.55, l: 0.95 }, plaster: { l: 1.05 }, roof2: { h: 16, sa: 0.5, l: 1.25 } },
     plants: { flower: 0.004, tuft: 0.02, bush: 0.012, rock: 0.03, log: 0.003, tree: 0.022, cactus: 0.02 }, trees: ['palm', 'palm', 'cypress'], hue: [{ h: 62, s: 0.5, l: 0.95 }, { h: 40, s: 0.5, l: 0.9 }] },
   { name: 'Cavern', bg: '#050507', amb: [0.74, 0.76, 0.92], shades: [[0.66, 0.68, 0.86], [0.4, 0.42, 0.6]], cls: { ground: { top: { h: 250, sa: 0.12, l: 0.92 }, side: { h: 250, sa: 0.1, l: 0.8 } }, soil: { h: 250, sa: 0.1, l: 0.8 }, path: { h: 30, sa: 0.12, l: 0.8 }, rock: { h: 250, sa: 0.12, l: 0.8 }, water: { h: 182, s: 1.2, l: 0.7 }, plant: { h: 280, s: 0.6, l: 0.7 }, masonry: { l: 0.9 } }, glow: ['water'],
     plants: { flower: 0, tuft: 0, bush: 0.01, rock: 0.04, log: 0, tree: 0, shroom: 0.05 }, trees: [], hue: [{ h: 280, s: 0.6, l: 0.7 }] },
-  { name: 'Lava hell', bg: '#120606', amb: [1.12, 0.9, 0.84], shades: [[0.78, 0.62, 0.64], [0.56, 0.36, 0.38]], cls: { ground: { top: { h: 4, sa: 0.22, l: 0.42 }, side: { h: 8, sa: 0.5, l: 0.5 } }, soil: { h: 8, sa: 0.5, l: 0.5 }, path: { h: 16, sa: 0.5, l: 0.6 }, rock: { h: 6, sa: 0.34, l: 0.62 }, water: { h: 24, sa: 1, l: 1.04 }, masonry: { h: 340, sa: 0.12, l: 0.82 }, plaster: { h: 10, sa: 0.2, l: 0.6 }, roof: { l: 0.6 }, roof2: { h: 300, l: 0.6 }, plant: { h: 20, sa: 0.2, l: 0.4 }, adobe: { h: 12, l: 0.6 }, white: { h: 12, sa: 0.12, l: 0.58 }, dome: { h: 8, sa: 0.7, l: 0.7 }, wood: { l: 0.55 } }, glow: ['water'],
+  { name: 'Lava hell', bg: '#120606', amb: [1.12, 0.9, 0.84], grass: { h: 14, sa: 0.3, l: 0.5 }, shades: [[0.78, 0.62, 0.64], [0.56, 0.36, 0.38]], cls: { ground: { top: { h: 4, sa: 0.22, l: 0.42 }, side: { h: 8, sa: 0.5, l: 0.5 } }, soil: { h: 8, sa: 0.5, l: 0.5 }, path: { h: 16, sa: 0.5, l: 0.6 }, rock: { h: 6, sa: 0.34, l: 0.62 }, water: { h: 24, sa: 1, l: 1.04 }, masonry: { h: 340, sa: 0.12, l: 0.82 }, plaster: { h: 10, sa: 0.2, l: 0.6 }, roof: { l: 0.6 }, roof2: { h: 300, l: 0.6 }, plant: { h: 20, sa: 0.2, l: 0.4 }, adobe: { h: 12, l: 0.6 }, white: { h: 12, sa: 0.12, l: 0.58 }, dome: { h: 8, sa: 0.7, l: 0.7 }, wood: { l: 0.55 } }, glow: ['water'],
     plants: { flower: 0, tuft: 0.006, bush: 0.012, rock: 0.04, log: 0.01, tree: 0.025, ember: 0.03 }, trees: ['bare'], hue: [{ h: 20, sa: 0.2, l: 0.38 }] },
 ];
 let theme = THEMES[0];
@@ -276,11 +276,12 @@ function buildAtlas() {
 // Plants are small pictures 64 wide and 104 high, standing on the point (32, 96). Most are pack tiles restacked and
 // recoloured; trunks, cacti and mushrooms are drawn here.
 const PW = 64, PH = 104;
+const isGreen = ([r, g, b]) => g > r * 1.06 && g > b * 1.12 && g - Math.min(r, b) > 14; // grass and leaves in the pack are the only strongly green things
 function plantCanvas(build, glow) {
   const shades = [BASE_SHADES[0], ...(theme.shades || BASE_SHADES.slice(1))], amb = theme.amb || [1, 1, 1], base = document.createElement('canvas'); base.width = PW; base.height = PH; const g = base.getContext('2d'); g.imageSmoothingEnabled = false;
-  const tile = (t, dx, dy, spec, sx = 1, sy = 1) => {
+  const tile = (t, dx, dy, spec, sx = 1, sy = 1, gspec) => { // gspec, when given, repaints only the green of the tile: the grass a log lies in, a flower's leaves
     const c = document.createElement('canvas'); c.width = c.height = 32; const q = c.getContext('2d'), id = q.createImageData(32, 32);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { let p = tilePx(t, x, y); if (!p) continue; p = recolor(p, spec); const k = (y * 32 + x) * 4; id.data[k] = p[0]; id.data[k + 1] = p[1]; id.data[k + 2] = p[2]; id.data[k + 3] = 255; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { let p = tilePx(t, x, y); if (!p) continue; p = gspec !== undefined && isGreen(p) ? recolor(p, gspec) : recolor(p, spec); const k = (y * 32 + x) * 4; id.data[k] = p[0]; id.data[k + 1] = p[1]; id.data[k + 2] = p[2]; id.data[k + 3] = 255; }
     q.putImageData(id, 0, 0); const w = Math.round(32 * sx), h = Math.round(32 * sy); g.drawImage(c, 32 - w / 2 + dx, 96 - 24 * sy + dy + (32 * sy - h), w, h);
   };
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(32 + x, 96 + y, w, h); };
@@ -303,19 +304,19 @@ const shroom = (cap, light2) => (t, px) => { px(-1, -7, 3, 7, '#d8d0e0'); px(1, 
 const ember = (t, px) => { px(-3, -3, 7, 3, '#3a1c18'); px(-2, -5, 5, 2, '#ff8a2a'); px(-1, -7, 3, 2, '#ffd35a'); px(0, -9, 1, 2, '#fff2a8'); px(-4, -2, 2, 1, '#ff5a1a'); px(3, -2, 2, 1, '#ff5a1a'); };
 let KIND = {}; // kind -> { list of plant pictures, blocking }
 function buildPlants() {
-  PLANT = []; KIND = {}; const P = theme.cls.plant, hues = theme.hue || [null];
+  PLANT = []; KIND = {}; const P = theme.cls.plant, hues = theme.hue || [null], GR = theme.grass !== undefined ? theme.grass : P; // GR: what the biome does to grass around things
   const add = (kind, block, build, glow) => { (KIND[kind] = KIND[kind] || { list: [], block }).list.push(PLANT.length); PLANT.push(plantCanvas(build, glow)); };
-  for (const f of [41, 42, 44, 46, 47]) add('flower', false, t => t(f, 0, 0, theme.name === 'Autumn' ? null : P));
+  for (const f of [41, 42, 44, 46, 47]) add('flower', false, t => t(f, 0, 0, null, 1, 1, GR));
   for (const f of [43, 45]) add('tuft', false, t => t(f, 0, 0, P));
   for (const b of [29, 30, 31, 32, 33, 35]) for (const hue of hues) add('bush', true, t => t(b, 0, 0, hue || P));
-  for (const r of [64, 65, 67, 54, 55, 58]) add('rock', true, t => t(r, 0, 0, theme.cls.rock && r < 60 ? theme.cls.rock : r >= 60 ? theme.cls.masonry : null));
-  for (const l of [48, 49, 50, 52]) add('log', true, t => t(l, 0, 0, theme.cls.wood));
+  for (const r of [64, 65, 67, 54, 55, 58]) add('rock', true, t => t(r, 0, 0, theme.cls.rock && r < 60 ? theme.cls.rock : r >= 60 ? theme.cls.masonry : null, 1, 1, GR));
+  for (const l of [48, 49, 50, 52]) add('log', true, t => t(l, 0, 0, theme.cls.wood, 1, 1, GR));
   for (const name of theme.trees) for (const hue of hues) add('tree', true, TREES[name](hue));
   add('reed', false, t => { t(36, 0, 0, { h: 70, s: 0.7, l: 0.9 }, 0.9, 1.4); }); add('reed', false, t => { t(36, -4, 0, { h: 84, s: 0.6, l: 0.8 }, 0.7, 1.2); t(36, 5, 2, { h: 60, s: 0.7 }, 0.6, 1.5); });
   add('cactus', true, cactus); add('cactus', true, (t, px) => { cactus(t, (x, y, w, h, c) => px(Math.round(x * 0.7), Math.round(y * 0.7), Math.max(1, Math.round(w * 0.7)), Math.max(1, Math.round(h * 0.7)), c)); });
   add('shroom', false, shroom('#3ad6c8', '#b8fff4'), true); add('shroom', false, shroom('#b06cf0', '#ead0ff'), true); add('shroom', true, (t, px) => { shroom('#48c0f0', '#d0f4ff')(t, (x, y, w, h, c) => px(x * 2, y * 2, w * 2, h * 2, c)); }, true);
   add('ember', false, ember, true);
-  for (const p of [50, 48, 49, 65, 67]) add('yard' + p, true, t => t(p, 0, 0, p < 60 ? theme.cls.wood : theme.cls.masonry));
+  for (const p of [50, 48, 49, 65, 67]) add('yard' + p, true, t => t(p, 0, 0, p < 60 ? theme.cls.wood : theme.cls.masonry, 1, 1, GR));
 }
 // what grows where, for the current colour set
 function scatter() {
@@ -507,6 +508,6 @@ const im = new Image(); im.onload = () => {
   setTheme(0); fit(); requestAnimationFrame(tick);
 };
 im.src = TILES_URL;
-window.__castle = { hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, setWhole: v => { if (whole !== v) $('whole').click(); }, W, D, H };
+window.__castle = { hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, W, D, H };
 })();
 </script>
