@@ -92,10 +92,11 @@ Opening `index.html` straight from disk still works; only the install and offlin
 
 `concept/castle.html` is a proof of concept for the next look of the world: one map built from stacked half-height
 blocks instead of one height per tile, so walls can have full-height doorways, passages inside them, recessed
-balconies, wall-walks behind battlements, overhangs and clefts. It has a castle with towers, a gatehouse, a keep, a
-cloister and a gallery in a wall; timber houses; a quarter of flat-roofed desert houses; and a cliff. Eight colour
+balconies, wall-walks behind battlements, overhangs and clefts. It has a castle with towers, a gatehouse, a keep, two
+three-storey ranges of stacked rooms with galleries and stairs, and a gallery in a wall; timber houses; a quarter of flat-roofed desert houses; and a cliff. Eight colour
 sets (meadow, autumn, snow, swamp, sandstone, desert, cavern, lava) recolour the same blocks, and trees, palms, cacti
-and mushrooms are assembled from the pack's bushes. Build it with `node concept/build.js`. The game itself still uses
+are assembled from the pack's bushes. The view turns in quarter turns, and rooms are cut open along the line of
+sight when the character is inside. Build it with `node concept/build.js`. The game itself still uses
 the height field.
 
 ## Building

@@ -38,12 +38,12 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Walls that would hide her turn see-through around her.</p></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Whatever stands between the view and her, or the room she is in, turns see-through.</p></div>
   </section>
 
   <section class="notes">
-    <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a cloister under the wall-walk, a gallery inside the thickness of a wall, and battlements you walk behind. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
-    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
+    <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a gallery inside the thickness of a wall, and battlements you walk behind. Two ranges line the courtyard, three storeys each with rooms above rooms: an arcade under a hall with an inner balcony under a chamber, and store rooms under gallery rooms under a high hall, joined by galleries on corbels and stairs inside. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
+    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. When she is under a roof, the page finds the room around her, stopping at doorways, and clears every block on the line of sight to it: front walls down to a low footing, the floors above, and anything else in the way. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
     <div><h4>What adopting it means</h4><p>The game stores one height per tile today, which is why it has no doorways or overhangs. Moving it to this grid touches map generation, walking, line of sight and the picking of tiles. This page is the look and the walking, to judge before that work.</p></div>
   </section>
 
@@ -132,21 +132,42 @@ function buildMap() {
   for (const y of [12, 16]) for (const z of [3, 4, 9, 10]) SLIT[I(24, y, z)] |= 2;
   for (const x of [18, 22]) for (const z of [9, 10]) SLIT[I(x, 17, z)] |= 1;
 
-  // ---- cloister under a terrace ----
-  box(25, 10, 7, 32, 11, 7, M.SLAB); box(25, 11, 8, 32, 11, 8, M.SLAB);
-  for (let x = 25; x <= 32; x += 2) { box(x, 11, G, x, 11, 6, M.STONE); if (x < 32) ARCH[I(x + 1, 11, 6)] = 3; }
-
   // ---- stairs up the keep: an outer flight on piers with an arch before the door, then steps let into the wall, up to the roof ----
   for (let i = 0; i < 6; i++) { const x = 24 - i, top = 2 + i; if (x !== 20) box(x, 19, G, x, 19, top, M.STONE); set(x, 19, top, M.SLAB); }
   ARCH[I(20, 19, 5)] = 3; box(17, 19, G, 18, 19, 7, M.STONE); box(17, 19, 7, 18, 19, 7, M.SLAB);
   for (let i = 0; i < 7; i++) { set(17 + i, 18, 8 + i, M.SLAB); set(17 + i, 18, 7 + i, M.STONE); }
   for (const z of [15, 16, 17]) set(23, 17, z, 0);
-  // ---- stairs along the keep's side up to the terrace over the cloister ----
+  // ---- stairs along the keep's side up to the hall of the north range ----
   for (let i = 0; i < 6; i++) { box(25, 17 - i, G, 25, 17 - i, 2 + i, M.STONE); set(25, 17 - i, 2 + i, M.SLAB); }
-  set(25, 11, 8, 0);
 
-  // ---- steps from the courtyard to the wall-walk ----
-  for (let i = 0; i < 6; i++) { box(33, 20 - i, G, 33, 20 - i, 2 + i, M.STONE); set(33, 20 - i, 2 + i, M.SLAB); }
+  // ---- north range: an arcade on the courtyard, a hall with an inner balcony above it, a chamber above that ----
+  box(26, 10, 7, 32, 14, 7, M.SLAB); for (const x of [26, 29, 32]) set(x, 14, 6, M.STONE);                 // first floor, carried out one tile as a balcony on corbels
+  for (const x of [26, 28, 30, 32]) box(x, 13, G, x, 13, 6, M.STONE); for (const x of [27, 29, 31]) ARCH[I(x, 13, 6)] = 3;   // the arcade
+  for (let x = 26; x <= 32; x++) if (x !== 28) { set(x, 14, 8, M.STONE); set(x, 14, 9, M.SLAB); }             // balcony parapet, with a gap where the east gallery joins
+  for (const x of [26, 29, 32]) box(x, 13, 8, x, 13, 12, M.STONE);                                          // posts of the open hall
+  box(32, 10, 8, 32, 12, 12, M.STONE); box(26, 8, 10, 32, 8, 12, M.STONE); for (const x of [28, 30]) for (const z of [10, 11]) SLIT[I(x, 8, z)] |= 4;   // end wall; the wall-walk behind is closed in
+  box(26, 8, 13, 32, 13, 13, M.SLAB);                                                                       // second floor
+  for (let i = 0; i < 6; i++) { box(26 + i, 10, 8, 26 + i, 10, 8 + i, M.STONE); set(26 + i, 10, 8 + i, M.SLAB); } box(26, 10, 13, 30, 10, 13, 0);   // stair up through it
+  box(26, 8, 14, 32, 13, 18, M.KEEP); box(27, 9, 14, 31, 12, 18, 0); for (const x of [28, 30]) { box(x, 13, 15, x, 13, 17, 0); ARCH[I(x, 13, 17)] = 3; }   // the chamber and its windows
+  box(26, 8, 19, 32, 13, 19, M.SLAB); for (let x = 26; x <= 32; x++) for (let y = 8; y <= 13; y++) if (x === 26 || x === 32 || y === 8 || y === 13) { set(x, y, 20, M.KEEP); set(x, y, 21, M.KEEP); if ((x + y) & 1) set(x, y, 22, M.SLAB); }
+
+  // ---- east range: three store rooms, rooms above them behind a gallery, a hall above those behind an upper gallery ----
+  box(28, 15, G, 33, 27, 18, M.STONE);                                                                      // the block, then hollowed storey by storey
+  for (const [y0, y1] of [[16, 18], [20, 22], [24, 26]]) { box(29, y0, G, 33, y1, 6, 0); box(29, y0, 1, 33, y1, 1, M.DIRT); }   // store rooms
+  for (const y of [17, 21, 25]) { box(28, y, G, 28, y, 5, 0); ARCH[I(28, y, 5)] = 192; }                     // their doors on the courtyard
+  box(27, 15, 7, 33, 27, 7, M.SLAB); for (const y of [15, 19, 23, 27]) set(27, y, 6, M.STONE);               // first floor and the gallery carried on corbels
+  for (let y = 15; y <= 27; y++) { set(27, y, 8, M.STONE); set(27, y, 9, M.SLAB); }                          // gallery parapet
+  box(28, 15, 8, 28, 27, 12, 0);                                                                            // the gallery itself
+  for (const [y0, y1] of [[16, 18], [20, 22], [24, 26]]) box(30, y0, 8, 32, y1, 12, 0);                      // rooms
+  for (const y of [17, 20]) { box(29, y, 8, 29, y, 11, 0); ARCH[I(29, y, 11)] = 192; } box(31, 23, 8, 31, 23, 11, 0);   // their doors on the gallery; the end room opens off the middle one
+  box(33, 17, 8, 33, 17, 11, 0); ARCH[I(33, 17, 11)] = 12; for (const y of [21, 25]) { box(33, y, 9, 33, y, 11, 0); ARCH[I(33, y, 11)] = 12; }   // a door to the wall-walk, and windows over it
+  box(27, 15, 13, 33, 27, 13, M.SLAB); for (let y = 15; y <= 27; y++) { set(27, y, 14, M.STONE); set(27, y, 15, M.SLAB); }   // second floor, upper gallery and its parapet
+  for (let i = 0; i < 6; i++) { box(28, 21 + i, 8, 28, 21 + i, 8 + i, M.STONE); set(28, 21 + i, 8 + i, M.SLAB); } box(28, 21, 13, 28, 25, 13, 0);   // stair up the end of the gallery; its head opens into the hall
+  box(28, 15, 14, 28, 27, 18, 0); box(30, 16, 14, 32, 26, 18, 0);                                            // upper gallery, and the hall
+  for (const y of [18, 26]) { box(29, y, 14, 29, y, 17, 0); ARCH[I(29, y, 17)] = 192; }
+  for (const y of [17, 20, 23]) { box(33, y, 15, 33, y, 17, 0); ARCH[I(33, y, 17)] = 12; }
+  box(28, 15, 19, 33, 27, 19, M.SLAB); for (let x = 28; x <= 33; x++) for (let y = 15; y <= 27; y++) if (x === 28 || x === 33 || y === 15 || y === 27) { set(x, y, 20, M.STONE); set(x, y, 21, M.STONE); if ((x + y) & 1) set(x, y, 22, M.SLAB); }
+  box(28, 15, 14, 28, 15, 18, 0); box(28, 15, 8, 28, 15, 12, 0); set(28, 14, 8, 0); set(28, 14, 9, 0);       // the galleries open at the north end onto the balcony
 
   // ---- timber houses: stone footing, plaster between posts, a pitched roof with eaves ----
   const house = (x0, y0, x1, y1, top, ridgeAlongX, roof) => {
@@ -215,7 +236,7 @@ function turn() {
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const j = (W - 1 - x) * nW + y; nP[j] = PROP[y * W + x]; nZ[j] = PROPZ[y * W + x]; }
   [hero.x, hero.y] = [hero.y, W - 1 - hero.x]; hero.fx = hero.x; hero.fy = hero.y;
   V = nV; SLIT = nS; ARCH = nA; PROP = nP; PROPZ = nZ; W = nW; D = nD; ROT = (ROT + 1) & 3;
-  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); fadeList = []; prepare(); cam.snap = true;
+  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); fadeList = []; behindList = []; cutKey = ''; prepare(); cam.snap = true;
 }
 // a place given in the map's own coordinates, as it lies in the current view
 function toView(x, y) { let w = W0, d = D0; for (let r = 0; r < ROT; r++) { [x, y] = [y, w - 1 - x]; [w, d] = [d, w]; } return [x, y]; }
@@ -319,7 +340,7 @@ const TREES = {
   round: (hue) => (t, px) => { trunk(px, 18); t(31, 0, -15, hue); t(29, 0, -27, hue); },
   round2: (hue) => (t, px) => { trunk(px, 14); t(32, -5, -11, hue, 0.8, 0.8); t(30, 6, -13, hue, 0.8, 0.8); t(29, 0, -22, hue); },
   pine: (hue) => (t, px) => { trunk(px, 8, ['#4a3324', '#33221a', '#5f4330']); const s = recolor.bind(null); for (const [dy, sc] of [[-5, 1], [-15, 0.82], [-25, 0.62], [-34, 0.42]]) t(34, 0, dy, hue ? { ...hue, l: (hue.l || 1) * 0.9 } : { l: 0.9 }, sc, 0.9); },
-  palm: (hue) => (t, px, piece) => { let x = 0; for (let i = 0; i < 8; i++) { x = Math.round(Math.sin(i / 7 * 1.15) * 5) - 3; piece(52, 14, 14, 9, 8, x - (i ? 0 : 1), -6 - i * 5, i ? 5 : 7, 6, { l: 0.86, s: 1.1 }); } const f = { h: 96, s: 0.9, l: 0.95 }; t(36, x + 3, -32, f, 1.25, 1); t(45, x + 3, -38, f, 1.2, 1); t(43, x + 4, -34, f, 1.1, 0.9); },
+  palm: (hue) => (t, px, piece) => { let x = 0; for (let i = 0; i < 8; i++) { x = Math.round(Math.sin(i / 7 * 1.15) * 5) - 3; piece(52, 14, 14, 8, 8, x - (i ? 0 : 1), -6 - i * 5, i ? 5 : 7, 6, { l: 0.86, s: 1.1 }); } const f = { h: 96, s: 0.9, l: 0.95 }; t(36, x + 3, -32, f, 1.25, 1); t(45, x + 3, -38, f, 1.2, 1); t(43, x + 4, -34, f, 1.1, 0.9); },
   willow: (hue) => (t, px) => { trunk(px, 16); const w = { ...(hue || {}), l: 0.85 }; t(29, 0, -22, w); t(36, -8, -8, w, 0.8, 1.2); t(36, 8, -8, w, 0.8, 1.2); t(36, 0, -12, w, 0.9, 1.2); },
 };
 let KIND = {}; // kind -> { list of plant pictures, blocking }
@@ -401,7 +422,31 @@ function place(x, y, z) { hero.x = hero.fx = x; hero.y = hero.fy = y; hero.z = h
 const stage = $('stage'), ctx = stage.getContext('2d');
 const cam = { x: 0, y: 0, snap: true }; let whole = false, VW = 480, VH = 280;
 let ORDER = [], MASK = new Uint8Array(N);
-const FADE = new Uint8Array(N); let fadeList = [];
+const FADE = new Uint8Array(N), BEHIND = new Uint8Array(N); let fadeList = [], behindList = [], cutKey = '', indoors = false;
+// The view looks down the diagonal: a cell at (x+k, y+k, z+2k) lies exactly in front of (x, y, z) on screen, and its
+// neighbours half cover it. To show a piece of air, every block along that line is cleared. The air to show is her own
+// upper body, and, when she is under a roof, the whole room around her from knee height up: so parapets and the foot of a
+// front wall stay, and ceilings, upper storeys and anything else in the way give way.
+const COVER = []; for (const [a, b, cs] of [[0, 0, [-2, -1, 0, 1, 2]], [1, 0, [0, 1, 2]], [0, 1, [0, 1, 2]]]) for (const c of cs) COVER.push([a, b, c]);
+function computeCut() {
+  for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; fadeList = []; behindList = []; indoors = false; if (whole) return;
+  const air = [], add = (x, y, z0, z1) => { for (let z = z0; z <= z1; z++) air.push(x, y, z); };
+  add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
+  if (roofed(hero.x, hero.y, hero.z)) { // the room: roofed floor she could walk to, near her and near her level
+    indoors = true; const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
+    for (let n = 0; n < q.length && q.length < 220; n++) { const [x, y, z] = q[n]; let top = z; while (top < z + 7 && top < H - 1 && !solid(x, y, top + 1)) top++; add(x, y, z + 1, top);
+      for (const d of Object.values(DIRS)) { const nz = stepFrom(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > 9 || Math.abs(ny - hero.y) > 9 || Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
+        if (solid(nx + d[1], ny + d[0], nz + 1) && solid(nx - d[1], ny - d[0], nz + 1)) { add(nx, ny, nz + 1, nz + HEAD - 1); continue; }   // a doorway: shown, but the room ends here
+        q.push([nx, ny, nz]); } }
+  }
+  for (let n = 0; n < air.length; n += 3) { const x = air[n], y = air[n + 1], z = air[n + 2];
+    for (let k = 0; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
+      for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = 1; fadeList.push(i);
+        for (const [px, py, pz] of [[cx - 1, cy, cz], [cx, cy - 1, cz], [cx, cy, cz - 1]]) if (px >= 0 && py >= 0 && pz >= 0) { const j = I(px, py, pz); if (!BEHIND[j]) { BEHIND[j] = 1; behindList.push(j); } } } } }
+  // her own floor and the blocks under her are never cleared
+  for (const [x, y, z] of [[hero.x, hero.y, hero.z], [hero.fx, hero.fy, hero.fz]]) for (let zz = 0; zz < z; zz++) FADE[I(x, y, zz)] = 0;
+  fadeList = fadeList.filter(i => FADE[i]);
+}
 const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i]; };   // water sits low in its cell, so the banks behind it still show
 function faceMask(x, y, z) { return (opaque(x, y, z + 1) ? 0 : 1) | (opaque(x, y + 1, z) ? 0 : 2) | (opaque(x + 1, y, z) ? 0 : 4); }
 function prepare() {
@@ -427,14 +472,9 @@ function draw() {
   else { const tx = wx - VW / 2, ty = wy - 20 - VH / 2; if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; } else { cam.x += (tx - cam.x) * 0.1; cam.y += (ty - cam.y) * 0.1; } }
   const cx = Math.round(cam.x), cy = Math.round(cam.y), ux = Math.round(wx) - cx, uy = Math.round(wy) - cy;
   const depth = Math.max(hero.fx + hero.fy, hero.x + hero.y), feet = Math.min(hero.fz, hero.z), bx = Math.round(hx), by = Math.round(hy);
-  // walls that stand between her and the view, where they would cover her: these are drawn see-through at the end
-  for (const i of fadeList) FADE[i] = 0; fadeList = [];
-  if (!whole) for (let y = by - 1; y <= by + 12; y++) for (let x = bx - 1; x <= bx + 12; x++) {
-    if (x < 0 || y < 0 || x >= W || y >= D) continue; const own = (x === hero.x && y === hero.y) || (x === hero.fx && y === hero.fy);
-    if (!(x + y > depth || own) || colTop[y * W + x] < feet + 3) continue;
-    const sx = (x - y) * 16 - cx; if (sx + 30 < ux - 17 || sx + 2 > ux + 17) continue;
-    for (let z = own ? (x === hero.x && y === hero.y ? hero.z : hero.fz) + HEAD : feet; z < H; z++) { const i = I(x, y, z); if (!V[i] || V[i] === M.WATER) continue; const sy = (x + y) * 8 - z * 8 - cy; if (sy + 32 < uy - 44 || sy + 8 > uy + 4) continue; FADE[i] = 1; fadeList.push(i); }
-  }
+  // what stands between the view and her, or the room she is in: worked out when she changes tile, drawn see-through at the end
+  const key = whole ? 'whole' : [hero.x, hero.y, hero.z, hero.fx, hero.fy, hero.fz, ROT].join();
+  if (key !== cutKey) { cutKey = key; computeCut(); }
   const cell = i => {
     const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)), sx = (x - y) * 16 - cx, sy = (x + y) * 8 - z * 8 - cy;
     if (sx < -48 || sy < -40 || sx > VW + 16 || sy > VH + 96) return;
@@ -447,7 +487,7 @@ function draw() {
       return;
     }
     if (FADE[i]) return;
-    const near = !whole && x >= bx - 3 && x <= bx + 13 && y >= by - 3 && y <= by + 13, mask = near ? faceMask(x, y, z) : MASK[i]; if (!mask) return;
+    const mask = BEHIND[i] ? faceMask(x, y, z) : MASK[i]; if (!mask) return;   // a block behind a cleared one shows faces it normally hides
     faces(ctx, i, x, y, z, sx, sy, mask);
   };
   const faces = (g, i, x, y, z, sx, sy, mask) => {
@@ -480,7 +520,7 @@ function draw() {
     if (GHOST.width !== VW || GHOST.height !== VH) { GHOST.width = VW; GHOST.height = VH; } const g = GHOST.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, VW, VH);
     fadeList.sort((a, b) => { const ax = a % W, ay = Math.floor(a / W) % D, bx2 = b % W, by2 = Math.floor(b / W) % D; return (ax + ay) - (bx2 + by2) || a - b; });
     for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
-    ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
+    ctx.globalAlpha = indoors ? 0.2 : 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
   }
   if (snapT > 0 && SNAP.width === stage.width) { ctx.globalAlpha = snapT; ctx.drawImage(SNAP, 0, 0); ctx.globalAlpha = 1; }   // the view before the turn, fading out
 }
@@ -499,7 +539,7 @@ function pick(px, py) {
 }
 
 // ================= input and loop =================
-const PLACES = [['The gate', 21, 39, 2, 1, 1], ['Courtyard', 26, 23, 2, 1, 0], ['Cloister', 28, 10, 2, 0, 0], ['Gallery in the wall', 14, 18, 5, 0, 0], ['Wall-walk', 34, 14, 8, 0, 1], ['Tower top', 35, 29, 14, 0, 0],
+const PLACES = [['The gate', 21, 39, 2, 1, 1], ['Courtyard', 24, 23, 2, 1, 0], ['Arcade', 28, 11, 2, 0, 0], ['Inner balcony', 30, 13, 8, 0, 0], ['Upper chamber', 29, 12, 14, 0, 0], ['Store room', 31, 21, 2, 0, 0], ['Gallery rooms', 31, 17, 8, 0, 0], ['Upper gallery', 28, 19, 14, 0, 0], ['High hall', 31, 21, 14, 0, 0], ['Gallery in the wall', 14, 18, 5, 0, 0], ['Wall-walk', 34, 14, 8, 0, 1], ['Tower top', 35, 29, 14, 0, 0],
   ['Recessed balcony', 23, 14, 8, 0, 1], ['Keep hall', 20, 14, 2, 0, 0], ['Stairs up the keep', 21, 19, 6, 1, 0], ['Keep roof', 21, 14, 15, 0, 0], ['Stairs to the terrace', 25, 14, 6, 1, 1], ['Timber house', 15, 43, 2, 0, 1], ['Desert quarter', 46, 47, 2, 1, 0], ['Roof terrace', 44, 42, 9, 0, 0], ['Overhang', 8, 41, 2, 0, 0], ['Crevice', 5, 47, 2, 1, 0]];
 const held = new Set(), KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
 addEventListener('keydown', e => { if (e.target.tagName !== 'BUTTON' && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) { turnView(e.key.toLowerCase() === 'q' ? 1 : 3); e.preventDefault(); return; } const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); hero.path = []; e.preventDefault(); });
