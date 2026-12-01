@@ -72,7 +72,7 @@ const M = {}, MAT = [null];
 const mat = (name, cls, t, spec, vary) => { M[name] = MAT.length; MAT.push({ cls, t, spec, vary }); };
 mat('GRASS', 'ground', [40]); mat('EARTH', 'soil', [17, 18, 21]); mat('DIRT', 'path', [0, 1, 2, 4, 5, 6, 8, 9, 10]);
 mat('STONE', 'masonry', [61], null, 1); mat('SLAB', 'masonry', [63]); mat('ROCK', 'rock', [11, 12, 13, 14, 15, 16], null, 2); mat('PLANK', 'wood', [25]);
-mat('ROOF', 'roof', [25], { h: 8, sa: 0.62, l: 1.02 }); mat('WATER', 'water', [104]); mat('HEDGE', 'plant', [27, 28]);
+mat('ROOF', 'roof', [25], { h: 8, sa: 0.62, l: 1.02 }); mat('WATER', 'water', [104, 105, 106, 107, 108, 109, 110, 111, 112, 113]); mat('HEDGE', 'plant', [27, 28]);
 mat('KEEP', 'masonry', [61], { h: 225, sa: 0.12, l: 0.9 }, 1); mat('SLATE', 'roof2', [63], { h: 222, sa: 0.3, l: 0.62 }); mat('PLASTER', 'plaster', [63], { h: 42, sa: 0.3, l: 1.5 });
 mat('BEAM', 'wood', [25], { l: 0.62 }); mat('TOWER', 'masonry', [61], { h: 40, sa: 0.1, l: 1.02 }, 1);
 mat('ADOBE', 'adobe', [63], { h: 34, sa: 0.42, l: 1.34 }); mat('WHITE', 'white', [63], { h: 45, sa: 0.16, l: 1.72 }); mat('DOME', 'dome', [63], { h: 176, sa: 0.5, l: 1.05 }); mat('CLOTH', 'cloth', [25], { h: 352, sa: 0.6, l: 1.0 });
@@ -81,7 +81,7 @@ const G = 2; // the first cell above the ground
 function buildMap() {
   box(0, 0, 0, W - 1, D - 1, 0, M.EARTH); box(0, 0, 1, W - 1, D - 1, 1, M.GRASS);
   // ---- moat, bridge and road ----
-  box(8, 34, 1, 36, 36, 1, 0); box(8, 34, 0, 36, 36, 0, M.WATER);
+  box(8, 34, 1, 36, 36, 1, M.WATER);
   box(21, 33, 1, 22, 37, 1, M.PLANK);
   box(21, 38, 1, 22, D - 1, 1, M.DIRT); box(21, 27, 1, 22, 32, 1, M.DIRT);
   for (let y = 39; y < D; y++) { if (hash(20, y, 1) < 0.5) set(20, y, 1, M.DIRT); if (hash(23, y, 1) < 0.5) set(23, y, 1, M.DIRT); }
@@ -234,7 +234,7 @@ const THEMES = [
   { name: 'Meadow', bg: '#0d1016', cls: {}, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
   { name: 'Autumn', bg: '#14100c', amb: [1.04, 0.98, 0.9], cls: { ground: { top: { h: 70, s: 0.72, l: 0.96 } }, plant: { h: 30, s: 1.1 } }, plants: { flower: 0.02, tuft: 0.05, bush: 0.035, rock: 0.012, log: 0.012, tree: 0.04 }, trees: ['round', 'round2', 'round'], hue: [{ h: 28, s: 1.25, l: 1.05 }, { h: 8, s: 1.2 }, { h: 44, s: 1.3, l: 1.1 }, { h: 18, s: 1.2 }] },
   { name: 'Snow', bg: '#0e131c', amb: [0.96, 1, 1.08], shades: [[0.74, 0.8, 1.0], [0.5, 0.54, 0.74]], cover: SNOW, coverOn: ['ground', 'soil', 'path', 'masonry', 'rock', 'roof', 'roof2', 'adobe', 'white', 'dome', 'plant', 'wood', 'cloth'],
-    cls: { ground: { side: { sa: 0.12, l: 0.9 } }, masonry: { s: 0.6, l: 1.05 }, rock: { sa: 0.1, l: 1.05 }, water: { h: 200, s: 0.5, l: 1.12 }, plant: { h: 150, s: 0.5, l: 0.8 } }, waterTile: 114,
+    cls: { ground: { side: { sa: 0.12, l: 0.9 } }, masonry: { s: 0.6, l: 1.05 }, rock: { sa: 0.1, l: 1.05 }, water: { h: 200, s: 0.4, l: 1.16 }, plant: { h: 150, s: 0.5, l: 0.8 } },
     plants: { flower: 0, tuft: 0.01, bush: 0.02, rock: 0.015, log: 0.008, tree: 0.04 }, trees: ['pine', 'pine', 'bare'], hue: [{ h: 150, s: 0.5, l: 0.85 }], snowy: 1 },
   { name: 'Swamp', bg: '#0b100c', amb: [0.9, 0.98, 0.86], cls: { ground: { top: { h: 86, s: 0.6, l: 0.74 }, side: { l: 0.6 } }, soil: { l: 0.6 }, path: { h: 40, s: 0.6, l: 0.66 }, water: { h: 92, sa: 0.42, l: 0.5 }, masonry: { h: 100, sa: 0.1, l: 0.8 }, rock: { h: 70, sa: 0.18, l: 0.7 }, plant: { h: 100, s: 0.75, l: 0.72 }, plaster: { l: 0.82 }, roof: { l: 0.75 }, roof2: { h: 150, l: 0.8 } },
     plants: { flower: 0.01, tuft: 0.09, bush: 0.05, rock: 0.008, log: 0.02, tree: 0.035, reed: 0.07 }, trees: ['bare', 'round2', 'willow'], hue: [{ h: 96, s: 0.7, l: 0.7 }, { h: 76, s: 0.6, l: 0.75 }] },
@@ -384,7 +384,7 @@ const stage = $('stage'), ctx = stage.getContext('2d');
 const cam = { x: 0, y: 0, snap: true }; let whole = false, VW = 480, VH = 280;
 let ORDER = [], MASK = new Uint8Array(N);
 const FADE = new Uint8Array(N); let fadeList = [];
-const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && !FADE[i]; };
+const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i]; };   // water sits low in its cell, so the banks behind it still show
 function faceMask(x, y, z) { return (opaque(x, y, z + 1) ? 0 : 1) | (opaque(x, y + 1, z) ? 0 : 2) | (opaque(x + 1, y, z) ? 0 : 4); }
 function prepare() {
   ORDER = []; for (let i = 0; i < N; i++) if (V[i] || ARCH[i]) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); MASK[i] = V[i] ? faceMask(x, y, z) : 0; ORDER.push(i); }
@@ -398,6 +398,7 @@ function fit() {
   const zoom = Math.max(1, Math.round(boxW / 470)), cssH = Math.round(Math.min(innerHeight * 0.66, boxW * 0.6));
   VW = Math.floor(boxW / zoom); VH = Math.floor(cssH / zoom); stage.width = VW; stage.height = VH; stage.style.width = VW * zoom + 'px'; stage.style.height = VH * zoom + 'px';
 }
+const FOAM = [104, 106, 105, 109, 107, 106, 112, 109, 108, 111, 105, 109, 110, 110, 113, 113]; // the water tile for each pattern of land on the four sides
 // the wedges that round the top corners of an opening: [face, polygon]
 const WEDGE = { 1: [[0, 16], [7, 19.5], [0, 24]], 2: [[16, 24], [9, 20.5], [16, 32]], 4: [[16, 24], [23, 20.5], [16, 32]], 8: [[32, 16], [25, 19.5], [32, 24]] };
 function draw() {
@@ -432,6 +433,10 @@ function draw() {
     faces(ctx, i, x, y, z, sx, sy, mask);
   };
   const faces = (g, i, x, y, z, sx, sy, mask) => {
+    if (V[i] === M.WATER) { // water: the whole tile, half a cell low, with foam along whichever sides touch land
+      const land = (a, b) => { const q = get(a, b, z); return q && q !== M.WATER ? 1 : 0; }, vs = VAR[M.WATER], k = vs.length > 1 ? FOAM[land(x - 1, y) | (land(x, y - 1) << 1) | (land(x + 1, y) << 2) | (land(x, y + 1) << 3)] - 104 : 0, a = ATLAS[light(x, y, z + 1)];
+      for (let part = 0; part < 3; part++) g.drawImage(a, vs[k] * 32, part * 32, 32, 32, sx, sy + 4, 32, 32); return;
+    }
     const m = V[i], vs = VAR[m], v = MAT[m].vary === 2 ? vs[Math.floor(hash(x, y, z) * 6) * 3 + Math.floor(hash(7, (x + y) >> 3, (z + ((x - y) >> 2)) >> 1) * 3)] : vs[vs.length > 1 ? Math.floor(hash(x, y, z >> 1) * vs.length) : 0];
     if (mask & 1) { const s = light(x, y, z + 1); g.drawImage(ATLAS[s], v * 32, 0, 32, 32, sx, sy, 32, 32); const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) g.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
     if (m !== M.WATER) {
