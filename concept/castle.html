@@ -38,7 +38,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Whatever stands between the view and her, or the room she is in, turns see-through.</p></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Outdoors, a wall that would hide her turns see-through. Indoors, everything between the view and her room is taken away.</p></div>
   </section>
 
   <section class="notes">
@@ -516,11 +516,11 @@ function draw() {
   }
   if (!done) { drawHero(); for (const j of later) cell(j); }
   // the walls that were left out go back on as one see-through sheet, so she shows through them and they still read as walls
-  if (fadeList.length) {
+  if (fadeList.length && !indoors) {   // indoors the cleared blocks are simply gone, so the room's back walls and floor stay crisp
     if (GHOST.width !== VW || GHOST.height !== VH) { GHOST.width = VW; GHOST.height = VH; } const g = GHOST.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, VW, VH);
     fadeList.sort((a, b) => { const ax = a % W, ay = Math.floor(a / W) % D, bx2 = b % W, by2 = Math.floor(b / W) % D; return (ax + ay) - (bx2 + by2) || a - b; });
     for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
-    ctx.globalAlpha = indoors ? 0.2 : 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
   }
   if (snapT > 0 && SNAP.width === stage.width) { ctx.globalAlpha = snapT; ctx.drawImage(SNAP, 0, 0); ctx.globalAlpha = 1; }   // the view before the turn, fading out
 }
