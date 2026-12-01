@@ -38,12 +38,12 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals. Walls that would hide her turn see-through around her.</p></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Walls that would hide her turn see-through around her.</p></div>
   </section>
 
   <section class="notes">
     <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a cloister under the wall-walk, a gallery inside the thickness of a wall, and battlements you walk behind. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
-    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. The eight colour sets are recolours of the same blocks, made when you choose one; trees, palms, cacti and mushrooms are put together from the pack&rsquo;s bushes and a few drawn trunks.</p></div>
+    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
     <div><h4>What adopting it means</h4><p>The game stores one height per tile today, which is why it has no doorways or overhangs. Moving it to this grid touches map generation, walking, line of sight and the picking of tiles. This page is the look and the walking, to judge before that work.</p></div>
   </section>
 
@@ -59,8 +59,10 @@ const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483
 
 // ================= the block grid =================
 // x runs down-right on screen, y down-left, z up. One cell is a tile 32 wide and 8 high; a full block is two cells.
-const W = 58, D = 54, H = 28, N = W * D * H;
-const V = new Uint8Array(N), SLIT = new Uint8Array(N), ARCH = new Uint8Array(N), PROP = new Uint8Array(W * D), PROPZ = new Int8Array(W * D);
+let W = 58, D = 54; const H = 28, N = W * D * H; // W and D swap when the view turns
+let V = new Uint8Array(N), SLIT = new Uint8Array(N), ARCH = new Uint8Array(N), PROP = new Uint8Array(W * D), PROPZ = new Int8Array(W * D);
+// SLIT marks arrow slits on a block's faces, ARCH the rounded corners of an opening's faces. Faces go +y, +x, -y, -x:
+// one bit each in SLIT, a left and a right corner bit each in ARCH. Only the +y and +x faces are ever in view.
 const I = (x, y, z) => (z * D + y) * W + x;
 const inb = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < D && z < H;
 const get = (x, y, z) => inb(x, y, z) ? V[I(x, y, z)] : 0;
@@ -198,7 +200,25 @@ function buildMap() {
   box(2, 47, G, 9, 47, 16, 0); box(1, 46, G, 3, 48, 16, 0);                                 // the cleft and the hollow at its end
   box(5, 47, 7, 5, 47, 9, M.ROCK); box(7, 47, 8, 7, 47, 9, M.ROCK); box(4, 47, 12, 4, 47, 13, M.ROCK);   // stones wedged across it
   box(0, 46, 1, 10, 48, 1, M.DIRT);
+  // every arch gets its twin on the far face of the same opening (left and right swap when seen from behind)
+  for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const a = ARCH[I(x, y, z)]; if (!a) continue;
+    if (a & 3) { let yb = y; while (yb > 0 && !solid(x, yb - 1, z) && solid(x, yb - 1, z + 1)) yb--; ARCH[I(x, yb, z)] |= (a & 1 ? 32 : 0) | (a & 2 ? 16 : 0); }
+    if (a & 12) { let xb = x; while (xb > 0 && !solid(xb - 1, y, z) && solid(xb - 1, y, z + 1)) xb--; ARCH[I(xb, y, z)] |= (a & 4 ? 128 : 0) | (a & 8 ? 64 : 0); } }
 }
+// ================= turning the view =================
+// The renderer always looks from the +x, +y corner, so a quarter turn of the view is a quarter turn of the grid itself.
+let ROT = 0; const W0 = W, D0 = D;
+function turn() {
+  hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z; hero.k = 1; hero.path = [];
+  const nW = D, nD = W, nV = new Uint8Array(N), nS = new Uint8Array(N), nA = new Uint8Array(N), nP = new Uint8Array(W * D), nZ = new Int8Array(W * D);
+  for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const i = I(x, y, z); if (!V[i] && !ARCH[i]) continue; const j = (z * nD + (W - 1 - x)) * nW + y; nV[j] = V[i]; const sl = SLIT[i]; nS[j] = ((sl << 1) | (sl >> 3)) & 15; const a = ARCH[i]; nA[j] = ((a << 2) | (a >> 6)) & 255; }
+  for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const j = (W - 1 - x) * nW + y; nP[j] = PROP[y * W + x]; nZ[j] = PROPZ[y * W + x]; }
+  [hero.x, hero.y] = [hero.y, W - 1 - hero.x]; hero.fx = hero.x; hero.fy = hero.y;
+  V = nV; SLIT = nS; ARCH = nA; PROP = nP; PROPZ = nZ; W = nW; D = nD; ROT = (ROT + 1) & 3;
+  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); fadeList = []; prepare(); cam.snap = true;
+}
+// a place given in the map's own coordinates, as it lies in the current view
+function toView(x, y) { let w = W0, d = D0; for (let r = 0; r < ROT; r++) { [x, y] = [y, w - 1 - x]; [w, d] = [d, w]; } return [x, y]; }
 
 // ================= light =================
 // The pack's blocks are painted lit from the left. An air cell is deep indoors (2) if it is roofed and so are the cells in
@@ -235,17 +255,17 @@ const THEMES = [
   { name: 'Autumn', bg: '#14100c', amb: [1.04, 0.98, 0.9], grass: { h: 64, s: 0.75, l: 0.98 }, cls: { ground: { top: { h: 70, s: 0.72, l: 0.96 } }, plant: { h: 30, s: 1.1 } }, plants: { flower: 0.02, tuft: 0.05, bush: 0.035, rock: 0.012, log: 0.012, tree: 0.04 }, trees: ['round', 'round2', 'round'], hue: [{ h: 28, s: 1.25, l: 1.05 }, { h: 8, s: 1.2 }, { h: 44, s: 1.3, l: 1.1 }, { h: 18, s: 1.2 }] },
   { name: 'Snow', bg: '#0e131c', amb: [0.96, 1, 1.08], grass: { mix: [226, 234, 244], k: 0.78 }, shades: [[0.74, 0.8, 1.0], [0.5, 0.54, 0.74]], cover: SNOW, coverOn: ['ground', 'soil', 'path', 'masonry', 'rock', 'roof', 'roof2', 'adobe', 'white', 'dome', 'plant', 'wood', 'cloth'],
     cls: { ground: { side: { sa: 0.12, l: 0.9 } }, masonry: { s: 0.6, l: 1.05 }, rock: { sa: 0.1, l: 1.05 }, water: { h: 200, s: 0.4, l: 1.16 }, plant: { h: 150, s: 0.5, l: 0.8 } },
-    plants: { flower: 0, tuft: 0.01, bush: 0.02, rock: 0.015, log: 0.008, tree: 0.04 }, trees: ['pine', 'pine', 'bare'], hue: [{ h: 150, s: 0.5, l: 0.85 }], snowy: 1 },
+    plants: { flower: 0, tuft: 0.01, bush: 0.02, rock: 0.015, log: 0.008, tree: 0.04 }, trees: ['pine'], hue: [{ h: 150, s: 0.5, l: 0.85 }], snowy: 1 },
   { name: 'Swamp', bg: '#0b100c', amb: [0.9, 0.98, 0.86], cls: { ground: { top: { h: 86, s: 0.6, l: 0.74 }, side: { l: 0.6 } }, soil: { l: 0.6 }, path: { h: 40, s: 0.6, l: 0.66 }, water: { h: 92, sa: 0.42, l: 0.5 }, masonry: { h: 100, sa: 0.1, l: 0.8 }, rock: { h: 70, sa: 0.18, l: 0.7 }, plant: { h: 100, s: 0.75, l: 0.72 }, plaster: { l: 0.82 }, roof: { l: 0.75 }, roof2: { h: 150, l: 0.8 } },
-    plants: { flower: 0.01, tuft: 0.09, bush: 0.05, rock: 0.008, log: 0.02, tree: 0.035, reed: 0.07 }, trees: ['bare', 'round2', 'willow'], hue: [{ h: 96, s: 0.7, l: 0.7 }, { h: 76, s: 0.6, l: 0.75 }] },
+    plants: { flower: 0.01, tuft: 0.09, bush: 0.05, rock: 0.008, log: 0.02, tree: 0.035, reed: 0.07 }, trees: ['round2', 'willow'], hue: [{ h: 96, s: 0.7, l: 0.7 }, { h: 76, s: 0.6, l: 0.75 }] },
   { name: 'Sandstone', bg: '#15110b', amb: [1.04, 1, 0.94], cls: { masonry: { h: 37, sa: 0.36, l: 1.2 }, rock: { h: 28, sa: 0.42, l: 1.08 }, ground: { top: { h: 66, s: 0.7, l: 1.06 } }, roof2: { h: 16, sa: 0.5, l: 1.25 }, plant: { h: 82, s: 0.8 } },
-    plants: { flower: 0.03, tuft: 0.04, bush: 0.025, rock: 0.015, log: 0.004, tree: 0.03 }, trees: ['cypress', 'palm', 'round'], hue: [{ h: 84, s: 0.8 }] },
+    plants: { flower: 0.03, tuft: 0.04, bush: 0.025, rock: 0.015, log: 0.004, tree: 0.03 }, trees: ['palm', 'round', 'round2'], hue: [{ h: 84, s: 0.8 }] },
   { name: 'Desert', bg: '#17120a', amb: [1.06, 1.0, 0.9], grass: { h: 52, sa: 0.42, l: 1.25 }, cls: { ground: { top: { h: 42, sa: 0.5, l: 1.92 }, side: { h: 34, sa: 0.42, l: 1.5 } }, soil: { h: 34, sa: 0.42, l: 1.5 }, path: { h: 36, sa: 0.38, l: 1.42 }, masonry: { h: 38, sa: 0.34, l: 1.24 }, rock: { h: 20, sa: 0.5, l: 1.1 }, water: { h: 176, s: 1.1, l: 0.95 }, plant: { h: 70, s: 0.55, l: 0.95 }, plaster: { l: 1.05 }, roof2: { h: 16, sa: 0.5, l: 1.25 } },
-    plants: { flower: 0.004, tuft: 0.02, bush: 0.012, rock: 0.03, log: 0.003, tree: 0.022, cactus: 0.02 }, trees: ['palm', 'palm', 'cypress'], hue: [{ h: 62, s: 0.5, l: 0.95 }, { h: 40, s: 0.5, l: 0.9 }] },
+    plants: { flower: 0.004, tuft: 0.02, bush: 0.012, rock: 0.03, log: 0.003, tree: 0.03 }, trees: ['palm'], hue: [{ h: 62, s: 0.5, l: 0.95 }, { h: 40, s: 0.5, l: 0.9 }] },
   { name: 'Cavern', bg: '#050507', amb: [0.74, 0.76, 0.92], shades: [[0.66, 0.68, 0.86], [0.4, 0.42, 0.6]], cls: { ground: { top: { h: 250, sa: 0.12, l: 0.92 }, side: { h: 250, sa: 0.1, l: 0.8 } }, soil: { h: 250, sa: 0.1, l: 0.8 }, path: { h: 30, sa: 0.12, l: 0.8 }, rock: { h: 250, sa: 0.12, l: 0.8 }, water: { h: 182, s: 1.2, l: 0.7 }, plant: { h: 280, s: 0.6, l: 0.7 }, masonry: { l: 0.9 } }, glow: ['water'],
-    plants: { flower: 0, tuft: 0, bush: 0.01, rock: 0.04, log: 0, tree: 0, shroom: 0.05 }, trees: [], hue: [{ h: 280, s: 0.6, l: 0.7 }] },
+    plants: { flower: 0, tuft: 0.02, bush: 0.035, rock: 0.05, log: 0, tree: 0 }, trees: [], hue: [{ h: 280, s: 0.6, l: 0.7 }] },
   { name: 'Lava hell', bg: '#120606', amb: [1.12, 0.9, 0.84], grass: { h: 14, sa: 0.3, l: 0.5 }, shades: [[0.78, 0.62, 0.64], [0.56, 0.36, 0.38]], cls: { ground: { top: { h: 4, sa: 0.22, l: 0.42 }, side: { h: 8, sa: 0.5, l: 0.5 } }, soil: { h: 8, sa: 0.5, l: 0.5 }, path: { h: 16, sa: 0.5, l: 0.6 }, rock: { h: 6, sa: 0.34, l: 0.62 }, water: { h: 24, sa: 1, l: 1.04 }, masonry: { h: 340, sa: 0.12, l: 0.82 }, plaster: { h: 10, sa: 0.2, l: 0.6 }, roof: { l: 0.6 }, roof2: { h: 300, l: 0.6 }, plant: { h: 20, sa: 0.2, l: 0.4 }, adobe: { h: 12, l: 0.6 }, white: { h: 12, sa: 0.12, l: 0.58 }, dome: { h: 8, sa: 0.7, l: 0.7 }, wood: { l: 0.55 } }, glow: ['water'],
-    plants: { flower: 0, tuft: 0.006, bush: 0.012, rock: 0.04, log: 0.01, tree: 0.025, ember: 0.03 }, trees: ['bare'], hue: [{ h: 20, sa: 0.2, l: 0.38 }] },
+    plants: { flower: 0, tuft: 0.006, bush: 0.02, rock: 0.05, log: 0.015, tree: 0 }, trees: [], hue: [{ h: 20, sa: 0.2, l: 0.38 }] },
 ];
 let theme = THEMES[0];
 
@@ -274,7 +294,7 @@ function buildAtlas() {
   });
 }
 // Plants are small pictures 64 wide and 104 high, standing on the point (32, 96). Most are pack tiles restacked and
-// recoloured; trunks, cacti and mushrooms are drawn here.
+// recoloured; the short trunks of the round trees are drawn here, the palm's stem is cut from the pack's stump.
 const PW = 64, PH = 104;
 const isGreen = ([r, g, b]) => g > r * 1.06 && g > b * 1.12 && g - Math.min(r, b) > 14; // grass and leaves in the pack are the only strongly green things
 function plantCanvas(build, glow) {
@@ -285,7 +305,12 @@ function plantCanvas(build, glow) {
     q.putImageData(id, 0, 0); const w = Math.round(32 * sx), h = Math.round(32 * sy); g.drawImage(c, 32 - w / 2 + dx, 96 - 24 * sy + dy + (32 * sy - h), w, h);
   };
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(32 + x, 96 + y, w, h); };
-  build(tile, px);
+  const piece = (t, sx, sy, sw, sh, dx, dy, dw, dh, spec) => { // a cut-out of a pack tile, resized
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh; const q = c.getContext('2d'), id = q.createImageData(sw, sh);
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { let p = tilePx(t, sx + x, sy + y); if (!p) continue; p = recolor(p, spec); const k = (y * sw + x) * 4; id.data[k] = p[0]; id.data[k + 1] = p[1]; id.data[k + 2] = p[2]; id.data[k + 3] = 255; }
+    q.putImageData(id, 0, 0); g.drawImage(c, 32 + dx, 96 + dy, dw, dh);
+  };
+  build(tile, px, piece);
   if (theme.snowy) { const id = g.getImageData(0, 0, PW, PH), d = id.data; for (let x = 0; x < PW; x++) { let n = 0; for (let y = 0; y < PH; y++) { const k = (y * PW + x) * 4; if (!d[k + 3]) { n = 0; continue; } if (n++ < 2) { d[k] = d[k] * 0.2 + 236 * 0.8; d[k + 1] = d[k + 1] * 0.2 + 242 * 0.8; d[k + 2] = d[k + 2] * 0.2 + 250 * 0.8; } } } g.putImageData(id, 0, 0); }
   return shades.map(sh => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; const q = c.getContext('2d'); q.drawImage(base, 0, 0); if (glow) return c; const id = q.getImageData(0, 0, PW, PH), d = id.data; for (let k = 0; k < d.length; k += 4) for (let j = 0; j < 3; j++) d[k + j] = Math.min(255, d[k + j] * sh[j] * amb[j]); q.putImageData(id, 0, 0); return c; });
 }
@@ -294,14 +319,9 @@ const TREES = {
   round: (hue) => (t, px) => { trunk(px, 18); t(31, 0, -15, hue); t(29, 0, -27, hue); },
   round2: (hue) => (t, px) => { trunk(px, 14); t(32, -5, -11, hue, 0.8, 0.8); t(30, 6, -13, hue, 0.8, 0.8); t(29, 0, -22, hue); },
   pine: (hue) => (t, px) => { trunk(px, 8, ['#4a3324', '#33221a', '#5f4330']); const s = recolor.bind(null); for (const [dy, sc] of [[-5, 1], [-15, 0.82], [-25, 0.62], [-34, 0.42]]) t(34, 0, dy, hue ? { ...hue, l: (hue.l || 1) * 0.9 } : { l: 0.9 }, sc, 0.9); },
-  cypress: (hue) => (t, px) => { trunk(px, 6); for (const [dy, sc] of [[-3, 0.6], [-13, 0.58], [-23, 0.52], [-33, 0.42], [-41, 0.28]]) t(33, 0, dy, { ...(hue || {}), l: 0.78 }, sc, 1); },
-  palm: (hue) => (t, px) => { for (let i = 0; i < 14; i++) { const x = Math.round(Math.sin(i / 13 * 1.2) * 4) - 2; px(x, -3 - i * 3, 4, 3, i & 1 ? '#8a6238' : '#74502c'); px(x, -3 - i * 3, 1, 3, '#a47a48'); } const f = { h: 96, s: 0.9, l: 0.95 }; t(36, 2, -36, f, 1.25, 1); t(45, 2, -42, f, 1.2, 1); t(43, 3, -38, f, 1.1, 0.9); },
-  bare: () => (t, px) => { const c = ['#4a3a34', '#2e2420', '#63504a']; trunk(px, 22, c); for (const [x, y, w, h] of [[-8, -24, 7, 2], [-9, -28, 2, 5], [2, -20, 7, 2], [8, -25, 2, 6], [-1, -30, 2, 9], [-5, -34, 5, 2], [1, -33, 5, 2], [5, -37, 2, 4]]) px(x, y, w, h, c[0]); },
+  palm: (hue) => (t, px, piece) => { let x = 0; for (let i = 0; i < 8; i++) { x = Math.round(Math.sin(i / 7 * 1.15) * 5) - 3; piece(52, 14, 14, 9, 8, x - (i ? 0 : 1), -6 - i * 5, i ? 5 : 7, 6, { l: 0.86, s: 1.1 }); } const f = { h: 96, s: 0.9, l: 0.95 }; t(36, x + 3, -32, f, 1.25, 1); t(45, x + 3, -38, f, 1.2, 1); t(43, x + 4, -34, f, 1.1, 0.9); },
   willow: (hue) => (t, px) => { trunk(px, 16); const w = { ...(hue || {}), l: 0.85 }; t(29, 0, -22, w); t(36, -8, -8, w, 0.8, 1.2); t(36, 8, -8, w, 0.8, 1.2); t(36, 0, -12, w, 0.9, 1.2); },
 };
-const cactus = (t, px) => { const c = ['#4f8a3c', '#39682f', '#74aa52']; px(-3, -22, 6, 22, c[0]); px(-3, -22, 2, 22, c[2]); px(1, -22, 2, 22, c[1]); px(-2, -24, 4, 2, c[0]); px(-9, -14, 6, 3, c[0]); px(-9, -19, 3, 6, c[0]); px(-9, -19, 1, 6, c[2]); px(3, -11, 6, 3, c[1]); px(6, -17, 3, 7, c[0]); px(8, -17, 1, 7, c[1]); px(-1, -25, 2, 1, '#e8c0d0'); };
-const shroom = (cap, light2) => (t, px) => { px(-1, -7, 3, 7, '#d8d0e0'); px(1, -7, 1, 7, '#a8a0b8'); px(-5, -11, 11, 4, cap); px(-3, -13, 7, 2, cap); px(-4, -12, 3, 1, light2); px(1, -10, 2, 1, light2); px(5, -4, 2, 4, '#d8d0e0'); px(3, -7, 6, 3, cap); px(4, -8, 4, 1, cap); };
-const ember = (t, px) => { px(-3, -3, 7, 3, '#3a1c18'); px(-2, -5, 5, 2, '#ff8a2a'); px(-1, -7, 3, 2, '#ffd35a'); px(0, -9, 1, 2, '#fff2a8'); px(-4, -2, 2, 1, '#ff5a1a'); px(3, -2, 2, 1, '#ff5a1a'); };
 let KIND = {}; // kind -> { list of plant pictures, blocking }
 function buildPlants() {
   PLANT = []; KIND = {}; const P = theme.cls.plant, hues = theme.hue || [null], GR = theme.grass !== undefined ? theme.grass : P; // GR: what the biome does to grass around things
@@ -313,9 +333,6 @@ function buildPlants() {
   for (const l of [48, 49, 50, 52]) add('log', true, t => t(l, 0, 0, theme.cls.wood, 1, 1, GR));
   for (const name of theme.trees) for (const hue of hues) add('tree', true, TREES[name](hue));
   add('reed', false, t => { t(36, 0, 0, { h: 70, s: 0.7, l: 0.9 }, 0.9, 1.4); }); add('reed', false, t => { t(36, -4, 0, { h: 84, s: 0.6, l: 0.8 }, 0.7, 1.2); t(36, 5, 2, { h: 60, s: 0.7 }, 0.6, 1.5); });
-  add('cactus', true, cactus); add('cactus', true, (t, px) => { cactus(t, (x, y, w, h, c) => px(Math.round(x * 0.7), Math.round(y * 0.7), Math.max(1, Math.round(w * 0.7)), Math.max(1, Math.round(h * 0.7)), c)); });
-  add('shroom', false, shroom('#3ad6c8', '#b8fff4'), true); add('shroom', false, shroom('#b06cf0', '#ead0ff'), true); add('shroom', true, (t, px) => { shroom('#48c0f0', '#d0f4ff')(t, (x, y, w, h, c) => px(x * 2, y * 2, w * 2, h * 2, c)); }, true);
-  add('ember', false, ember, true);
   for (const p of [50, 48, 49, 65, 67]) add('yard' + p, true, t => t(p, 0, 0, p < 60 ? theme.cls.wood : theme.cls.masonry, 1, 1, GR));
 }
 // what grows where, for the current colour set
@@ -324,7 +341,7 @@ function scatter() {
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
     let z = H - 1; while (z > 0 && !V[I(x, y, z)]) z--; const m = V[I(x, y, z)]; if (m !== M.GRASS) continue; if (z > 1 && z < 11) continue;
     if (Math.abs(x - 21.5) < 2.5 && y > 30) continue; const inCastle = x >= 11 && x <= 38 && y >= 5 && y <= 33;
-    let r = hash(x, y, 11); for (const k of kinds) { const big = k === 'tree' || k === 'bush' || k === 'rock' || k === 'log' || k === 'cactus'; if (big && inCastle) continue; if (r < d[k] && KIND[k]) { const l = KIND[k].list; PROP[y * W + x] = l[Math.floor(hash(x, y, 12) * l.length)] + 1; PROPZ[y * W + x] = z; break; } r -= d[k]; }
+    let r = hash(x, y, 11); for (const k of kinds) { const big = k === 'tree' || k === 'bush' || k === 'rock' || k === 'log'; if (big && inCastle) continue; if (r < d[k] && KIND[k]) { const l = KIND[k].list; PROP[y * W + x] = l[Math.floor(hash(x, y, 12) * l.length)] + 1; PROPZ[y * W + x] = z; break; } r -= d[k]; }
   }
   for (const [x, y, p] of [[26, 14, 50], [30, 24, 48], [31, 24, 49], [18, 21, 65], [27, 19, 67]]) { PROP[y * W + x] = KIND['yard' + p].list[0] + 1; PROPZ[y * W + x] = 1; }
   for (let x = 27; x <= 32; x++) for (let y = 51; y <= 52; y++) if (KIND.flower && hash(x, y, 3) < 0.7 && theme.plants.flower > 0) { const l = KIND.flower.list; PROP[y * W + x] = l[Math.floor(hash(x, y, 4) * l.length)] + 1; PROPZ[y * W + x] = 1; }
@@ -465,8 +482,10 @@ function draw() {
     for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
     ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
   }
+  if (snapT > 0 && SNAP.width === stage.width) { ctx.globalAlpha = snapT; ctx.drawImage(SNAP, 0, 0); ctx.globalAlpha = 1; }   // the view before the turn, fading out
 }
-const GHOST = document.createElement('canvas');
+const GHOST = document.createElement('canvas'), SNAP = document.createElement('canvas'); let snapT = 0, crossfade = true;
+function turnView(times) { SNAP.width = stage.width; SNAP.height = stage.height; SNAP.getContext('2d').drawImage(stage, 0, 0); for (let i = 0; i < times; i++) turn(); snapT = crossfade ? 1 : 0; }
 // the floor under a point of the view: the last-drawn face there decides
 function pick(px, py) {
   const cx = Math.round(cam.x), cy = Math.round(cam.y);
@@ -483,15 +502,17 @@ function pick(px, py) {
 const PLACES = [['The gate', 21, 39, 2, 1, 1], ['Courtyard', 26, 23, 2, 1, 0], ['Cloister', 28, 10, 2, 0, 0], ['Gallery in the wall', 14, 18, 5, 0, 0], ['Wall-walk', 34, 14, 8, 0, 1], ['Tower top', 35, 29, 14, 0, 0],
   ['Recessed balcony', 23, 14, 8, 0, 1], ['Keep hall', 20, 14, 2, 0, 0], ['Stairs up the keep', 21, 19, 6, 1, 0], ['Keep roof', 21, 14, 15, 0, 0], ['Stairs to the terrace', 25, 14, 6, 1, 1], ['Timber house', 15, 43, 2, 0, 1], ['Desert quarter', 46, 47, 2, 1, 0], ['Roof terrace', 44, 42, 9, 0, 0], ['Overhang', 8, 41, 2, 0, 0], ['Crevice', 5, 47, 2, 1, 0]];
 const held = new Set(), KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
-addEventListener('keydown', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); hero.path = []; e.preventDefault(); });
+addEventListener('keydown', e => { if (e.target.tagName !== 'BUTTON' && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) { turnView(e.key.toLowerCase() === 'q' ? 1 : 3); e.preventDefault(); return; } const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); hero.path = []; e.preventDefault(); });
 addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) held.delete(k); });
 stage.addEventListener('pointerdown', e => { if (whole) return; const r = stage.getBoundingClientRect(), t = pick((e.clientX - r.left) * VW / r.width, (e.clientY - r.top) * VH / r.height); if (!t) return; const p = findPath([hero.x, hero.y, hero.z], t); if (p) hero.path = p; });
 $('whole').addEventListener('click', () => { whole = !whole; $('whole').setAttribute('aria-pressed', whole); $('whole').textContent = whole ? 'Back to her' : 'Show the whole map'; cam.snap = true; fit(); });
 addEventListener('resize', fit);
-function setTheme(n) { theme = THEMES[n]; buildAtlas(); buildPlants(); scatter(); for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!standable(hero.x, hero.y, hero.z)) place(21, 42, 2); }
+$('turnL').addEventListener('click', () => turnView(1)); $('turnR').addEventListener('click', () => turnView(3));
+$('fade').addEventListener('click', () => { crossfade = !crossfade; $('fade').setAttribute('aria-pressed', crossfade); $('fade').textContent = crossfade ? 'Cross-fade on' : 'Cross-fade off'; });
+function setTheme(n) { theme = THEMES[n]; buildAtlas(); buildPlants(); const r = ROT; while (ROT) turn(); scatter(); for (let i = 0; i < r; i++) turn(); for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!standable(hero.x, hero.y, hero.z)) place(...toView(21, 42), 2); }
 let last = 0;
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt;
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt; if (snapT > 0) snapT = Math.max(0, snapT - dt / 0.28);
   if (hero.k < 1) hero.k = Math.min(1, hero.k + dt / 0.34);
   if (hero.k >= 1) { hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z;
     if (hero.path.length) { const [nx, ny] = hero.path.shift(); if (!go(nx - hero.x, ny - hero.y)) hero.path = []; }
@@ -504,10 +525,10 @@ const im = new Image(); im.onload = () => {
   { const o = PLACES.find(p => p[0] === 'Overhang'); for (let x = 0; x < 14; x++) if (standable(x, 41, 2) && solid(x, 41, 6)) { o[1] = x; break; } }
   SHEET = paintSheet(decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0))), 0);
   THEMES.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t.name; b.dataset.n = n; b.addEventListener('click', () => setTheme(n)); $('themes').append(b); });
-  for (const [name, x, y, z, back, flip] of PLACES) { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { if (whole) $('whole').click(); place(x, y, z); hero.back = back; hero.flip = flip; }); $('places').append(b); }
+  for (const [name, x, y, z, back, flip] of PLACES) { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { if (whole) $('whole').click(); const [vx, vy] = toView(x, y); place(vx, vy, z); hero.back = back; hero.flip = flip; }); $('places').append(b); }
   setTheme(0); fit(); requestAnimationFrame(tick);
 };
 im.src = TILES_URL;
-window.__castle = { hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, W, D, H };
+window.__castle = { hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, turn: turnView, toView, get W() { return W; }, get D() { return D; }, get rot() { return ROT; }, H };
 })();
 </script>
