@@ -14,7 +14,9 @@ header h1 { font: 400 44px/1 var(--display); letter-spacing: .5px; margin: 0 0 6
 header p { margin: 0; color: var(--dim); max-width: 70ch; }
 @media (max-width: 820px) { header h1 { font-size: 36px; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0; display: grid; gap: 10px; }
-.stagebox { background: #0d1016; border-radius: 4px; overflow: hidden; display: grid; place-items: center; }
+.stagebox { position: relative; background: #0d1016; border-radius: 4px; overflow: hidden; display: grid; place-items: center; }
+#hud { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; align-items: center; background: #15121bd9; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px 4px 6px; font: 500 13px/1 var(--mono); color: var(--ink); pointer-events: none; }
+#compass { width: 30px; height: 30px; flex: none; } #needle { transform-origin: 15px 15px; transition: none; }
 canvas { image-rendering: pixelated; display: block; max-width: 100%; cursor: pointer; touch-action: none; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 h3 { font: 500 12px/1.2 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 0; flex-basis: 100%; }
@@ -35,15 +37,16 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
   </header>
 
   <section class="panel" aria-label="Stage">
-    <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
+    <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas>
+      <div id="hud" aria-live="polite"><svg id="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f1a28" stroke="#382f47"/><g id="needle"><path d="M15 3 L19.5 16 L15 13.5 L10.5 16 Z" fill="#e8a13c"/><path d="M15 27 L18 16.5 L15 18 L12 16.5 Z" fill="#6c6078"/></g></svg><span id="level"></span></div></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Outdoors, a wall that would hide her turns see-through. Indoors, everything between the view and her room is taken away.</p></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. The needle points north as the view turns, and the label says which floor she is on. Each storey is a shade lighter than the one below, and steps are tinted. Indoors, the building is cut off above her floor, with the cut walls shown dark.</p></div>
   </section>
 
   <section class="notes">
     <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a gallery inside the thickness of a wall, and battlements you walk behind. Two ranges line the courtyard, three storeys each with rooms above rooms: an arcade under a hall with an inner balcony under a chamber, and store rooms under gallery rooms under a high hall, joined by galleries on corbels and stairs inside. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
-    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. When she is under a roof, the page finds the room around her, stopping at doorways, and clears every block on the line of sight to it: front walls down to a low footing, the floors above, and anything else in the way. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
+    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. When she is in a room, the storeys above her are taken off the whole building, so its plan shows with the cut walls drawn dark, and the front walls of her own room drop to a low footing. Height is shown by brightness, a storey at a time, and by a dark rim wherever a floor ends above something lower. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
     <div><h4>What adopting it means</h4><p>The game stores one height per tile today, which is why it has no doorways or overhangs. Moving it to this grid touches map generation, walking, line of sight and the picking of tiles. This page is the look and the walking, to judge before that work.</p></div>
   </section>
 
@@ -236,7 +239,7 @@ function turn() {
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const j = (W - 1 - x) * nW + y; nP[j] = PROP[y * W + x]; nZ[j] = PROPZ[y * W + x]; }
   [hero.x, hero.y] = [hero.y, W - 1 - hero.x]; hero.fx = hero.x; hero.fy = hero.y;
   V = nV; SLIT = nS; ARCH = nA; PROP = nP; PROPZ = nZ; W = nW; D = nD; ROT = (ROT + 1) & 3;
-  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); fadeList = []; behindList = []; cutKey = ''; prepare(); cam.snap = true;
+  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; behindList = []; sliceList = []; cutKey = ''; prepare(); cam.snap = true;
 }
 // a place given in the map's own coordinates, as it lies in the current view
 function toView(x, y) { let w = W0, d = D0; for (let r = 0; r < ROT; r++) { [x, y] = [y, w - 1 - x]; [w, d] = [d, w]; } return [x, y]; }
@@ -301,7 +304,7 @@ function buildAtlas() {
   for (let m = 1; m < MAT.length; m++) { VAR[m] = []; const tiles = MAT[m].cls === 'water' && theme.waterTile ? [theme.waterTile] : MAT[m].t; for (const t of tiles) for (const v of (MAT[m].vary === 2 ? STRATA : MAT[m].vary ? VARY : [null])) { VAR[m].push(cols.length); cols.push([t, m, v]); } }
   nVar = cols.length; ATLAS = [];
   const shades = [BASE_SHADES[0], ...(theme.shades || BASE_SHADES.slice(1))], amb = theme.amb || [1, 1, 1];
-  shades.forEach((sh, si) => {
+  for (const lift of STOREY_LIFT) shades.forEach((sh0, si) => { const sh = sh0.map(v => v * lift);
     const c = document.createElement('canvas'); c.width = nVar * 32; c.height = 96; const g = c.getContext('2d'), id = g.createImageData(nVar * 32, 96), o = id.data;
     cols.forEach(([tile, m, vary], v) => {
       const mt = MAT[m], tc = theme.cls[mt.cls], glow = theme.glow && theme.glow.includes(mt.cls), cover = theme.cover && si < 2 && theme.coverOn.includes(mt.cls);
@@ -314,6 +317,8 @@ function buildAtlas() {
     g.putImageData(id, 0, 0); ATLAS.push(c);
   });
 }
+// Height reads by brightness: each storey (six cells) is a step lighter than the one below. ATLAS[band * 3 + light].
+const STOREY_LIFT = [0.88, 1, 1.13, 1.26, 1.38], bandOf = z => Math.min(4, Math.max(0, Math.floor((z + 5) / 6)));
 // Plants are small pictures 64 wide and 104 high, standing on the point (32, 96). Most are pack tiles restacked and
 // recoloured; the short trunks of the round trees are drawn here, the palm's stem is cut from the pack's stump.
 const PW = 64, PH = 104;
@@ -422,14 +427,15 @@ function place(x, y, z) { hero.x = hero.fx = x; hero.y = hero.fy = y; hero.z = h
 const stage = $('stage'), ctx = stage.getContext('2d');
 const cam = { x: 0, y: 0, snap: true }; let whole = false, VW = 480, VH = 280;
 let ORDER = [], MASK = new Uint8Array(N);
-const FADE = new Uint8Array(N), BEHIND = new Uint8Array(N); let fadeList = [], behindList = [], cutKey = '', indoors = false;
+const FADE = new Uint8Array(N), BEHIND = new Uint8Array(N); let fadeList = [], behindList = [], cutKey = '', indoors = false, sliceList = [];
+const SL = new Uint8Array(N + W * D); // blocks sliced away: the upper storeys of the building she is inside
 // The view looks down the diagonal: a cell at (x+k, y+k, z+2k) lies exactly in front of (x, y, z) on screen, and its
 // neighbours half cover it. To show a piece of air, every block along that line is cleared. The air to show is her own
 // upper body, and, when she is under a roof, the whole room around her from knee height up: so parapets and the foot of a
 // front wall stay, and ceilings, upper storeys and anything else in the way give way.
 const COVER = []; for (const [a, b, cs] of [[0, 0, [-2, -1, 0, 1, 2]], [1, 0, [0, 1, 2]], [0, 1, [0, 1, 2]]]) for (const c of cs) COVER.push([a, b, c]);
 function computeCut() {
-  for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; fadeList = []; behindList = []; indoors = false; if (whole) return;
+  for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; for (const i of sliceList) SL[i] = 0; fadeList = []; behindList = []; sliceList = []; indoors = false; if (whole) return;
   const air = [], add = (x, y, z0, z1) => { for (let z = z0; z <= z1; z++) air.push(x, y, z); };
   add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
   if (roofed(hero.x, hero.y, hero.z)) { // the room: roofed floor she could walk to, near her and near her level
@@ -438,6 +444,12 @@ function computeCut() {
       for (const d of Object.values(DIRS)) { const nz = stepFrom(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > 9 || Math.abs(ny - hero.y) > 9 || Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
         if (solid(nx + d[1], ny + d[0], nz + 1) && solid(nx - d[1], ny - d[0], nz + 1)) { add(nx, ny, nz + 1, nz + HEAD - 1); continue; }   // a doorway: shown, but the room ends here
         q.push([nx, ny, nz]); } }
+    // A real room, not just an arch or an eave: take the storeys above her off the whole building, so its plan shows.
+    // The building is whatever solid stone above her ceiling hangs together with the ceiling of this room.
+    if (q.length >= 6) { const cut = hero.z + 5, st = [];
+      for (const [x, y] of q) for (let z = cut; z < H; z++) { const i = I(x, y, z); if (V[i] && !SL[i]) { SL[i] = 1; st.push(i); sliceList.push(i); break; } }
+      while (st.length) { const i = st.pop(), x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D));
+        for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const nx = x + a, ny = y + b, nz = z + c; if (nx < 0 || ny < 0 || nx >= W || ny >= D || nz < cut || nz >= H) continue; const j = I(nx, ny, nz); if (!V[j] || SL[j] || V[j] === M.WATER) continue; SL[j] = 1; st.push(j); sliceList.push(j); } } }
   }
   for (let n = 0; n < air.length; n += 3) { const x = air[n], y = air[n + 1], z = air[n + 2];
     for (let k = 0; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
@@ -447,14 +459,20 @@ function computeCut() {
   for (const [x, y, z] of [[hero.x, hero.y, hero.z], [hero.fx, hero.fy, hero.fz]]) for (let zz = 0; zz < z; zz++) FADE[I(x, y, zz)] = 0;
   fadeList = fadeList.filter(i => FADE[i]);
 }
-const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i]; };   // water sits low in its cell, so the banks behind it still show
+const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i] && !SL[i]; };   // water sits low in its cell, so the banks behind it still show
 function faceMask(x, y, z) { return (opaque(x, y, z + 1) ? 0 : 1) | (opaque(x, y + 1, z) ? 0 : 2) | (opaque(x + 1, y, z) ? 0 : 4); }
 function prepare() {
   ORDER = []; for (let i = 0; i < N; i++) if (V[i] || ARCH[i]) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); MASK[i] = V[i] ? faceMask(x, y, z) : 0; ORDER.push(i); }
   ORDER.sort((a, b) => { const ax = a % W, ay = Math.floor(a / W) % D, az = Math.floor(a / (W * D)), bx = b % W, by = Math.floor(b / W) % D, bz = Math.floor(b / (W * D)); return (ax + ay) - (bx + by) || az - bz || ax - bx; });
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { let t = 0; for (let z = H - 1; z >= 0; z--) if (V[I(x, y, z)]) { t = z; break; } colTop[y * W + x] = t; }
+  markStairs();
 }
 const colTop = new Int8Array(W * D); // highest block of each column, to tell a wall from a parapet
+const STAIR = new Uint8Array(N);     // blocks whose top is a step: a floor with a walkable neighbour one cell up or down
+function markStairs() { STAIR.fill(0); for (let z = 1; z < H - 1; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { if (!standable(x, y, z)) continue; for (const d of Object.values(DIRS)) if (standable(x + d[0], y + d[1], z + 1) || standable(x + d[0], y + d[1], z - 1)) { STAIR[I(x, y, z - 1)] = 1; break; } } }
+const overlay = paint => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); for (let y = 8; y < 24; y++) for (let x = 0; x < 32; x++) { const top = 8 + Math.abs(15.5 - x) / 2, bot = edgeY(x); if (y + 0.5 < top || y >= bot) continue; const col = paint(x, y, y - top); if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } return c; };
+const EDGE_L = overlay((x, y, d) => x < 16 && d < 1.2 ? 'rgba(12,9,20,0.6)' : null), EDGE_R = overlay((x, y, d) => x >= 16 && d < 1.2 ? 'rgba(12,9,20,0.6)' : null);
+const CUT = overlay(() => 'rgba(14,11,22,0.72)'), TREAD = overlay((x, y) => 'rgba(255,214,140,' + (((x + 2 * y) % 8) < 2 ? 0.42 : 0.2) + ')');
 function fit() {
   const boxW = stage.parentElement.clientWidth;
   if (whole) { VW = (W + D) * 16 + 32; VH = (W + D) * 8 + H * 8 + 24; stage.width = VW; stage.height = VH; stage.style.width = Math.min(boxW, VW) + 'px'; stage.style.height = 'auto'; return; }
@@ -480,27 +498,31 @@ function draw() {
     if (sx < -48 || sy < -40 || sx > VW + 16 || sy > VH + 96) return;
     const m = V[i];
     if (!m) { // an arch: wedges of the wall above, drawn in the corners of the opening
-      const a = ARCH[i], up = I(x, y, z + 1), mu = V[up]; if (!mu || FADE[up]) return; const v = VAR[mu][0];
+      const a = ARCH[i], up = I(x, y, z + 1), mu = V[up]; if (!mu || FADE[up] || SL[up]) return; const v = VAR[mu][0];
       for (const bit of [1, 2, 4, 8]) if (a & bit) { const left = bit < 4; if (left ? opaque(x, y + 1, z) : opaque(x + 1, y, z)) continue; const pts = WEDGE[bit];
         ctx.save(); ctx.beginPath(); ctx.moveTo(sx + pts[0][0], sy + pts[0][1]); ctx.lineTo(sx + pts[1][0], sy + pts[1][1]); ctx.lineTo(sx + pts[2][0], sy + pts[2][1]); ctx.closePath(); ctx.clip();
-        ctx.drawImage(ATLAS[left ? light(x, y + 1, z) : Math.max(light(x + 1, y, z), 0)], v * 32, left ? 32 : 64, 32, 32, sx, sy, 32, 32); ctx.restore(); }
+        ctx.drawImage(ATLAS[bandOf(z) * 3 + (left ? light(x, y + 1, z) : light(x + 1, y, z))], v * 32, left ? 32 : 64, 32, 32, sx, sy, 32, 32); ctx.restore(); }
       return;
     }
-    if (FADE[i]) return;
-    const mask = BEHIND[i] ? faceMask(x, y, z) : MASK[i]; if (!mask) return;   // a block behind a cleared one shows faces it normally hides
+    if (FADE[i] || SL[i]) return;
+    let mask = BEHIND[i] ? faceMask(x, y, z) : MASK[i]; if (SL[i + W * D]) mask |= 1; if (!mask) return;   // a block behind a cleared one shows faces it normally hides; so does one just under the slice
     faces(ctx, i, x, y, z, sx, sy, mask);
   };
   const faces = (g, i, x, y, z, sx, sy, mask) => {
     if (V[i] === M.WATER) { // water: the whole tile, half a cell low, with foam along whichever sides touch land
-      const land = (a, b) => { const q = get(a, b, z); return q && q !== M.WATER ? 1 : 0; }, vs = VAR[M.WATER], k = vs.length > 1 ? FOAM[land(x - 1, y) | (land(x, y - 1) << 1) | (land(x + 1, y) << 2) | (land(x, y + 1) << 3)] - 104 : 0, a = ATLAS[light(x, y, z + 1)];
+      const land = (a, b) => { const q = get(a, b, z); return q && q !== M.WATER ? 1 : 0; }, vs = VAR[M.WATER], k = vs.length > 1 ? FOAM[land(x - 1, y) | (land(x, y - 1) << 1) | (land(x + 1, y) << 2) | (land(x, y + 1) << 3)] - 104 : 0, a = ATLAS[3 + light(x, y, z + 1)];
       for (let part = 0; part < 3; part++) g.drawImage(a, vs[k] * 32, part * 32, 32, 32, sx, sy + 4, 32, 32); return;
     }
-    const m = V[i], vs = VAR[m], v = MAT[m].vary === 2 ? vs[Math.floor(hash(x, y, z) * 6) * 3 + Math.floor(hash(7, (x + y) >> 3, (z + ((x - y) >> 2)) >> 1) * 3)] : vs[vs.length > 1 ? Math.floor(hash(x, y, z >> 1) * vs.length) : 0];
-    if (mask & 1) { const s = light(x, y, z + 1); g.drawImage(ATLAS[s], v * 32, 0, 32, 32, sx, sy, 32, 32); const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) g.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
-    if (m !== M.WATER) {
-      if (mask & 2) { g.drawImage(ATLAS[light(x, y + 1, z)], v * 32, 32, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 1) { g.fillStyle = '#15111c'; g.fillRect(sx + 7, sy + 20, 2, 8); } }
-      if (mask & 4) { const s = roofed(x + 1, y, z) ? light(x + 1, y, z) : 0; g.drawImage(ATLAS[s], v * 32, 64, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 2) { g.fillStyle = '#15111c'; g.fillRect(sx + 23, sy + 20, 2, 8); } }
+    const m = V[i], vs = VAR[m], v = MAT[m].vary === 2 ? vs[Math.floor(hash(x, y, z) * 6) * 3 + Math.floor(hash(7, (x + y) >> 3, (z + ((x - y) >> 2)) >> 1) * 3)] : vs[vs.length > 1 ? Math.floor(hash(x, y, z >> 1) * vs.length) : 0], A = bandOf(z) * 3;
+    if (mask & 1) {
+      const s = light(x, y, z + 1);
+      if (SL[i + W * D]) { g.drawImage(ATLAS[2], v * 32, 0, 32, 32, sx, sy, 32, 32); g.drawImage(CUT, sx, sy); }   // a wall cut through at the slice: drawn dark, like a section
+      else { g.drawImage(ATLAS[A + s], v * 32, 0, 32, 32, sx, sy, 32, 32); if (STAIR[i]) g.drawImage(TREAD, sx, sy);
+        if (!solid(x - 1, y, z) && !solid(x - 1, y, z + 1)) g.drawImage(EDGE_L, sx, sy); if (!solid(x, y - 1, z) && !solid(x, y - 1, z + 1)) g.drawImage(EDGE_R, sx, sy);   // a dark rim where this floor ends above something lower behind it
+        const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) g.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
     }
+    if (mask & 2) { g.drawImage(ATLAS[A + light(x, y + 1, z)], v * 32, 32, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 1) { g.fillStyle = '#15111c'; g.fillRect(sx + 7, sy + 20, 2, 8); } }
+    if (mask & 4) { const s = roofed(x + 1, y, z) ? light(x + 1, y, z) : 0; g.drawImage(ATLAS[A + s], v * 32, 64, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 2) { g.fillStyle = '#15111c'; g.fillRect(sx + 23, sy + 20, 2, 8); } }
   };
   const drawHero = () => {
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(ux - 8, uy + 1, 16, 4); ctx.fillRect(ux - 6, uy, 12, 6);
@@ -529,7 +551,7 @@ function turnView(times) { for (let i = 0; i < times; i++) turn(); }   // the vi
 function pick(px, py) {
   const cx = Math.round(cam.x), cy = Math.round(cam.y);
   for (let n = ORDER.length - 1; n >= 0; n--) {
-    const i = ORDER[n]; if (!V[i] || FADE[i]) continue; const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)), lx = px - ((x - y) * 16 - cx), ly = py - ((x + y) * 8 - z * 8 - cy);
+    const i = ORDER[n]; if (!V[i] || FADE[i] || SL[i]) continue; const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)),  lx = px - ((x - y) * 16 - cx), ly = py - ((x + y) * 8 - z * 8 - cy);
     if (lx < 0 || lx >= 32 || ly < 8 || ly >= 32) continue; const mask = faceMask(x, y, z); if (!mask) continue;
     if ((mask & 1) && Math.abs(lx - 15.5) / 16 + Math.abs(ly - 16) / 8 <= 1) return standable(x, y, z + 1) ? [x, y, z + 1] : null;
     const e = edgeY(Math.floor(lx)); if (ly >= e && ly < e + 8 && (mask & (lx < 16 ? 2 : 4))) return null;
@@ -548,14 +570,18 @@ $('whole').addEventListener('click', () => { whole = !whole; $('whole').setAttri
 addEventListener('resize', fit);
 $('turnL').addEventListener('click', () => turnView(1)); $('turnR').addEventListener('click', () => turnView(3));
 function setTheme(n) { theme = THEMES[n]; buildAtlas(); buildPlants(); const r = ROT; while (ROT) turn(); scatter(); for (let i = 0; i < r; i++) turn(); for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!standable(hero.x, hero.y, hero.z)) place(...toView(21, 42), 2); }
-let last = 0;
+let last = 0, hudLabel = '', hudRot = -1;
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt;
   if (hero.k < 1) hero.k = Math.min(1, hero.k + dt / 0.34);
   if (hero.k >= 1) { hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z;
     if (hero.path.length) { const [nx, ny] = hero.path.shift(); if (!go(nx - hero.x, ny - hero.y)) hero.path = []; }
     else if (held.size) { const k = [...held].pop(); go(DIRS[k][0], DIRS[k][1]); } }
-  draw(); requestAnimationFrame(tick);
+  draw();
+  const lv = hero.z < 8 ? 'Ground' : hero.z < 14 ? 'First floor' : hero.z < 20 ? 'Second floor' : 'Rooftops', label = lv + (indoors ? ', indoors' : '');
+  if (label !== hudLabel) { hudLabel = label; $('level').textContent = label; }
+  if (ROT !== hudRot) { hudRot = ROT; $('needle').setAttribute('transform', 'rotate(' + [63.4, -63.4, -116.6, 116.6][ROT] + ' 15 15)'); }
+  requestAnimationFrame(tick);
 }
 const im = new Image(); im.onload = () => {
   TILES = document.createElement('canvas'); TILES.width = im.width; TILES.height = im.height; const tg = TILES.getContext('2d'); tg.drawImage(im, 0, 0); TPX = tg.getImageData(0, 0, im.width, im.height).data;
