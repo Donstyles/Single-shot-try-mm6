@@ -61,6 +61,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
         <div style="display:grid;gap:8px">
           <div class="row" id="palettes" aria-label="Palette"></div>
           <div class="row" id="pace" aria-label="Walking pace"><button data-pace="walk" aria-pressed="true">Walk</button><button data-pace="walkFast">Hasted</button><button data-pace="walkSlow">Slowed</button></div>
+          <div class="row" id="hand" aria-label="Weapon in her hand" hidden></div>
           <div class="row" id="aim" aria-label="Height of the target"><button data-aim="0">Aim high</button><button data-aim="1" aria-pressed="true">Level</button><button data-aim="2">Aim low</button></div>
         </div>
       </div>
@@ -93,7 +94,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
 <script>
 (() => {
 'use strict';
-const SPR_B64 = '__SPR__', TILES_URL = '__TILES__', TABLES = __TABLES__;
+const SPR_B64 = '__SPR__', TILES_URL = '__TILES__', TABLES = __TABLES__, WTAB = __WTAB__, WEP_B64 = '__WEP__';
 const $ = id => document.getElementById(id);
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
 const load = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
@@ -136,6 +137,23 @@ const PORTRAIT_TURN = 1;
 // where the unit stands. A sequence is a list of steps: [frame, ticks], ['m', dx, dy] (a nudge, x for a figure facing
 // left), ['flip'] (mirror the figure), ['loop'] or ['end']. A wait of 0 holds the frame.
 const FRAMES = TABLES.frames, LOWER = TABLES.lower, SEQS = TABLES.seqs, TICKS = 59;
+// ---- weapons: one shared sheet; a weapon frame is a single piece, placed, then turned about the point where she stands ----
+// [name, kind (which block of weapon frames), rows down the sheet to this weapon's picture, palette]
+const WEAPONS = [['Sword', 2, 0, 0], ['Knight sword', 3, 96, 0], ['Katana', 4, 128, 0], ['Ninja sword', 1, 64, 0], ['Knife', 0, 0, 0], ['Axe', 5, 0, 0], ['Rod', 6, 176, 0], ['Staff', 7, 208, 0], ['Flail', 8, 24, 0]].map(([name, kind, v, pal]) => ({ name, kind, v, pal }));
+const FIXED = { thrust: { name: 'Spear', kind: 14, v: 0, pal: 0 }, shoot: { name: 'Gun', kind: 9, v: 0, pal: 0 }, bow: { name: 'Bow', kind: 11, v: 0, pal: 0 }, block: { name: 'Shield', kind: 18, v: 0, pal: 0 }, book: { name: 'Book', kind: 13, v: 0, pal: 0 }, harp: { name: 'Harp', kind: 12, v: 0, pal: 0 } };
+let hand = 0, WSHEET = null, WSPR = null; // hand: index into WEAPONS, or -1 for empty hands
+const weaponFor = key => FIXED[key] || (hand >= 0 ? WEAPONS[hand] : null);
+function decodeWEP(b) { // 16 palettes, then 256 x 256 pixels at 4 bits each
+  const pal = []; for (let p = 0; p < 16; p++) { const c = []; for (let i = 0; i < 16; i++) { const v = b[p * 32 + i * 2] | (b[p * 32 + i * 2 + 1] << 8); c.push([(v & 31) << 3, ((v >> 5) & 31) << 3, ((v >> 10) & 31) << 3]); } pal.push(c); }
+  const px = new Uint8Array(256 * 256); for (let i = 0; i < 256 * 128; i++) { px[i * 2] = b[512 + i] & 15; px[i * 2 + 1] = b[512 + i] >> 4; } return { pal, px };
+}
+function paintWEP(spr, p) { const cv = el('canvas', { width: 256, height: 256 }), c = cv.getContext('2d'), id = c.createImageData(256, 256), o = id.data, pal = spr.pal[p]; for (let i = 0; i < spr.px.length; i++) { const v = spr.px[i]; if (!v) continue; o[i * 4] = pal[v][0]; o[i * 4 + 1] = pal[v][1]; o[i * 4 + 2] = pal[v][2]; o[i * 4 + 3] = 255; } c.putImageData(id, 0, 0); return cv; }
+function drawWeapon(ctx, wf, ox, oy, mirror, weapon) {
+  const fr = WTAB.frames[wf + WTAB.first[weapon.kind]]; if (!fr) return; const [angle, tiles] = fr;
+  ctx.save(); ctx.translate(Math.round(ox), Math.round(oy)); if (mirror) ctx.scale(-1, 1); ctx.rotate(angle * Math.PI / 180);
+  for (const [x, y, w, h, dx, dy, m] of tiles) { ctx.save(); ctx.translate(dx + (m & 1 ? w : 0), dy + (m & 2 ? h : 0)); ctx.scale(m & 1 ? -1 : 1, m & 2 ? -1 : 1); ctx.drawImage(WSHEET, x, y + weapon.v, w, h, 0, 0, w, h); ctx.restore(); }
+  ctx.restore();
+}
 const BUTTONS = [['Moving', ['stand', 'tour', 'spin', 'float', 'jumpUp', 'jumpDown', 'highJump', 'land', 'teleport']],
   ['Attacking', ['punch', 'swing', 'thrust', 'shoot', 'bow', 'throw', 'spinPunch', 'pummel', 'rush']],
   ['In battle', ['defend', 'block', 'evade', 'hurt', 'shake', 'critical', 'collapse', 'down', 'death', 'revive']],
@@ -170,7 +188,10 @@ const hero = { x: 6, y: 9, fx: 6, fy: 9, tx: 6, ty: 9, k: 1, back: 0, flip: 0, p
 const newPlay = ops => ({ ops, i: 0, wait: 0, ox: 0, oy: 0, f: 0, d: 0, flip: 0, done: false, rest: 0 });
 let play = null, walkPlay = null;
 // advance a sequence by dt seconds
+// the weapon's sequence: frames and waits only; when it ends the weapon is put away
+function stepWeapon(w, dt) { if (w.done) return; w.wait -= dt * TICKS; let guard = 0; while (w.wait <= 0 && !w.done && guard++ < 200) { const o = w.ops[w.i++]; if (!o || o[0] === 'end') { w.done = true; w.f = -1; break; } if (typeof o[0] !== 'number') continue; w.f = o[0]; if (o[1] === 0) { w.done = true; break; } w.wait += o[1]; } }
 function advance(p, dt) {
+  if (p.w) stepWeapon(p.w, dt);
   if (p.done) { p.rest += dt; return; }
   p.wait -= dt * TICKS; let guard = 0;
   while (p.wait <= 0 && !p.done && guard++ < 200) {
@@ -180,6 +201,8 @@ function advance(p, dt) {
     p.i++;
     if (o[0] === 'm') { p.ox += p.flip ? -o[1] : o[1]; p.oy += o[2]; continue; }
     if (o[0] === 'flip') { p.flip ^= 1; continue; }
+    if (o[0] === 'layer') { p.layer = o[1]; continue; }
+    if (o[0] === 'w') { p.w = { ops: WTAB.seqs[o[1]] || [], i: 0, wait: p.wait, f: -1, done: false }; stepWeapon(p.w, 0); continue; }   // the weapon's own sequence starts here, in step with hers
     p.f = o[0]; p.d = o[1]; if (o[1] === 0) { p.done = true; p.hold = true; break; }
     p.wait += o[1];
   }
@@ -210,7 +233,7 @@ function drawFrame(ctx, f, ox, oy, flip, sheet) {
 // which frame is showing, and how far the sequence has nudged it
 function current() {
   if (hero.k < 1 && walkPlay) return { f: walkPlay.f, ox: 0, oy: 0, label: SEQS[hero.pace].label, seq: SEQS[hero.pace].id + hero.back, d: walkPlay.d };
-  if (hero.mode === 'seq' && play) return { f: play.f, ox: play.ox, oy: play.oy, flip: play.flip, label: play.seq.label, seq: play.seq.id + hero.back, chain: play.seq.chain, d: play.d };
+  if (hero.mode === 'seq' && play) return { f: play.f, ox: play.ox, oy: play.oy, flip: play.flip, label: play.seq.label, seq: play.seq.id + hero.back, chain: play.seq.chain, d: play.d, wf: play.w ? play.w.f : -1, over: WTAB.over[play.layer || 0], weapon: weaponFor(hero.key) };
   if (hero.mode === 'frame') return { f: hero.frame, ox: 0, oy: 0, label: 'Frame ' + hero.frame, seq: -1, d: 0 };
   return { f: hero.back ? STAND_B : STAND_F, ox: 0, oy: 0, label: 'Stand', seq: hero.back ? 4 : 2, d: 0 };
 }
@@ -280,7 +303,10 @@ function draw() {
     if (d === hd) {
       const [hx, hy] = scr(hxf, hyf, 1), gx = hx + 16, gy = hy + 16; // the centre of the tile top: the point the frame offsets are measured from
       sx.fillStyle = 'rgba(0,0,0,0.28)'; sx.fillRect(Math.round(gx - 8), Math.round(gy + 2), 16, 4); sx.fillRect(Math.round(gx - 6), Math.round(gy + 1), 12, 6);
-      drawFrame(sx, cur.f, gx + (hero.flip ? -cur.ox : cur.ox), gy + cur.oy, hero.flip ^ (cur.flip || 0));
+      const hx2 = gx + (hero.flip ? -cur.ox : cur.ox), hy2 = gy + cur.oy, mir = hero.flip ^ (cur.flip || 0), armed = cur.wf >= 0 && cur.weapon && WSHEET;
+      if (armed && !cur.over) drawWeapon(sx, cur.wf, hx2, hy2, mir, cur.weapon);
+      drawFrame(sx, cur.f, hx2, hy2, mir);
+      if (armed && cur.over) drawWeapon(sx, cur.wf, hx2, hy2, mir, cur.weapon);
     }
   }
   drawSheet(cur);
@@ -302,9 +328,12 @@ load(TILES_URL).then(tiles => {
   TILES = tiles; SPR = decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0)));
   for (let p = 0; p < 5; p++) { SHEETS.push(paint(SPR, p)); const b = el('button', { className: 'swatch', title: 'Palette ' + (p + 1) }); b.dataset.p = p; b.setAttribute('aria-label', 'Palette ' + (p + 1)); for (const i of [9, 13, 5, 3]) { const c = SPR.pal[p][i]; b.append(el('i', { style: 'background:rgb(' + c.join(',') + ')' })); } b.addEventListener('click', () => setPalette(p)); $('palettes').append(b); }
   for (const [title, keys] of BUTTONS) { const row = el('div', { className: 'row' }); for (const k of keys) { const s = seqOf(k), b = el('button', { textContent: k === 'stand' ? 'Stand' : k === 'tour' ? 'Walk a lap' : s.label }); b.dataset.key = k; b.setAttribute('aria-pressed', 'false'); if (s) b.title = SEQS[k] ? 'Sequence ' + s.id + ' and ' + (s.id + 1) : 'Sequences ' + SEQS[k + 0].id + ' to ' + (SEQS[k + 2].id + 1) + ', by aim'; b.addEventListener('click', () => setAnim(k)); row.append(b); } $('anims').append(el('h3', {}, title), row); }
+  if (WEP_B64) { WSPR = decodeWEP(Uint8Array.from(atob(WEP_B64), c => c.charCodeAt(0))); WSHEET = paintWEP(WSPR, 0); const row = $('hand'); row.hidden = false;
+    [['Empty hands', -1], ...WEAPONS.map((w, i) => [w.name, i])].forEach(([name, i]) => { const b = el('button', { textContent: name }); b.setAttribute('aria-pressed', i === hand ? 'true' : 'false'); b.addEventListener('click', () => { hand = i; for (const q of row.children) if (q !== tint) q.setAttribute('aria-pressed', q === b ? 'true' : 'false'); }); row.append(b); });
+    let wpal = 0; const tint = el('button', { textContent: 'Weapon colours 1 of 16' }); tint.addEventListener('click', () => { wpal = (wpal + 1) % 16; WSHEET = paintWEP(WSPR, wpal); tint.textContent = 'Weapon colours ' + (wpal + 1) + ' of 16'; }); row.append(tint); }
   buildTable(); setPalette(0); setAnim('stand'); requestAnimationFrame(tick);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setAnim('tour');
 });
-window.__viking = { hero, FRAMES, SEQS, setAnim, showFrame, setPalette, current, drawFrame, setAim: a => { aim = a; } };
+window.__viking = { hero, FRAMES, SEQS, WTAB, setAnim, showFrame, setPalette, current, drawFrame, drawWeapon, weaponFor, setHand: i => { hand = i; }, wsheet: () => WSHEET, wspr: () => WSPR, paintWEP, setAim: a => { aim = a; } };
 })();
 </script>

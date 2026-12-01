@@ -1,7 +1,10 @@
 // Reads the unit shape table (TYPE2.SHP) and its sequence table (TYPE3.SEQ) and writes assets/units/type2.json:
 // the frame definitions and the animation sequences that the game and the sprite demo play.
 //
-//   node demo/tools/extract_tables.js <TYPE2.SHP> <TYPE3.SEQ>
+//   node demo/tools/extract_tables.js <TYPE2.SHP> <TYPE3.SEQ> [<WEP2.SHP> <WEP2.SEQ>]
+//
+// With the two weapon tables it also writes assets/units/wep2.json: the weapon frames (one piece each, with the angle it is
+// turned through about the point where the unit stands) and the weapon sequences that the unit's attacks start.
 //
 // The two input files are data tables from the BATTLE folder of the game disc. They are not kept in this repository.
 // TYPE2 sprites take their shapes from TYPE2.SHP and their sequences from TYPE3.SEQ (TYPE2.SEQ is not used by the game).
@@ -49,12 +52,14 @@ const bytesOf = o => o.op === undefined ? 2 : 2 + o.a.length;
 function compile(ops, frames) {
   const out = []; let shift = 0, bad = false;
   const emit = o => {
-    if (o.op === undefined) { const f = o.f + shift, fr = frames[f]; if (!fr || (f > 0 && fr.length === 1 && fr[0][2] === 8)) bad = true; out.push([f, o.d]); }
+    if (o.op === undefined) { const f = o.f + shift, fr = frames && frames[f]; if (frames && (!fr || (f > 0 && fr.length === 1 && fr[0][2] === 8))) bad = true; out.push([f, o.d]); }
     else if (MOVES[o.op]) out.push(['m', ...MOVES[o.op]]);
     else if (o.op === 0xee) out.push(['m', -o.a[0], 0]);        // forward (+) or back along the facing
     else if (o.op === 0xef) out.push(['m', 0, o.a[0]]);         // down (+) or up
     else if (o.op === 0xf0) out.push(['m', o.a[0], 0]);         // sideways
     else if (o.op === 0xd8) shift = o.a[0];                     // add this to every frame number that follows
+    else if (o.op === 0xf2 && o.a[0] === 1) out.push(['w', o.a[1]]);   // start weapon sequence n alongside
+    else if (o.op === 0xe2) out.push(['layer', o.a[0]]);        // which of unit and weapon is drawn on top from here on
     else if (o.op === 0xec) out.push(['flip']);                 // mirror the figure
     else if (o.op === 0xd5) out.push(['loop']);
     else if (o.op === 0xff || o.op === 0xfe) out.push(['end']);
@@ -82,7 +87,7 @@ const WANT = [['walk', 'Walk', 6], ['walkFast', 'Walk, hasted', 8], ['walkSlow',
   ['throw', 'Throw', 152], ['book', 'Read a spell', 172], ['harp', 'Play an instrument', 174], ['switch', 'Flip a switch', 200], ['armsUp', 'Two arms up', 202], ['armUp', 'One arm up', 204], ['spinPunch', 'Spin punch', 206],
   ['pummel', 'Pummel', 208], ['layHands', 'Lay on hands', 210], ['rush', 'Rush', 212], ['collapse', 'Fall to critical', 218], ['danceEnd', 'Dance finish', 222], ['steal', 'Steal', 226], ['stealHeart', 'Steal heart', 228]];
 if (require.main === module) {
-  const [shpPath, seqPath] = process.argv.slice(2);
+  const [shpPath, seqPath, wshpPath, wseqPath] = process.argv.slice(2);
   if (!shpPath || !seqPath) { console.error('usage: node extract_tables.js <TYPE2.SHP> <TYPE3.SEQ>'); process.exit(1); }
   const shp = parseSHP(fs.readFileSync(shpPath)), seq = parseSEQ(fs.readFileSync(seqPath)), seqs = {};
   const build = (spec, back) => {
@@ -101,5 +106,19 @@ if (require.main === module) {
   const out = { lower: shp.lower, frames: shp.frames, seqs };
   const file = path.join(__dirname, '..', '..', 'assets', 'units', 'type2.json');
   fs.writeFileSync(file, JSON.stringify(out)); console.log('wrote', file, shp.frames.length, 'frames,', Object.keys(seqs).length, 'sequences,', fs.statSync(file).size, 'bytes');
+  if (wshpPath && wseqPath) {
+    // Weapon shapes: 0x44 bytes of header holding the first frame of each weapon kind, 512 pointers, frame data from 0x846.
+    // A frame's first byte carries the piece count in its low three bits and, above them, an index into the table of angles.
+    const ANGLES = [0, 15.996, 23.027, 26.455, 26.719, 26.982, 29.971, 42.979, 45, 55.02, 60.029, 70.049, 90, 119.971, 120.059, 124.98, 127.969, 129.99, 135, 140.01, 145.02, 150.029, 153.018, 154.951, 160.049, 164.971];
+    const b = fs.readFileSync(wshpPath), first = []; for (let o = 6; o < 0x44; o += 2) first.push(b.readUInt16LE(o));
+    const ptr = []; for (let i = 0; i < 512; i++) { const q = b.readUInt32LE(0x44 + i * 4); if (i && !q) break; ptr.push(q); }
+    // the long pieces (spears, poles) are 40 wide on the weapon sheet: its pictures sit in 40-pixel columns there, and 48 would take in the edge of the next one
+    const wf = ptr.map(q => { const o = 0x846 + q, n = 1 + (b[o] & 7), tiles = []; for (let i = 0; i < n; i++) { const t = o + 2 + i * 4, fl = b.readUInt16LE(t + 2), si = (fl >> 10) & 15, [w, h] = si === 12 ? [40, 16] : SIZES[si]; tiles.push([(fl & 31) * 8, ((fl >> 5) & 31) * 8, w, h, b.readInt8(t), b.readInt8(t + 1), (fl & 0x4000 ? 1 : 0) | (fl & 0x8000 ? 2 : 0)]); } return [ANGLES[b[o] >> 3], tiles.reverse()]; });
+    const ws = parseSEQ(fs.readFileSync(wseqPath)).map(ops => compile(ops, null) || []);
+    // drawing order sets (the unit's 0xE2 command): true where the weapon is drawn over the unit
+    const ORDER = 'uwet uwte uewt utwe uetw uetw wuet wute euwt tuwe eutw tuew weut wtue ewut twue etuw teuw wetu wteu ewtu tweu etwu tewu wwew eeet twte'.split(' ');
+    const wfile = path.join(__dirname, '..', '..', 'assets', 'units', 'wep2.json');
+    fs.writeFileSync(wfile, JSON.stringify({ first, frames: wf, seqs: ws, over: ORDER.map(o => o.indexOf('w') < o.indexOf('u') ? 1 : 0) })); console.log('wrote', wfile, wf.length, 'weapon frames,', ws.length, 'weapon sequences,', fs.statSync(wfile).size, 'bytes');
+  }
 }
 module.exports = { parseSHP, parseSEQ, compile };

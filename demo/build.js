@@ -5,5 +5,7 @@ const b64 = f => fs.readFileSync(f).toString('base64');
 const html = fs.readFileSync(path.join(d, 'viking_src.html'), 'utf8')
   .replace('__SPR__', () => b64(path.join(d, '..', 'assets', 'units', 'viking_f1.spr')))
   .replace('__TABLES__', () => fs.readFileSync(path.join(d, '..', 'assets', 'units', 'type2.json'), 'utf8'))
+  .replace('__WTAB__', () => fs.readFileSync(path.join(d, '..', 'assets', 'units', 'wep2.json'), 'utf8'))
+  .replace('__WEP__', () => process.env.WEP_SPR ? fs.readFileSync(process.env.WEP_SPR).subarray(0, 512 + 256 * 128).toString('base64') : '')   // the weapon sheet is game artwork: only embedded when a copy is supplied, never kept here
   .replace('__TILES__', () => 'data:image/png;base64,' + b64(path.join(d, '..', 'assets', 'tiles32.png')));
-fs.writeFileSync(path.join(d, 'viking.html'), html); console.log('built demo/viking.html', Math.round(html.length / 1024) + 'KB');
+const out = process.env.OUT || path.join(d, 'viking.html'); fs.writeFileSync(out, html); console.log('built', out, Math.round(html.length / 1024) + 'KB');
