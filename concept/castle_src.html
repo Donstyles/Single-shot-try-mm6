@@ -414,7 +414,7 @@ function draw() {
     if (x < 0 || y < 0 || x >= W || y >= D) continue; const own = (x === hero.x && y === hero.y) || (x === hero.fx && y === hero.fy);
     if (!(x + y > depth || own) || colTop[y * W + x] < feet + 3) continue;
     const sx = (x - y) * 16 - cx; if (sx + 30 < ux - 17 || sx + 2 > ux + 17) continue;
-    for (let z = own ? feet + HEAD : feet; z < H; z++) { const i = I(x, y, z); if (!V[i] || V[i] === M.WATER) continue; const sy = (x + y) * 8 - z * 8 - cy; if (sy + 32 < uy - 44 || sy + 8 > uy + 4) continue; FADE[i] = 1; fadeList.push(i); }
+    for (let z = own ? (x === hero.x && y === hero.y ? hero.z : hero.fz) + HEAD : feet; z < H; z++) { const i = I(x, y, z); if (!V[i] || V[i] === M.WATER) continue; const sy = (x + y) * 8 - z * 8 - cy; if (sy + 32 < uy - 44 || sy + 8 > uy + 4) continue; FADE[i] = 1; fadeList.push(i); }
   }
   const cell = i => {
     const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)), sx = (x - y) * 16 - cx, sy = (x + y) * 8 - z * 8 - cy;
@@ -448,7 +448,7 @@ function draw() {
   for (const i of ORDER) {
     const x = i % W, y = Math.floor(i / W) % D;
     if (!done && x + y > depth) { drawHero(); for (const j of later) cell(j); done = true; }
-    if (!done && ((x === hero.x && y === hero.y) || (x === hero.fx && y === hero.fy)) && Math.floor(i / (W * D)) >= feet) { later.push(i); continue; }
+    if (!done) { const z = Math.floor(i / (W * D)); if ((x === hero.x && y === hero.y && z >= hero.z) || (x === hero.fx && y === hero.fy && z >= hero.fz && !(x === hero.x && y === hero.y))) { later.push(i); continue; } }
     cell(i);
   }
   if (!done) { drawHero(); for (const j of later) cell(j); }
