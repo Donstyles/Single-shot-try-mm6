@@ -1,0 +1,24 @@
+<title>Castle Block Concept</title>
+<div class="wrap">
+  <header>
+    <h1>Castle Block Concept</h1>
+    <p>One map built from stacked blocks instead of a height field, so a wall can have a doorway, a passage inside it, a balcony set into it and a walk along its top. Everything is measured against the character: a doorway is two full blocks high.</p>
+  </header>
+
+  <section class="panel" aria-label="Stage">
+    <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas>
+      <div id="hud" aria-live="polite"><svg id="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f1a28" stroke="#382f47"/><g id="needle"><path d="M15 3 L19.5 16 L15 13.5 L10.5 16 Z" fill="#e8a13c"/><path d="M15 27 L18 16.5 L15 18 L12 16.5 Z" fill="#6c6078"/></g></svg><span id="level"></span></div></div>
+    <div class="row" id="themes"><h3>Colours</h3></div>
+    <div class="row" id="places"><h3>Go and look</h3></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. The needle points north as the view turns, and the label says which floor she is on. Each storey is a shade lighter than the one below, and steps are tinted. Indoors, the building is cut off above her floor, with the cut walls shown dark.</p></div>
+  </section>
+
+  <section class="notes">
+    <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a gallery inside the thickness of a wall, and battlements you walk behind. Two ranges line the courtyard, three storeys each with rooms above rooms: an arcade under a hall with an inner balcony under a chamber, and store rooms under gallery rooms under a high hall, joined by galleries on corbels and stairs inside. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
+    <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. When she is in a room, the storeys above her are taken off the whole building, so its plan shows with the cut walls drawn dark, and the front walls of her own room drop to a low footing. Height is shown by brightness, a storey at a time, and by a dark rim wherever a floor ends above something lower. The eight colour sets are recolours of the same blocks, made when you choose one; trees and palms are put together from the pack&rsquo;s own bushes, tufts and bark.</p></div>
+    <div><h4>What adopting it means</h4><p>The game stores one height per tile today, which is why it has no doorways or overhangs. Moving it to this grid touches map generation, walking, line of sight and the picking of tiles. This page is the look and the walking, to judge before that work.</p></div>
+  </section>
+
+  <footer>Blocks: 32 &times; 32 Pixel Isometric Tiles by scrabling, some recoloured here. Character: &ldquo;Viking F-1&rdquo; by LIJJ. A private concept page.</footer>
+</div>
+
