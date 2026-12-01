@@ -38,7 +38,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="fade" aria-pressed="true">Cross-fade on</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Outdoors, a wall that would hide her turns see-through. Indoors, everything between the view and her room is taken away.</p></div>
+    <div class="row"><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634; Turn view</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635; Turn view</button><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals; Q and E turn the view. Outdoors, a wall that would hide her turns see-through. Indoors, everything between the view and her room is taken away.</p></div>
   </section>
 
   <section class="notes">
@@ -522,10 +522,9 @@ function draw() {
     for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
     ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
   }
-  if (snapT > 0 && SNAP.width === stage.width) { ctx.globalAlpha = snapT; ctx.drawImage(SNAP, 0, 0); ctx.globalAlpha = 1; }   // the view before the turn, fading out
 }
-const GHOST = document.createElement('canvas'), SNAP = document.createElement('canvas'); let snapT = 0, crossfade = true;
-function turnView(times) { SNAP.width = stage.width; SNAP.height = stage.height; SNAP.getContext('2d').drawImage(stage, 0, 0); for (let i = 0; i < times; i++) turn(); snapT = crossfade ? 1 : 0; }
+const GHOST = document.createElement('canvas');
+function turnView(times) { for (let i = 0; i < times; i++) turn(); }   // the view snaps to the new side
 // the floor under a point of the view: the last-drawn face there decides
 function pick(px, py) {
   const cx = Math.round(cam.x), cy = Math.round(cam.y);
@@ -548,11 +547,10 @@ stage.addEventListener('pointerdown', e => { if (whole) return; const r = stage.
 $('whole').addEventListener('click', () => { whole = !whole; $('whole').setAttribute('aria-pressed', whole); $('whole').textContent = whole ? 'Back to her' : 'Show the whole map'; cam.snap = true; fit(); });
 addEventListener('resize', fit);
 $('turnL').addEventListener('click', () => turnView(1)); $('turnR').addEventListener('click', () => turnView(3));
-$('fade').addEventListener('click', () => { crossfade = !crossfade; $('fade').setAttribute('aria-pressed', crossfade); $('fade').textContent = crossfade ? 'Cross-fade on' : 'Cross-fade off'; });
 function setTheme(n) { theme = THEMES[n]; buildAtlas(); buildPlants(); const r = ROT; while (ROT) turn(); scatter(); for (let i = 0; i < r; i++) turn(); for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!standable(hero.x, hero.y, hero.z)) place(...toView(21, 42), 2); }
 let last = 0;
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt; if (snapT > 0) snapT = Math.max(0, snapT - dt / 0.28);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt;
   if (hero.k < 1) hero.k = Math.min(1, hero.k + dt / 0.34);
   if (hero.k >= 1) { hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z;
     if (hero.path.length) { const [nx, ny] = hero.path.shift(); if (!go(nx - hero.x, ny - hero.y)) hero.path = []; }
