@@ -42,7 +42,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
   </section>
 
   <section class="notes">
-    <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony and a flying bridge, a cloister under the wall-walk, a gallery inside the thickness of a wall, and battlements you walk behind. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
+    <div><h4>What is on the map</h4><p>A castle with four towers, a gatehouse over a moat, a paved courtyard, a keep with a recessed balcony, a flying bridge and stairs in two flights up its front to the roof, a cloister under the wall-walk, a gallery inside the thickness of a wall, and battlements you walk behind. Outside: two timber houses with full-height doorways and overhanging eaves, a quarter of flat-roofed desert houses with a dome, a roof terrace and a slender tower, and a cliff with an overhang and a crevice.</p></div>
     <div><h4>How it is built</h4><p>The world is a grid of half-height blocks. Each block draws only the faces that show, shaded by whether the air in front of it sees the sky and the sun. The character is drawn in order with the blocks, so parapets cover her legs and lintels pass over her head. The eight colour sets are recolours of the same blocks, made when you choose one; trees, palms, cacti and mushrooms are put together from the pack&rsquo;s bushes and a few drawn trunks.</p></div>
     <div><h4>What adopting it means</h4><p>The game stores one height per tile today, which is why it has no doorways or overhangs. Moving it to this grid touches map generation, walking, line of sight and the picking of tiles. This page is the look and the walking, to judge before that work.</p></div>
   </section>
@@ -133,6 +133,15 @@ function buildMap() {
   // ---- cloister under a terrace ----
   box(25, 10, 7, 32, 11, 7, M.SLAB); box(25, 11, 8, 32, 11, 8, M.SLAB);
   for (let x = 25; x <= 32; x += 2) { box(x, 11, G, x, 11, 6, M.STONE); if (x < 32) ARCH[I(x + 1, 11, 6)] = 3; }
+
+  // ---- stairs up the keep: an outer flight on piers with an arch before the door, then steps let into the wall, up to the roof ----
+  for (let i = 0; i < 6; i++) { const x = 24 - i, top = 2 + i; if (x !== 20) box(x, 19, G, x, 19, top, M.STONE); set(x, 19, top, M.SLAB); }
+  ARCH[I(20, 19, 5)] = 3; box(17, 19, G, 18, 19, 7, M.STONE); box(17, 19, 7, 18, 19, 7, M.SLAB);
+  for (let i = 0; i < 7; i++) { set(17 + i, 18, 8 + i, M.SLAB); set(17 + i, 18, 7 + i, M.STONE); }
+  for (const z of [15, 16, 17]) set(23, 17, z, 0);
+  // ---- stairs along the keep's side up to the terrace over the cloister ----
+  for (let i = 0; i < 6; i++) { box(25, 17 - i, G, 25, 17 - i, 2 + i, M.STONE); set(25, 17 - i, 2 + i, M.SLAB); }
+  set(25, 11, 8, 0);
 
   // ---- steps from the courtyard to the wall-walk ----
   for (let i = 0; i < 6; i++) { box(33, 20 - i, G, 33, 20 - i, 2 + i, M.STONE); set(33, 20 - i, 2 + i, M.SLAB); }
@@ -466,7 +475,7 @@ function pick(px, py) {
 
 // ================= input and loop =================
 const PLACES = [['The gate', 21, 39, 2, 1, 1], ['Courtyard', 26, 23, 2, 1, 0], ['Cloister', 28, 10, 2, 0, 0], ['Gallery in the wall', 14, 18, 5, 0, 0], ['Wall-walk', 34, 14, 8, 0, 1], ['Tower top', 35, 29, 14, 0, 0],
-  ['Recessed balcony', 23, 14, 8, 0, 1], ['Keep hall', 20, 14, 2, 0, 0], ['Timber house', 15, 43, 2, 0, 1], ['Desert quarter', 46, 47, 2, 1, 0], ['Roof terrace', 44, 42, 9, 0, 0], ['Overhang', 8, 41, 2, 0, 0], ['Crevice', 5, 47, 2, 1, 0]];
+  ['Recessed balcony', 23, 14, 8, 0, 1], ['Keep hall', 20, 14, 2, 0, 0], ['Stairs up the keep', 21, 19, 6, 1, 0], ['Keep roof', 21, 14, 15, 0, 0], ['Stairs to the terrace', 25, 14, 6, 1, 1], ['Timber house', 15, 43, 2, 0, 1], ['Desert quarter', 46, 47, 2, 1, 0], ['Roof terrace', 44, 42, 9, 0, 0], ['Overhang', 8, 41, 2, 0, 0], ['Crevice', 5, 47, 2, 1, 0]];
 const held = new Set(), KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
 addEventListener('keydown', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); hero.path = []; e.preventDefault(); });
 addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) held.delete(k); });
