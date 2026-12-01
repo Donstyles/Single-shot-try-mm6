@@ -38,7 +38,7 @@ footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); 
     <div class="stagebox"><canvas id="stage" tabindex="0" aria-label="The concept map. Click or tap a floor to walk there."></canvas></div>
     <div class="row" id="themes"><h3>Colours</h3></div>
     <div class="row" id="places"><h3>Go and look</h3></div>
-    <div class="row"><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals. Walls that would hide her are cut away around her.</p></div>
+    <div class="row"><button id="whole" aria-pressed="false">Show the whole map</button><p class="hint">Click or tap any floor to walk there. Arrow keys or W A S D step along the tile diagonals. Walls that would hide her turn see-through around her.</p></div>
   </section>
 
   <section class="notes">
@@ -399,7 +399,7 @@ function draw() {
   else { const tx = wx - VW / 2, ty = wy - 20 - VH / 2; if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; } else { cam.x += (tx - cam.x) * 0.1; cam.y += (ty - cam.y) * 0.1; } }
   const cx = Math.round(cam.x), cy = Math.round(cam.y), ux = Math.round(wx) - cx, uy = Math.round(wy) - cy;
   const depth = Math.max(hero.fx + hero.fy, hero.x + hero.y), feet = Math.min(hero.fz, hero.z), bx = Math.round(hx), by = Math.round(hy);
-  // walls that stand between her and the view are left out where they would cover her
+  // walls that stand between her and the view, where they would cover her: these are drawn see-through at the end
   for (const i of fadeList) FADE[i] = 0; fadeList = [];
   if (!whole) for (let y = by - 1; y <= by + 12; y++) for (let x = bx - 1; x <= bx + 12; x++) {
     if (x < 0 || y < 0 || x >= W || y >= D) continue; const own = (x === hero.x && y === hero.y) || (x === hero.fx && y === hero.fy);
@@ -420,11 +420,14 @@ function draw() {
     }
     if (FADE[i]) return;
     const near = !whole && x >= bx - 3 && x <= bx + 13 && y >= by - 3 && y <= by + 13, mask = near ? faceMask(x, y, z) : MASK[i]; if (!mask) return;
-    const vs = VAR[m], v = MAT[m].vary === 2 ? vs[Math.floor(hash(x, y, z) * 6) * 3 + Math.floor(hash(7, (x + y) >> 3, (z + ((x - y) >> 2)) >> 1) * 3)] : vs[vs.length > 1 ? Math.floor(hash(x, y, z >> 1) * vs.length) : 0];
-    if (mask & 1) { const s = light(x, y, z + 1); ctx.drawImage(ATLAS[s], v * 32, 0, 32, 32, sx, sy, 32, 32); const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) ctx.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
+    faces(ctx, i, x, y, z, sx, sy, mask);
+  };
+  const faces = (g, i, x, y, z, sx, sy, mask) => {
+    const m = V[i], vs = VAR[m], v = MAT[m].vary === 2 ? vs[Math.floor(hash(x, y, z) * 6) * 3 + Math.floor(hash(7, (x + y) >> 3, (z + ((x - y) >> 2)) >> 1) * 3)] : vs[vs.length > 1 ? Math.floor(hash(x, y, z >> 1) * vs.length) : 0];
+    if (mask & 1) { const s = light(x, y, z + 1); g.drawImage(ATLAS[s], v * 32, 0, 32, 32, sx, sy, 32, 32); const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) g.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
     if (m !== M.WATER) {
-      if (mask & 2) { ctx.drawImage(ATLAS[light(x, y + 1, z)], v * 32, 32, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 1) { ctx.fillStyle = '#15111c'; ctx.fillRect(sx + 7, sy + 20, 2, 8); } }
-      if (mask & 4) { const s = roofed(x + 1, y, z) ? light(x + 1, y, z) : 0; ctx.drawImage(ATLAS[s], v * 32, 64, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 2) { ctx.fillStyle = '#15111c'; ctx.fillRect(sx + 23, sy + 20, 2, 8); } }
+      if (mask & 2) { g.drawImage(ATLAS[light(x, y + 1, z)], v * 32, 32, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 1) { g.fillStyle = '#15111c'; g.fillRect(sx + 7, sy + 20, 2, 8); } }
+      if (mask & 4) { const s = roofed(x + 1, y, z) ? light(x + 1, y, z) : 0; g.drawImage(ATLAS[s], v * 32, 64, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 2) { g.fillStyle = '#15111c'; g.fillRect(sx + 23, sy + 20, 2, 8); } }
     }
   };
   const drawHero = () => {
@@ -440,7 +443,15 @@ function draw() {
     cell(i);
   }
   if (!done) { drawHero(); for (const j of later) cell(j); }
+  // the walls that were left out go back on as one see-through sheet, so she shows through them and they still read as walls
+  if (fadeList.length) {
+    if (GHOST.width !== VW || GHOST.height !== VH) { GHOST.width = VW; GHOST.height = VH; } const g = GHOST.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, VW, VH);
+    fadeList.sort((a, b) => { const ax = a % W, ay = Math.floor(a / W) % D, bx2 = b % W, by2 = Math.floor(b / W) % D; return (ax + ay) - (bx2 + by2) || a - b; });
+    for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
+    ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
+  }
 }
+const GHOST = document.createElement('canvas');
 // the floor under a point of the view: the last-drawn face there decides
 function pick(px, py) {
   const cx = Math.round(cam.x), cy = Math.round(cam.y);
