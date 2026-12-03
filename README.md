@@ -108,6 +108,31 @@ Both pages are built by `node concept/build.js` from `concept/src`: `engine.js` 
 `map_castle.js` and `map_grand.js` are the two maps, and `page_*.html` hold each page's text. The engine draws only
 the blocks on screen and skips any block that another hides on the view line, which is what lets the large map run.
 
+## Eskermoor, chapter 1
+
+`eskermoor/index.html` is the first chapter of a new game on the block engine and the grand castle: "The Night Bell".
+Ylva arrives at the castle of Eskermoor at dusk, is tried in the training yard, swears the oath of the shield-sisters
+in the great hall, and is woken that night by the gate bell. It has eight scenes, a sparring bout and two fights.
+
+- Walking: tap or click the ground, or use the arrow keys; a gold marker and a "Walk there" button lead to the next
+  place. The view turns in quarter turns and can be drawn back to show more.
+- Fighting is by turns, the quickest fighter first. A turn is a move over the blue ground, then a strike at anyone
+  marked red, or either alone. A blow to the flank does a fifth more harm, one from behind half as much again, and
+  so does one from three steps or more above. A shield may turn a blow from the front. A fighter who ends her turn
+  without striking stands on guard. Sword and axe reach one tile, the spear two in a line, the bow two to seven with
+  a clear line.
+- Every figure is the one unit sprite, `assets/units/viking_f1.spr`, with its five palettes and three more made by
+  changing its two cloth colours. The attack, hurt, guard and fall animations are the sprite's own sequences.
+- Evening and night are two colour sets of the engine; rooms deep indoors are lit warm. At night the game bars the
+  inner gate and lights braziers by changing blocks of the map in place.
+- Progress is kept in the browser at the start of each scene.
+
+`node eskermoor/build.js` writes the page from `eskermoor/src` (`page.html`, `game.js`), `concept/src/engine.js`
+and `concept/src/map_grand.js`. The game is set into the engine's own closure and works through its `EXT` hooks:
+more units, its own unit drawing, taps, the tick, tints on floor tiles and what is drawn over the scene. The weapon
+pictures are game artwork and are not in this repository: the swings play empty-handed unless a weapon sheet is
+supplied with `WEP_SPR=<file> node eskermoor/build.js`.
+
 ## Building
 
 ```bash

@@ -252,13 +252,13 @@ function archTwins() {
 // The renderer always looks from the +x, +y corner, so a quarter turn of the view is a quarter turn of the grid itself.
 let ROT = 0; const W0 = W, D0 = D;
 function turn() {
-  hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z; hero.k = 1; hero.path = [];
+  for (const u of UNITS) { u.fx = u.x; u.fy = u.y; u.fz = u.z; u.k = 1; u.path = []; }
   const nW = D, nD = W, nV = new Uint8Array(N), nS = new Uint8Array(N), nA = new Uint8Array(N), nP = new Uint8Array(W * D), nZ = new Int8Array(W * D);
   for (let z = 0; z < H; z++) for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const i = I(x, y, z); if (!V[i] && !ARCH[i]) continue; const j = (z * nD + (W - 1 - x)) * nW + y; nV[j] = V[i]; const sl = SLIT[i]; nS[j] = ((sl << 1) | (sl >> 3)) & 15; const a = ARCH[i]; nA[j] = ((a << 2) | (a >> 6)) & 255; }
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const j = (W - 1 - x) * nW + y; nP[j] = PROP[y * W + x]; nZ[j] = PROPZ[y * W + x]; }
-  [hero.x, hero.y] = [hero.y, W - 1 - hero.x]; hero.fx = hero.x; hero.fy = hero.y;
+  for (const u of UNITS) { [u.x, u.y] = [u.y, W - 1 - u.x]; u.fx = u.x; u.fy = u.y; if (u.dx !== undefined) [u.dx, u.dy] = [u.dy, -u.dx]; }
   V = nV; SLIT = nS; ARCH = nA; PROP = nP; PROPZ = nZ; W = nW; D = nD; ROT = (ROT + 1) & 3;
-  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; behindList = []; sliceList = []; cutKey = ''; prepare(); cam.snap = true;
+  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; behindList = []; sliceList = []; cutKey = ''; prepare(); cam.snap = true; if (EXT.onTurn) EXT.onTurn();
 }
 // a place given in the map's own coordinates, as it lies in the current view
 function toView(x, y) { let w = W0, d = D0; for (let r = 0; r < ROT; r++) { [x, y] = [y, w - 1 - x]; [w, d] = [d, w]; } return [x, y]; }
@@ -309,6 +309,8 @@ const THEMES = [
     plants: { flower: 0, tuft: 0.02, bush: 0.035, rock: 0.05, log: 0, tree: 0 }, trees: [], hue: [{ h: 280, s: 0.6, l: 0.7 }] },
   { name: 'Lava hell', bg: '#120606', amb: [1.12, 0.9, 0.84], grass: { h: 14, sa: 0.3, l: 0.5 }, shades: [[0.78, 0.62, 0.64], [0.56, 0.36, 0.38]], cls: { ground: { top: { h: 4, sa: 0.22, l: 0.42 }, side: { h: 8, sa: 0.5, l: 0.5 } }, soil: { h: 8, sa: 0.5, l: 0.5 }, path: { h: 16, sa: 0.5, l: 0.6 }, rock: { h: 6, sa: 0.34, l: 0.62 }, water: { h: 24, sa: 1, l: 1.04 }, masonry: { h: 340, sa: 0.12, l: 0.82 }, plaster: { h: 10, sa: 0.2, l: 0.6 }, roof: { l: 0.6 }, roof2: { h: 300, l: 0.6 }, plant: { h: 20, sa: 0.2, l: 0.4 }, adobe: { h: 12, l: 0.6 }, white: { h: 12, sa: 0.12, l: 0.58 }, dome: { h: 8, sa: 0.7, l: 0.7 }, wood: { l: 0.55 } }, glow: ['water'],
     plants: { flower: 0, tuft: 0.006, bush: 0.02, rock: 0.05, log: 0.015, tree: 0 }, trees: [], hue: [{ h: 20, sa: 0.2, l: 0.38 }] },
+  { name: 'Dusk', bg: '#150f14', amb: [1.06, 0.9, 0.8], shades: [[0.72, 0.68, 0.9], [0.7, 0.6, 0.5]], cls: { water: { h: 236, s: 0.75, l: 0.74 } }, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
+  { name: 'Night', bg: '#04060b', amb: [0.5, 0.58, 0.86], shades: [[0.74, 0.78, 0.94], [1.36, 0.88, 0.44]], cls: { water: { h: 228, s: 0.8, l: 0.62 } }, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
 ];
 let theme = THEMES[0];
 
@@ -415,9 +417,9 @@ function paintSheet(spr, p) {
   for (let i = 0; i < spr.px.length; i++) { const v = spr.px[i]; if (!v) continue; o[i * 4] = pal[v][0]; o[i * 4 + 1] = pal[v][1]; o[i * 4 + 2] = pal[v][2]; o[i * 4 + 3] = 255; }
   c.putImageData(id, 0, 0); return cv;
 }
-let SHEET;
+let SHEET0;
 const FRAMES = TABLES.frames, SEQS = TABLES.seqs;
-function drawUnit(ctx, f, x, y, mirror) {
+function drawUnit(ctx, f, x, y, mirror, SHEET = SHEET0) {
   ctx.save(); ctx.translate(x, y); if (mirror) ctx.scale(-1, 1);
   for (const [sx, sy, w, h, dx, dy, m] of FRAMES[f]) { if (m) { ctx.save(); ctx.translate(dx + (m & 1 ? w : 0), dy + (m & 2 ? h : 0)); ctx.scale(m & 1 ? -1 : 1, m & 2 ? -1 : 1); ctx.drawImage(SHEET, sx, sy, w, h, 0, 0, w, h); ctx.restore(); } else ctx.drawImage(SHEET, sx, sy, w, h, dx, dy, w, h); }
   ctx.restore();
@@ -434,13 +436,16 @@ let PREV = null;
 function findPath(a, b) {
   if (!PREV) PREV = new Int32Array(N); PREV.fill(-2); const q = [I(...a)], goal = I(...b), dirs = Object.values(DIRS); PREV[q[0]] = -1; let found = false;
   for (let qi = 0; qi < q.length && qi < 500000; qi++) { const c = q[qi]; if (c === goal) { found = true; break; } const x = c % W, y = Math.floor(c / W) % D, z = Math.floor(c / (W * D));
-    for (const d of dirs) { const nz = stepFrom(x, y, z, d[0], d[1]); if (nz === null) continue; const k = I(x + d[0], y + d[1], nz); if (PREV[k] === -2) { PREV[k] = c; q.push(k); } } }
+    for (const d of dirs) { const nz = stepFrom(x, y, z, d[0], d[1]); if (nz === null) continue; const k = I(x + d[0], y + d[1], nz); if (PREV[k] === -2 && !(EXT.blocked && k !== goal && EXT.blocked(x + d[0], y + d[1], nz))) { PREV[k] = c; q.push(k); } } }
   if (!found) return null; const out = [];
   for (let c = goal; c !== q[0]; c = PREV[c]) out.push([c % W, Math.floor(c / W) % D, Math.floor(c / (W * D))]); return out.reverse();
 }
 const hero = { x: MAP.start[0], y: MAP.start[1], z: MAP.start[2], fx: MAP.start[0], fy: MAP.start[1], fz: MAP.start[2], k: 1, back: 1, flip: 1, path: [], t: 0 };
-function go(dx, dy) { if (hero.k < 1) return false; hero.back = (dx < 0 || dy < 0) ? 1 : 0; hero.flip = (dx > 0 || dy < 0) ? 1 : 0; const nz = stepFrom(hero.x, hero.y, hero.z, dx, dy); if (nz === null) return false; hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z; hero.x += dx; hero.y += dy; hero.z = nz; hero.k = 0; return true; }
-function place(x, y, z) { hero.x = hero.fx = x; hero.y = hero.fy = y; hero.z = hero.fz = z; hero.k = 1; hero.path = []; cam.snap = true; }
+// A page can build on the engine through EXT: more units in UNITS, its own unit drawing, taps, and what happens each tick.
+// The view and the cutaway follow `focus`.
+const UNITS = [hero], EXT = {}, TINT = new Map(); let focus = hero;   // TINT: floor block -> a picture laid over its top face
+function go(dx, dy, u = hero) { if (u.k < 1) return false; u.back = (dx < 0 || dy < 0) ? 1 : 0; u.flip = (dx > 0 || dy < 0) ? 1 : 0; u.dx = dx; u.dy = dy; const nz = stepFrom(u.x, u.y, u.z, dx, dy); if (nz === null) return false; u.fx = u.x; u.fy = u.y; u.fz = u.z; u.x += dx; u.y += dy; u.z = nz; u.k = 0; return true; }
+function place(x, y, z, u = hero) { u.x = u.fx = x; u.y = u.fy = y; u.z = u.fz = z; u.k = 1; u.path = []; if (u === focus) cam.snap = true; }
 
 // ================= drawing =================
 const stage = $('stage'), ctx = stage.getContext('2d');
@@ -464,7 +469,9 @@ function computeCut() { const old = fadeList.concat(sliceList); cutBlocks(); for
 function cutBlocks() {
   for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; for (const i of sliceList) SL[i] = 0; fadeList = []; behindList = []; sliceList = []; indoors = false; if (whole) return;
   const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };   // from: how many tiles toward the eye the clearing starts
+  const hero = focus, others = EXT.shown ? EXT.shown().filter(u => u !== hero) : [];
   add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
+  for (const u of others) { add(u.x, u.y, u.z + 1, u.z + HEAD, 1); if (u.fx !== u.x || u.fy !== u.y) add(u.fx, u.fy, u.fz + 1, u.fz + HEAD, 1); }
   if (RM.ceiling) { add(hero.x, hero.y, hero.z, hero.z + 1, 2); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz, hero.fz + 1, 2); }   // her legs too, unless it is only the parapet beside her that covers them
   if (roofed(hero.x, hero.y, hero.z)) { // the room: roofed floor she could walk to, near her and near her level
     indoors = true; const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
@@ -487,7 +494,7 @@ function cutBlocks() {
       for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = 1; fadeList.push(i);
         for (const [px, py, pz] of [[cx - 1, cy, cz], [cx, cy - 1, cz], [cx, cy, cz - 1]]) if (px >= 0 && py >= 0 && pz >= 0) { const j = I(px, py, pz); if (!BEHIND[j]) { BEHIND[j] = 1; behindList.push(j); } } } } }
   // her own floor and the blocks under her are never cleared
-  for (const [x, y, z] of [[hero.x, hero.y, hero.z], [hero.fx, hero.fy, hero.fz]]) for (let zz = 0; zz < z; zz++) FADE[I(x, y, zz)] = 0;
+  for (const u of [hero, ...others]) for (const [x, y, z] of [[u.x, u.y, u.z], [u.fx, u.fy, u.fz]]) for (let zz = 0; zz < z; zz++) FADE[I(x, y, zz)] = 0;
   fadeList = fadeList.filter(i => FADE[i]);
 }
 const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i] && !SL[i]; };   // water sits low in its cell, so the banks behind it still show
@@ -518,7 +525,7 @@ const CUT = overlay(() => 'rgba(14,11,22,0.72)'), TREAD = overlay((x, y) => 'rgb
 function fit() {
   const boxW = stage.parentElement.clientWidth;
   if (whole) { VW = (W + D) * 16 + 32; VH = (W + D) * 8 + H * 8 + 24; stage.width = VW; stage.height = VH; stage.style.width = Math.min(boxW, VW) + 'px'; stage.style.height = 'auto'; return; }
-  const zoom = Math.max(1, Math.round(boxW / 470)), cssH = Math.round(Math.min(innerHeight * 0.66, boxW * 0.6));
+  const zoom = EXT.zoom ? EXT.zoom(boxW) : Math.max(1, Math.round(boxW / 470)), cssH = EXT.height ? EXT.height(boxW) : Math.round(Math.min(innerHeight * 0.66, boxW * 0.6));
   VW = Math.floor(boxW / zoom); VH = Math.floor(cssH / zoom); stage.width = VW; stage.height = VH; stage.style.width = VW * zoom + 'px'; stage.style.height = VH * zoom + 'px';
 }
 const FOAM = [104, 106, 105, 109, 107, 106, 112, 109, 108, 111, 105, 109, 110, 110, 113, 113]; // the water tile for each pattern of land on the four sides
@@ -526,14 +533,13 @@ const FOAM = [104, 106, 105, 109, 107, 106, 112, 109, 108, 111, 105, 109, 110, 1
 const WEDGE = { 1: [[0, 16], [7, 19.5], [0, 24]], 2: [[16, 24], [9, 20.5], [16, 32]], 4: [[16, 24], [23, 20.5], [16, 32]], 8: [[32, 16], [25, 19.5], [32, 24]] };
 function draw() {
   ctx.imageSmoothingEnabled = false; ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, VW, VH);
-  const hx = hero.fx + (hero.x - hero.fx) * hero.k, hy = hero.fy + (hero.y - hero.fy) * hero.k, hz = hero.fz + (hero.z - hero.fz) * hero.k;
+  const hero = focus, hx = hero.fx + (hero.x - hero.fx) * hero.k, hy = hero.fy + (hero.y - hero.fy) * hero.k, hz = hero.fz + (hero.z - hero.fz) * hero.k;
   const wx = (hx - hy) * 16 + 16, wy = (hx + hy) * 8 - (hz - 1) * 8 + 16; // the point she stands on, in world pixels
   if (whole) { cam.x = -D * 16 - 16; cam.y = -H * 8 - 8; }
   else { const tx = wx - VW / 2, ty = wy - 20 - VH / 2; if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; } else { cam.x += (tx - cam.x) * 0.1; cam.y += (ty - cam.y) * 0.1; } }
-  const cx = Math.round(cam.x), cy = Math.round(cam.y), ux = Math.round(wx) - cx, uy = Math.round(wy) - cy;
-  const depth = Math.max(hero.fx + hero.fy, hero.x + hero.y), feet = Math.min(hero.fz, hero.z), bx = Math.round(hx), by = Math.round(hy);
+  const cx = Math.round(cam.x), cy = Math.round(cam.y);
   // what stands between the view and her, or the room she is in: worked out when she changes tile, drawn see-through at the end
-  const key = whole ? 'whole' : [hero.x, hero.y, hero.z, hero.fx, hero.fy, hero.fz, ROT].join();
+  const key = whole ? 'whole' : [hero.x, hero.y, hero.z, hero.fx, hero.fy, hero.fz, ROT].join() + (EXT.shown ? EXT.shown().map(u => [u.x, u.y, u.z, u.fx, u.fy]).join() : '');
   if (key !== cutKey) { cutKey = key; computeCut(); }
   const cell = (i, x, y, z) => {
     const sx = (x - y) * 16 - cx, sy = (x + y) * 8 - z * 8 - cy;
@@ -559,26 +565,33 @@ function draw() {
     if (mask & 1) {
       const s = light(x, y, z + 1);
       if (SL[i + W * D]) { g.drawImage(ATLAS[2], v * 32, 0, 32, 32, sx, sy, 32, 32); g.drawImage(CUT, sx, sy); }   // a wall cut through at the slice: drawn dark, like a section
-      else { g.drawImage(ATLAS[A + s], v * 32, 0, 32, 32, sx, sy, 32, 32); if (STAIR[i]) g.drawImage(TREAD, sx, sy);
+      else { g.drawImage(ATLAS[A + s], v * 32, 0, 32, 32, sx, sy, 32, 32); if (STAIR[i]) g.drawImage(TREAD, sx, sy); if (TINT.size) { const t = TINT.get(i); if (t) g.drawImage(t, sx, sy); }
         if (!solid(x - 1, y, z) && !solid(x - 1, y, z + 1)) g.drawImage(EDGE_L, sx, sy); if (!solid(x, y - 1, z) && !solid(x, y - 1, z + 1)) g.drawImage(EDGE_R, sx, sy);   // a dark rim where this floor ends above something lower behind it
         const p = PROP[y * W + x]; if (p && PROPZ[y * W + x] === z) g.drawImage(PLANT[p - 1][s], sx + 16 - PW / 2, sy + 16 - 96); }
     }
     if (mask & 2) { g.drawImage(ATLAS[A + light(x, y + 1, z)], v * 32, 32, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 1) { g.fillStyle = '#15111c'; g.fillRect(sx + 7, sy + 20, 2, 8); } }
     if (mask & 4) { const s = roofed(x + 1, y, z) ? light(x + 1, y, z) : 0; g.drawImage(ATLAS[A + s], v * 32, 64, 32, 32, sx, sy, 32, 32); if (SLIT[i] & 2) { g.fillStyle = '#15111c'; g.fillRect(sx + 23, sy + 20, 2, 8); } }
   };
-  const drawHero = () => {
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(ux - 8, uy + 1, 16, 4); ctx.fillRect(ux - 6, uy, 12, 6);
-    const side = hero.back ? 'b' : 'f', f = hero.k < 1 ? seqFrame(SEQS.walk[side], hero.t * 59 * 1.5) : (hero.back ? 8 : 2);
-    drawUnit(ctx, f, ux, uy, hero.flip);
+  // The units, far ones first. Each is drawn once the diagonal it stands on is done, and whatever stands over its own tile after it.
+  const us = [], col = new Map();
+  for (const u of UNITS) { if (u.gone) continue; const x = u.fx + (u.x - u.fx) * u.k, y = u.fy + (u.y - u.fy) * u.k, z = u.fz + (u.z - u.fz) * u.k;
+    u.sx = Math.round((x - y) * 16 + 16) - cx; u.sy = Math.round((x + y) * 8 - (z - 1) * 8 + 16) - cy; u.depth = Math.max(u.fx + u.fy, u.x + u.y); u.later = []; u.drawn = false; us.push(u);
+    col.set(u.y * W + u.x, u); if (u.fx !== u.x || u.fy !== u.y) col.set(u.fy * W + u.fx, u); }
+  us.sort((p, q) => p.depth - q.depth); let ui = 0;
+  const unit = u => {
+    if (u.sx > -60 && u.sy > -20 && u.sx < VW + 60 && u.sy < VH + 80) { if (EXT.drawUnit) EXT.drawUnit(ctx, u, u.sx, u.sy); else {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(u.sx - 8, u.sy + 1, 16, 4); ctx.fillRect(u.sx - 6, u.sy, 12, 6);
+      drawUnit(ctx, u.k < 1 ? seqFrame(SEQS.walk[u.back ? 'b' : 'f'], u.t * 59 * 1.5) : (u.back ? 8 : 2), u.sx, u.sy, u.flip); } }
+    u.drawn = true; for (let n = 0; n < u.later.length; n += 4) cell(u.later[n], u.later[n + 1], u.later[n + 2], u.later[n + 3]);
   };
-  let done = false; const later = [], heroNow = () => { drawHero(); for (let n = 0; n < later.length; n += 4) cell(later[n], later[n + 1], later[n + 2], later[n + 3]); done = true; };
+  const upTo = s => { while (ui < us.length && us[ui].depth < s) unit(us[ui++]); };
   const far = whole ? 1e9 : 0;
-  visit(cx - 48 - far, cx + VW + 16 + far, cy - 40 - far, cy + VH + 96 + far, s => { if (!done && s > depth) heroNow(); }, (i, x, y, z) => {
+  visit(cx - 48 - far, cx + VW + 16 + far, cy - 40 - far, cy + VH + 96 + far, upTo, (i, x, y, z) => {
     if (useHid && HID[i] && V[i] !== M.WATER && !(PROP[y * W + x] && PROPZ[y * W + x] === z)) return;   // nothing of it shows (a plant on it would stand clear)
-    if (!done && ((x === hero.x && y === hero.y && z >= hero.z) || (x === hero.fx && y === hero.fy && z >= hero.fz && !(x === hero.x && y === hero.y)))) { later.push(i, x, y, z); return; }   // what stands over her own tile is drawn after her
+    const u = col.get(y * W + x); if (u && !u.drawn && z >= (x === u.x && y === u.y ? u.z : u.fz)) { u.later.push(i, x, y, z); return; }   // what stands over a unit's own tile is drawn after her
     cell(i, x, y, z);
   });
-  if (!done) heroNow();
+  upTo(1e9);
   // the walls that were left out go back on as one see-through sheet, so she shows through them and they still read as walls
   if (fadeList.length && !indoors) {   // indoors the cleared blocks are simply gone, so the room's back walls and floor stay crisp
     if (GHOST.width !== VW || GHOST.height !== VH) { GHOST.width = VW; GHOST.height = VH; } const g = GHOST.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, VW, VH);
@@ -586,9 +599,10 @@ function draw() {
     for (const i of fadeList) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); if (MASK[i]) faces(g, i, x, y, z, (x - y) * 16 - cx, (x + y) * 8 - z * 8 - cy, MASK[i]); }
     ctx.globalAlpha = 0.42; ctx.drawImage(GHOST, 0, 0); ctx.globalAlpha = 1;
   }
+  if (EXT.after) EXT.after(ctx, cx, cy);
 }
 const GHOST = document.createElement('canvas');
-function turnView(times) { for (let i = 0; i < times; i++) turn(); }   // the view snaps to the new side
+function turnView(times) { if (EXT.canTurn && !EXT.canTurn()) return; for (let i = 0; i < times; i++) turn(); }   // the view snaps to the new side
 // the floor under a point of the view: the last-drawn face there decides
 function pick(px, py) {
   const cx = Math.round(cam.x), cy = Math.round(cam.y), list = [];
@@ -605,33 +619,36 @@ function pick(px, py) {
 // ================= input and loop =================
 const PLACES = MAP.places;
 const held = new Set(), KEYS = { ArrowUp: 'NE', w: 'NE', ArrowLeft: 'NW', a: 'NW', ArrowDown: 'SW', s: 'SW', ArrowRight: 'SE', d: 'SE' };
-addEventListener('keydown', e => { if (e.target.tagName !== 'BUTTON' && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) { turnView(e.key.toLowerCase() === 'q' ? 1 : 3); e.preventDefault(); return; } const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; held.add(k); hero.path = []; e.preventDefault(); });
+addEventListener('keydown', e => { if (e.target.tagName !== 'BUTTON' && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) { turnView(e.key.toLowerCase() === 'q' ? 1 : 3); e.preventDefault(); return; } const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (!k || e.target.tagName === 'BUTTON') return; e.preventDefault(); if (EXT.locked && EXT.locked()) return; held.add(k); hero.path = []; });
 addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) held.delete(k); });
-stage.addEventListener('pointerdown', e => { if (whole) return; const r = stage.getBoundingClientRect(), t = pick((e.clientX - r.left) * VW / r.width, (e.clientY - r.top) * VH / r.height); if (!t) return; const p = findPath([hero.x, hero.y, hero.z], t); if (p) hero.path = p; });
-$('whole').addEventListener('click', () => { whole = !whole; $('whole').setAttribute('aria-pressed', whole); $('whole').textContent = whole ? 'Back to her' : 'Show the whole map'; cam.snap = true; wholeDirty = true; fit(); });
+stage.addEventListener('pointerdown', e => { if (whole) return; const r = stage.getBoundingClientRect(), px = (e.clientX - r.left) * VW / r.width, py = (e.clientY - r.top) * VH / r.height, t = pick(px, py); if (EXT.tap) { EXT.tap(t, px, py); return; } if (!t) return; const p = findPath([hero.x, hero.y, hero.z], t); if (p) hero.path = p; });
+if ($('whole')) $('whole').addEventListener('click', () => { whole = !whole; $('whole').setAttribute('aria-pressed', whole); $('whole').textContent = whole ? 'Back to her' : 'Show the whole map'; cam.snap = true; wholeDirty = true; fit(); });
 addEventListener('resize', () => { wholeDirty = true; fit(); });
 $('turnL').addEventListener('click', () => turnView(1)); $('turnR').addEventListener('click', () => turnView(3));
-function setTheme(n) { theme = THEMES[n]; wholeDirty = true; buildAtlas(); buildPlants(); const r = ROT; while (ROT) turn(); scatter(); for (let i = 0; i < r; i++) turn(); for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!standable(hero.x, hero.y, hero.z)) place(...toView(MAP.start[0], MAP.start[1]), MAP.start[2]); }
+function setTheme(n) { theme = THEMES[n]; wholeDirty = true; buildAtlas(); buildPlants(); const r = ROT; while (ROT) turn(); scatter(); for (let i = 0; i < r; i++) turn(); if ($('themes')) for (const b of $('themes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === n ? 'true' : 'false'); if (!EXT.start && !standable(hero.x, hero.y, hero.z)) place(...toView(MAP.start[0], MAP.start[1]), MAP.start[2]); }
 let last = 0, hudLabel = '', hudRot = -1;
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; hero.t += dt;
-  if (hero.k < 1) hero.k = Math.min(1, hero.k + dt / 0.34);
-  if (hero.k >= 1) { hero.fx = hero.x; hero.fy = hero.y; hero.fz = hero.z;
-    if (hero.path.length) { const [nx, ny] = hero.path.shift(); if (!go(nx - hero.x, ny - hero.y)) hero.path = []; }
-    else if (held.size) { const k = [...held].pop(); go(DIRS[k][0], DIRS[k][1]); } }
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  for (let n = EXT.speed || 1; n > 0; n--) { for (const u of UNITS) { u.t += dt;
+    if (u.k < 1) u.k = Math.min(1, u.k + dt / (u.pace || 0.34));
+    if (u.k >= 1) { u.fx = u.x; u.fy = u.y; u.fz = u.z;
+      if (u.path.length) { const [nx, ny] = u.path.shift(); if (!go(nx - u.x, ny - u.y, u)) u.path = []; }
+      else if (u === hero && held.size && !(EXT.locked && EXT.locked())) { const k = [...held].pop(); go(DIRS[k][0], DIRS[k][1]); } } }
+    if (EXT.tick) EXT.tick(dt); }
   if (!whole || wholeDirty) { draw(); wholeDirty = false; }
-  const label = MAP.level(hero.z) + (indoors ? ', indoors' : '');
+  const label = MAP.level(focus.z) + (indoors ? ', indoors' : '');
   if (label !== hudLabel) { hudLabel = label; $('level').textContent = label; }
   if (ROT !== hudRot) { hudRot = ROT; $('needle').setAttribute('transform', 'rotate(' + [63.4, -63.4, -116.6, 116.6][ROT] + ' 15 15)'); }
   requestAnimationFrame(tick);
 }
+/*__GAME__*/
 const im = new Image(); im.onload = () => {
   TILES = document.createElement('canvas'); TILES.width = im.width; TILES.height = im.height; const tg = TILES.getContext('2d'); tg.drawImage(im, 0, 0); TPX = tg.getImageData(0, 0, im.width, im.height).data;
   buildMap(); archTwins(); prepare(); if (MAP.settle) MAP.settle();
-  SHEET = paintSheet(decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0))), 0);
-  THEMES.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t.name; b.dataset.n = n; b.addEventListener('click', () => setTheme(n)); $('themes').append(b); });
-  for (const [name, x, y, z, back, flip] of PLACES) { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { if (whole) $('whole').click(); const [vx, vy] = toView(x, y); place(vx, vy, z); hero.back = back; hero.flip = flip; }); $('places').append(b); }
-  setTheme(0); fit(); requestAnimationFrame(tick);
+  SHEET0 = paintSheet(decodeSPR(Uint8Array.from(atob(SPR_B64), c => c.charCodeAt(0))), 0);
+  if ($('themes')) THEMES.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t.name; b.dataset.n = n; b.addEventListener('click', () => setTheme(n)); $('themes').append(b); });
+  if ($('places')) for (const [name, x, y, z, back, flip] of PLACES) { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { if (whole) $('whole').click(); const [vx, vy] = toView(x, y); place(vx, vy, z); hero.back = back; hero.flip = flip; }); $('places').append(b); }
+  setTheme(EXT.theme || 0); fit(); if (EXT.start) EXT.start(); requestAnimationFrame(tick);
 };
 im.src = TILES_URL;
 window.__castle = { setHide: v => { useHid = v; wholeDirty = true; }, MAP, M, draw, visit, cam, hero, place, findPath, standable, PLACES, THEMES, setTheme, get, pick, plants: () => PLANT, kinds: () => KIND, atlas: () => ({ ATLAS, VAR, M }), groundColour: () => { const c = ATLAS[0].getContext('2d').getImageData(VAR[M.GRASS][0] * 32 + 16, 14, 1, 1).data; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }, setWhole: v => { if (whole !== v) $('whole').click(); }, turn: turnView, toView, get W() { return W; }, get D() { return D; }, get rot() { return ROT; }, H };

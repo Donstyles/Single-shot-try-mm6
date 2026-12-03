@@ -1,0 +1,79 @@
+<title>Eskermoor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Jersey+15&display=swap">
+<style>
+/* layout: a title line, one large stage with the talk laid over its foot, a bar of what to do under it, short notes below. */
+:root {
+  --bg: #121019; --panel: #1c1825; --line: #382f47; --ink: #ece4d6; --dim: #a79bb4; --accent: #e8a13c; --foe: #e2604c; --own: #6fb0f0;
+  --display: "Jersey 15", "Courier New", monospace; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+header h1 { font: 400 40px/1 var(--display); letter-spacing: .5px; margin: 0; color: var(--accent); }
+header p { margin: 0; color: var(--dim); font: 500 13px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; min-width: 0; display: grid; gap: 10px; }
+.stagebox { position: relative; background: #07080c; border-radius: 4px; overflow: hidden; display: grid; place-items: center; user-select: none; -webkit-user-select: none; }
+canvas { image-rendering: pixelated; display: block; max-width: 100%; }
+#stage { cursor: pointer; touch-action: none; }
+#hud { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; align-items: center; background: #121019d9; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px 4px 6px; font: 500 13px/1 var(--mono); pointer-events: none; }
+#compass { width: 30px; height: 30px; flex: none; }
+#turns { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+#turns button { padding: 8px 10px; min-width: 36px; background: #121019d9; font-size: 16px; line-height: 1; }
+#banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 290px); background: #121019e6; border: 1px solid var(--accent); border-radius: 4px; padding: 5px 14px; font: 400 22px/1.1 var(--display); color: var(--accent); letter-spacing: .5px; text-align: center; pointer-events: none; }
+#talk { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: #121019f2; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px 12px 10px; cursor: pointer; min-height: 116px; }
+#talk.plain { grid-template-columns: 1fr; padding-left: 16px; }
+#face { width: 64px; height: 96px; background: #241e30; border: 1px solid var(--line); border-radius: 3px; }
+#talk.plain #face { display: none; }
+#who { font: 400 24px/1 var(--display); letter-spacing: .5px; color: var(--accent); margin: 0 0 4px; }
+#line { margin: 0; font-size: 16px; line-height: 1.5; max-width: 68ch; min-height: 3em; text-wrap: pretty; }
+#talk.plain #line { font-style: italic; color: #d9cfe2; }
+#more { position: absolute; right: 12px; bottom: 6px; color: var(--accent); font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+#picks { display: grid; gap: 6px; margin-top: 8px; }
+#picks button { text-align: left; line-height: 1.35; }
+#card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; background: #07080ccc; text-align: center; cursor: pointer; }
+#card h2 { font: 400 clamp(40px, 9vw, 76px)/0.95 var(--display); color: var(--accent); margin: 0; letter-spacing: 1px; text-wrap: balance; }
+#card h3 { font: 500 13px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--ink); margin: 0; }
+#card p { margin: 6px 0 0; max-width: 52ch; color: #d9cfe2; font-size: 16px; text-wrap: pretty; }
+#card .row { justify-content: center; margin-top: 10px; }
+#fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s linear; }
+#fade.on { opacity: 1; }
+#bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; align-content: start; min-height: 46px; }
+#goal { margin: 0; flex: 1 1 260px; min-width: 0; }
+#goal b { color: var(--accent); font-weight: 600; }
+#goal .hp { font: 500 13px/1 var(--mono); color: var(--dim); margin-left: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: 500 14px/1 var(--body); color: var(--ink); background: #2a2336; border: 1px solid var(--line); border-radius: 4px; padding: 10px 13px; cursor: pointer; }
+button:hover { border-color: var(--accent); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.main { background: var(--accent); color: #1b1408; border-color: var(--accent); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 24px; }
+.notes h4 { font: 600 14px/1.3 var(--body); margin: 0 0 4px; color: var(--accent); }
+.notes p { margin: 0; color: var(--dim); font-size: 14px; }
+footer { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 620px) { #bar { min-height: 112px; } header h1 { font-size: 32px; } #line { font-size: 15px; } #talk { min-height: 104px; gap: 10px; } #face { width: 48px; height: 72px; } #banner { font-size: 18px; top: 48px; max-width: calc(100% - 24px); } }
+</style>
+<div class="wrap">
+  <header><h1>Eskermoor</h1><p>Chapter 1 &middot; The Night Bell</p></header>
+
+  <section class="panel" aria-label="The game">
+    <div class="stagebox" id="box"><canvas id="stage" tabindex="0" aria-label="The castle of Eskermoor. Click or tap the ground to walk; in a fight, tap a marked tile or a marked opponent."></canvas>
+      <div id="hud"><svg id="compass" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#1f1a28" stroke="#382f47"/><g id="needle"><path d="M15 3 L19.5 16 L15 13.5 L10.5 16 Z" fill="#e8a13c"/><path d="M15 27 L18 16.5 L15 18 L12 16.5 Z" fill="#6c6078"/></g></svg><span id="level"></span></div>
+      <div id="turns"><button id="far" aria-label="Draw the view back to see more">&minus;</button><button id="turnL" aria-label="Turn the view a quarter turn, anticlockwise">&#8634;</button><button id="turnR" aria-label="Turn the view a quarter turn, clockwise">&#8635;</button></div>
+      <div id="banner" hidden></div>
+      <div id="talk" hidden aria-live="polite"><canvas id="face" width="32" height="48"></canvas><div><p id="who"></p><p id="line"></p><div id="picks"></div></div><span id="more">Continue</span></div>
+      <div id="card" hidden><h3 id="cardTop"></h3><h2 id="cardTitle"></h2><p id="cardText"></p><div class="row" id="cardActs"></div></div>
+      <div id="fade"></div>
+    </div>
+    <div id="bar"><p id="goal"></p><div class="row" id="acts"></div></div>
+  </section>
+
+  <section class="notes">
+    <div><h4>Walking</h4><p>Click or tap the ground and Ylva walks there; the arrow keys or W A S D step along the tile diagonals. The gold marker shows where the story goes next, and &ldquo;Walk there&rdquo; takes her to it. At the top right of the picture, the first button draws the view back to show more of the field or brings it near again, and the two arrows turn the view a quarter turn, as do Q and E. Indoors, the storeys above her are lifted away.</p></div>
+    <div><h4>Fighting</h4><p>Each fighter moves in turn, the quickest first. On your turn the ground she can reach is blue: tap it to move. Anyone within reach of her arm is marked red, with the harm the blow should do: tap them to strike. A turn is a move, then a strike, or either alone.</p></div>
+    <div><h4>What decides a blow</h4><p>A blow from the flank does a fifth more harm and one from behind half as much again; so does striking from three steps or more above. A shield may turn a blow that comes from the front. Ending a turn without striking puts a fighter on guard until her next turn, and she takes less harm. A sword or an axe reaches one tile, a spear two in a line, a bow from two tiles to seven with a clear line.</p></div>
+  </section>
+
+  <footer>Blocks: 32 &times; 32 Pixel Isometric Tiles by scrabling, some recoloured here. Every figure is the sprite &ldquo;Viking F-1&rdquo; by LIJJ, in different colours. A private page, built on the block engine of the castle concept maps. Progress is kept in this browser at the start of each scene.</footer>
+</div>
