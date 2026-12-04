@@ -309,7 +309,7 @@ const THEMES = [
     plants: { flower: 0, tuft: 0.02, bush: 0.035, rock: 0.05, log: 0, tree: 0 }, trees: [], hue: [{ h: 280, s: 0.6, l: 0.7 }] },
   { name: 'Lava hell', bg: '#120606', amb: [1.12, 0.9, 0.84], grass: { h: 14, sa: 0.3, l: 0.5 }, shades: [[0.78, 0.62, 0.64], [0.56, 0.36, 0.38]], cls: { ground: { top: { h: 4, sa: 0.22, l: 0.42 }, side: { h: 8, sa: 0.5, l: 0.5 } }, soil: { h: 8, sa: 0.5, l: 0.5 }, path: { h: 16, sa: 0.5, l: 0.6 }, rock: { h: 6, sa: 0.34, l: 0.62 }, water: { h: 24, sa: 1, l: 1.04 }, masonry: { h: 340, sa: 0.12, l: 0.82 }, plaster: { h: 10, sa: 0.2, l: 0.6 }, roof: { l: 0.6 }, roof2: { h: 300, l: 0.6 }, plant: { h: 20, sa: 0.2, l: 0.4 }, adobe: { h: 12, l: 0.6 }, white: { h: 12, sa: 0.12, l: 0.58 }, dome: { h: 8, sa: 0.7, l: 0.7 }, wood: { l: 0.55 } }, glow: ['water'],
     plants: { flower: 0, tuft: 0.006, bush: 0.02, rock: 0.05, log: 0.015, tree: 0 }, trees: [], hue: [{ h: 20, sa: 0.2, l: 0.38 }] },
-  { name: 'Dusk', bg: '#150f14', amb: [1.06, 0.9, 0.8], shades: [[0.72, 0.68, 0.9], [0.7, 0.6, 0.5]], cls: { water: { h: 236, s: 0.75, l: 0.74 } }, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
+  { name: 'Dusk', bg: '#150f14', amb: [1.06, 0.9, 0.8], shades: [[0.72, 0.68, 0.9], [0.7, 0.6, 0.5]], cls: { water: { h: 220, s: 0.8, l: 0.6 } }, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
   { name: 'Night', bg: '#04060b', amb: [0.5, 0.58, 0.86], shades: [[0.74, 0.78, 0.94], [1.36, 0.88, 0.44]], cls: { water: { h: 228, s: 0.8, l: 0.62 } }, plants: { flower: 0.05, tuft: 0.04, bush: 0.03, rock: 0.012, log: 0.006, tree: 0.03 }, trees: ['round', 'round2', 'pine'], hue: [null] },
 ];
 let theme = THEMES[0];
@@ -400,6 +400,7 @@ function decodeSPR(b) {
   const pal = []; for (let p = 0; p < 16; p++) { const c = []; for (let i = 0; i < 16; i++) { const v = b[p * 32 + i * 2] | (b[p * 32 + i * 2 + 1] << 8); c.push([(v & 31) << 3, ((v >> 5) & 31) << 3, ((v >> 10) & 31) << 3]); } pal.push(c); }
   const d = b.subarray(512), px = new Uint8Array(256 * 488), nib = [], out = [];
   for (let i = 0; i < 256 * 128; i++) { px[i * 2] = d[i] & 15; px[i * 2 + 1] = d[i] >> 4; }
+  for (let i = 0; i < 256 * 16; i++) { const v = d[256 * 128 + i]; px[256 * 456 + i * 2] = v & 15; px[256 * 456 + i * 2 + 1] = v >> 4; }   // the portrait rows
   for (let i = 36864; i < d.length; i++) nib.push(d[i] >> 4, d[i] & 15);
   for (let j = 0; j < nib.length; j++) {
     if (nib[j]) { out.push(nib[j]); continue; } if (j + 1 >= nib.length) continue;
@@ -444,7 +445,7 @@ const hero = { x: MAP.start[0], y: MAP.start[1], z: MAP.start[2], fx: MAP.start[
 // A page can build on the engine through EXT: more units in UNITS, its own unit drawing, taps, and what happens each tick.
 // The view and the cutaway follow `focus`.
 const UNITS = [hero], EXT = {}, TINT = new Map(); let focus = hero;   // TINT: floor block -> a picture laid over its top face
-function go(dx, dy, u = hero) { if (u.k < 1) return false; u.back = (dx < 0 || dy < 0) ? 1 : 0; u.flip = (dx > 0 || dy < 0) ? 1 : 0; u.dx = dx; u.dy = dy; const nz = stepFrom(u.x, u.y, u.z, dx, dy); if (nz === null) return false; u.fx = u.x; u.fy = u.y; u.fz = u.z; u.x += dx; u.y += dy; u.z = nz; u.k = 0; return true; }
+function go(dx, dy, u = hero) { if (u.k < 1) return false; u.back = (dx < 0 || dy < 0) ? 1 : 0; u.flip = (dx > 0 || dy < 0) ? 1 : 0; u.dx = dx; u.dy = dy; const nz = stepFrom(u.x, u.y, u.z, dx, dy); if (nz === null || (EXT.taken && EXT.taken(u.x + dx, u.y + dy, nz, u))) return false; u.fx = u.x; u.fy = u.y; u.fz = u.z; u.x += dx; u.y += dy; u.z = nz; u.k = 0; return true; }
 function place(x, y, z, u = hero) { u.x = u.fx = x; u.y = u.fy = y; u.z = u.fz = z; u.k = 1; u.path = []; if (u === focus) cam.snap = true; }
 
 // ================= drawing =================
@@ -632,6 +633,7 @@ function tick(now) {
   for (let n = EXT.speed || 1; n > 0; n--) { for (const u of UNITS) { u.t += dt;
     if (u.k < 1) u.k = Math.min(1, u.k + dt / (u.pace || 0.34));
     if (u.k >= 1) { u.fx = u.x; u.fy = u.y; u.fz = u.z;
+      if (EXT.still && EXT.still(u)) continue;   // held where she stands, in the middle of a blow
       if (u.path.length) { const [nx, ny] = u.path.shift(); if (!go(nx - u.x, ny - u.y, u)) u.path = []; }
       else if (u === hero && held.size && !(EXT.locked && EXT.locked())) { const k = [...held].pop(); go(DIRS[k][0], DIRS[k][1]); } } }
     if (EXT.tick) EXT.tick(dt); }

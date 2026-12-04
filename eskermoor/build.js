@@ -13,5 +13,8 @@ const script = read('concept', 'src', 'engine.js').replace('/*__MAP__*/', () => 
   .replace('__SPR__', () => b64('assets', 'units', 'viking_f1.spr')).replace('__TABLES__', () => read('assets', 'units', 'type2.json')).replace('__TILES__', () => 'data:image/png;base64,' + b64('assets', 'tiles32.png'));
 const body = read('eskermoor', 'src', 'page.html') + '<script>\n' + script + '\n</script>\n';
 // index.html is a whole document, so it can be opened straight from a web server; FRAGMENT=1 leaves the wrapper off for a host that adds its own.
-const html = process.env.FRAGMENT ? body : '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n</head>\n<body style="margin:0">\n' + body + '</body>\n</html>\n';
+const html = process.env.FRAGMENT ? body : '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+  + '<meta name="theme-color" content="#07080c">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Eskermoor">\n'
+  + '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-192.png">\n<link rel="icon" href="icon-192.png">\n'
+  + '<style>:root { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: #07080c; }</style>\n</head>\n<body>\n' + body + '</body>\n</html>\n';
 const out = process.env.OUT || path.join(d, 'index.html'); fs.writeFileSync(out, html); console.log('built', out, Math.round(html.length / 1024) + 'KB', wep ? 'with weapon pictures' : 'without weapon pictures');

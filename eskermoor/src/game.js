@@ -57,13 +57,14 @@ function drawWeapon(ctx, sheet, wf, ox, oy, mirror, weapon) {
   ctx.restore();
 }
 // pow adds to strength; reach 2 strikes over one tile in a straight line; range is the nearest and farthest tile a shot carries;
-// shield is the chance to turn a blow that comes from the front.
+// rest is the time she needs to recover after a blow; shield is the chance to turn a blow that comes from the front.
 const ARMS = {
-  sword: { name: 'Sword and shield', seq: 'swing1', kind: 2, v: 0, pow: 3, reach: 1, shield: 0.3 },
-  axe: { name: 'Long axe', seq: 'swing1', kind: 5, v: 0, pow: 6, reach: 1 },
-  spear: { name: 'Spear', seq: 'thrust1', kind: 14, v: 0, pow: 4, reach: 2 },
-  bow: { name: 'Bow', seq: 'bow1', kind: 11, v: 0, pow: 2, range: [2, 7] },
-  blunt: { name: 'Blunted sword', seq: 'swing1', kind: 2, v: 0, pow: 1, reach: 1 },
+  sword: { name: 'Sword and shield', seq: 'swing1', kind: 2, v: 0, pow: 3, reach: 1, rest: 0.8, shield: 0.3 },
+  axe: { name: 'Long axe', seq: 'swing1', kind: 5, v: 0, pow: 6, reach: 1, rest: 1.3 },
+  spear: { name: 'Spear', seq: 'thrust1', kind: 14, v: 0, pow: 4, reach: 2, rest: 1.0 },
+  bow: { name: 'Bow', seq: 'bow1', kind: 11, v: 0, pow: 2, range: [1, 7], rest: 1.2 },
+  ward: { name: 'Sword and shield', seq: 'swing1', kind: 2, v: 0, pow: 3, reach: 1, rest: 0.8, shield: 0.55 },   // the Captain's arm: she has carried a shield for twenty years
+  blunt: { name: 'Blunted sword', seq: 'swing1', kind: 2, v: 0, pow: 1, reach: 1, rest: 1.1 },
 }, SHIELD = { kind: 18, v: 0 };
 
 // ---------- animation: a unit plays one of the sprite's own sequences ----------
@@ -97,7 +98,7 @@ function freeSpot(vx, vy, z, u) {
 }
 function put(u, x, y, z, dir) {
   const [vx, vy] = toView(x, y), s = freeSpot(vx, vy, z, u); if (s[0] !== vx || s[1] !== vy || s[2] !== z) GAME.moved.push(u.name + ' ' + [x, y, z]);
-  place(s[0], s[1], s[2], u); if (dir) look(u, dir); u.play = null; u.pose = null; u.gone = false; u.alpha = 1; u.guard = false;
+  place(s[0], s[1], s[2], u); if (dir) look(u, dir); u.play = null; u.pose = null; u.gone = false; u.alpha = 1; u.busy = false; u.cool = 0; u.target = null;
 }
 function unit(o) {
   const u = Object.assign({ fx: 0, fy: 0, fz: 0, k: 1, back: 0, flip: 0, dx: 0, dy: 1, path: [], t: Math.random() * 9, pace: 0.25, pal: 0, side: 0, hp: 1, atk: 0, def: 0, mv: 4, spd: 5, wpn: ARMS.sword, name: '', play: null, pose: null, gone: false, guard: false, alpha: 1 }, o);
@@ -111,7 +112,6 @@ EXT.drawUnit = (ctx, u, x, y) => {
   if (p) { f = p.f; ox = u.flip ? -p.ox : p.ox; oy = p.oy; }
   else if (u.k < 1) f = seqFrame(SEQS.walk[side], u.t * TICKS * 1.5);
   else if (u.pose) { const ops = SEQS[POSES[u.pose]][side]; f = ops[ops.length - 1][0]; }
-  else if (B.on && u.guard) f = SEQS.defend[side][0][0];
   else if (B.on && u.hp > 0 && u.hp <= u.max * 0.25) f = SEQS.critical[side][0][0];
   else f = u.back ? 8 : 2;
   if (u.alpha < 1) ctx.globalAlpha = u.alpha;
@@ -133,7 +133,7 @@ function say(who, text) {
 }
 function advanceTalk() {
   if (!talk || talk.picks) return; if (talk.n < talk.full.length) { talk.n = talk.full.length; $('line').textContent = talk.full; return; }
-  const t = talk; talk = null; GAME.talking = false; t.res(); setTimeout(() => { if (!GAME.talking) talkBox.hidden = true; }, 0);
+  const t = talk; talk = null; GAME.talking = false; sfx.page(); t.res(); setTimeout(() => { if (!GAME.talking) talkBox.hidden = true; }, 0);
 }
 function choose(who, text, options) {
   return new Promise(res => { GAME.talking = true; showTalk(who, text); $('more').hidden = true; talk = { full: text, n: text.length, picks: true };
@@ -144,19 +144,18 @@ function choose(who, text, options) {
 // a card over the whole picture: a title and a few words, closed by a tap, or by one of its buttons
 function card(top, title, text, buttons) {
   return new Promise(res => { GAME.talking = true; $('card').hidden = false; $('cardTop').textContent = top || ''; $('cardTop').hidden = !top; $('cardTitle').textContent = title || ''; $('cardTitle').hidden = !title; $('cardText').textContent = text || '';
-    const done = i => { cardDone = null; $('card').hidden = true; GAME.talking = false; res(i); };
-    $('cardActs').replaceChildren(...(buttons || []).map((b, i) => el('button', { textContent: b, className: i ? '' : 'main', onclick: () => done(i) })));
+    const done = i => { cardDone = null; $('card').hidden = true; GAME.talking = false; audio(); sfx.page(); res(i); };
+    $('cardActs').replaceChildren(...(buttons ? buttons.map((b, i) => el('button', { textContent: b, className: i ? '' : 'main', onclick: () => done(i) })) : [el('span', { className: 'hint', textContent: 'Tap to go on' })]));
     cardDone = buttons ? null : () => done(0); if (GAME.auto) wait(0.02).then(() => done(0)); });
 }
-stageBox.addEventListener('click', e => { if (e.target.closest('button')) return; if (cardDone) cardDone(); else advanceTalk(); });
+stageBox.addEventListener('click', e => { if (e.target.closest('button') || e.target.closest('#help')) return; if (cardDone) cardDone(); else advanceTalk(); });
 addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON' && GAME.talking) { e.preventDefault(); if (cardDone) cardDone(); else advanceTalk(); } });
 async function fade(on) { $('fade').classList.toggle('on', on); await pause(480); }
 function banner(text, secs = 0) { $('banner').textContent = text; $('banner').hidden = !text; bannerT = secs; }
-function setBar(html, buttons = []) { $('goal').innerHTML = html; $('acts').replaceChildren(...buttons.filter(Boolean).map(([label, fn, main]) => el('button', { textContent: label, className: main ? 'main' : '', onclick: fn }))); }
+function setBar(html, buttons = []) { $('bar').hidden = !html; $('goal').innerHTML = html; $('acts').replaceChildren(...buttons.filter(Boolean).map(([label, fn, main]) => el('button', { textContent: label, className: main ? 'main' : '', onclick: fn }))); }
 
 // ---------- walking about ----------
 const T_GOAL = overlay((x, y, d) => 'rgba(255,196,84,' + (d < 1.6 || edgeY(x) - y <= 1 ? 0.95 : 0.4) + ')');
-const T_MOVE = overlay((x, y, d) => 'rgba(92,164,255,' + (d < 1.3 || edgeY(x) - y <= 1 ? 0.85 : 0.36) + ')');
 const T_HIT = overlay((x, y, d) => 'rgba(255,84,64,' + (d < 1.6 || edgeY(x) - y <= 1 ? 0.95 : 0.5) + ')');
 const goalView = () => { const g = GAME.goal, [x, y] = toView(g.x, g.y); return [x, y, g.z]; };
 function paintGoal() { TINT.clear(); if (GAME.goal && GAME.mode === 'roam') { const [x, y, z] = goalView(); TINT.set(I(x, y, z - 1), T_GOAL); } }
@@ -179,22 +178,45 @@ function followers() {
     if (Math.abs(f.x - hero.x) + Math.abs(f.y - hero.y) <= gap && Math.abs(f.z - hero.z) < 4) return; const p = findPath([f.x, f.y, f.z], c); if (p) f.path = p.slice(0, 2); });
 }
 
-// ---------- battle ----------
-const B = { on: false, units: [], cur: null, spar: false, targets: [], shot: null }, floats = [];
-let pending = null;
-const input = () => new Promise(r => { pending = r; });
-const give = v => { if (pending) { const r = pending; pending = null; r(v); } };
+// ---------- sound: made here from tones and noise, there are no recordings ----------
+const SND = { ctx: null, on: true };
+function audio() {
+  if (!SND.on || GAME.auto) return null;
+  if (!SND.ctx) { try { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { SND.on = false; return null; } }
+  if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx;
+}
+function tone(freq, dur, { type = 'sine', vol = 0.15, to = freq, at = 0, attack = 0.005 } = {}) {
+  const c = audio(); if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to !== freq) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function hiss(dur, { vol = 0.15, freq = 1200, to = freq, q = 1, at = 0 } = {}) {
+  const c = audio(); if (!c) return; const t = c.currentTime + at, n = Math.ceil(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to !== freq) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(g).connect(c.destination); s.start(t);
+}
+const sfx = {
+  step() { hiss(0.06, { vol: 0.035, freq: 420, q: 0.8 }); },
+  swing() { hiss(0.2, { vol: 0.09, freq: 700, to: 2600, q: 1.5 }); },
+  hit() { tone(150, 0.16, { type: 'triangle', vol: 0.3, to: 60 }); hiss(0.1, { vol: 0.14, freq: 1500, q: 0.7 }); },
+  turn() { tone(1240, 0.22, { type: 'square', vol: 0.06 }); tone(1870, 0.3, { type: 'square', vol: 0.04 }); hiss(0.05, { vol: 0.12, freq: 4000 }); },
+  bow() { tone(330, 0.2, { type: 'triangle', vol: 0.16, to: 190 }); hiss(0.16, { vol: 0.05, freq: 3000, to: 1200, at: 0.03 }); },
+  fall() { tone(90, 0.3, { type: 'sine', vol: 0.3, to: 42 }); hiss(0.2, { vol: 0.07, freq: 300 }); },
+  page() { tone(520, 0.05, { type: 'triangle', vol: 0.05 }); },
+  won() { [392, 494, 587].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.11, at: i * 0.16 })); },
+  lost() { [294, 247, 196].forEach((f, i) => tone(f, 0.6, { type: 'triangle', vol: 0.11, at: i * 0.22 })); },
+  // the great bell: a low strike tone with the partials of a cast bell, rung fast
+  bell(times = 1, gap = 0.75) { for (let n = 0; n < times; n++) { const at = n * gap; [[110, 0.2, 2.6], [220, 0.13, 2.2], [262, 0.1, 1.8], [330, 0.08, 1.4], [440, 0.06, 1.1], [587, 0.04, 0.8]].forEach(([f, v, d]) => tone(f, d, { vol: v, at, attack: 0.008 })); hiss(0.05, { vol: 0.08, freq: 2400, at }); } },
+};
+$('sound').addEventListener('click', () => { SND.on = !SND.on; $('sound').textContent = 'Sound: ' + (SND.on ? 'on' : 'off'); if (SND.on) sfx.page(); else if (SND.ctx) SND.ctx.suspend(); });
+
+// ---------- fighting, in real time ----------
+// Everyone acts at once. A fighter closes with an opponent, strikes when one is within reach of her arm, and must then
+// recover before she can strike again. Ylva goes where she is sent and fights whoever she is set on; the rest choose for themselves.
+const B = { on: false, id: 0, units: [], party: [], spar: false, shots: [] }, floats = [];
 const alive = u => !u.gone && u.hp > 0;
 const foesOf = u => B.units.filter(v => alive(v) && v.side !== u.side);
-// every tile a unit can reach this turn. Opponents and bystanders bar the way; a sister can be passed but not stopped on.
-function moveRange(u) {
-  const out = new Map(), s = I(u.x, u.y, u.z); out.set(s, { x: u.x, y: u.y, z: u.z, n: 0, prev: -1 }); let front = [s];
-  for (let n = 1; n <= u.mv; n++) { const next = [];
-    for (const c of front) { const a = out.get(c); for (const d of DIRV) { const nz = stepFrom(a.x, a.y, a.z, d[0], d[1]); if (nz === null) continue; const x = a.x + d[0], y = a.y + d[1], k = I(x, y, nz); if (out.has(k)) continue;
-      const o = occupant(x, y, nz, u); if (o && o.side !== u.side) continue; out.set(k, { x, y, z: nz, n, prev: c, held: !!o }); next.push(k); } }
-    front = next; }
-  return out;
-}
+const near = (u, list) => { let best = null, bd = 1e9; for (const t of list) { const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y); if (d < bd) { bd = d; best = t; } } return best; };
 function sight(x, y, z, t) {   // a clear line from her shoulder to the other's chest
   const ax = x + 0.5, ay = y + 0.5, az = z + 3.2, bx = t.x + 0.5, by = t.y + 0.5, bz = t.z + 2.5, n = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) * 3);
   for (let i = 1; i < n; i++) { const f = i / n, px = Math.floor(ax + (bx - ax) * f), py = Math.floor(ay + (by - ay) * f), pz = Math.floor(az + (bz - az) * f); if ((px === x && py === y) || (px === t.x && py === t.y)) continue; const m = get(px, py, pz); if (m && m !== M.WATER) return false; }
@@ -208,26 +230,29 @@ function canHit(u, x, y, z, t) {
 }
 // where a blow lands: 0 on the front, 1 on the flank, 2 on the back
 function flank(t, x, y) { const ex = x - t.x, ey = y - t.y, dot = ex * t.dx + ey * t.dy, cross = Math.abs(ex * t.dy - ey * t.dx); return dot > 0 && dot >= cross ? 0 : dot < 0 && -dot >= cross ? 2 : 1; }
-function forecast(a, t, x, y, z) { let d = (a.atk + a.wpn.pow) * 1.5 - t.def; d *= [1, 1.2, 1.5][flank(t, x, y)]; if (z - t.z >= 3) d *= 1.2; if (t.guard) d *= 0.6; if (B.spar) d *= 0.6; return Math.max(1, Math.round(d)); }
+function harmOf(a, t) { let d = (a.atk + a.wpn.pow) * 1.5 - t.def; d *= [1, 1.2, 1.5][flank(t, a.x, a.y)]; if (a.z - t.z >= 3) d *= 1.2; d *= B.spar ? 0.45 : 0.7; return Math.max(1, Math.round(d * (0.9 + Math.random() * 0.2))); }
 function float(u, text, colour) { floats.push({ u, text, colour, t: 0 }); }
 async function fall(t) {
+  t.busy = true; t.path = []; sfx.fall();
   if (B.spar || t.yields) { act(t, 'collapse'); await wait(0.5); t.play = null; t.pose = 'kneel'; return; }
   act(t, 'death'); await wait(lengthOf(seqOf(t, 'death')) + 0.15); t.play = null; t.pose = 'down';
   if (t.side === 2) { for (let n = 0; n < 10; n++) { t.alpha = 1 - (n + 1) / 10; await wait(0.05); } t.gone = true; }
 }
+// One blow. It lands only if both are still standing when the swing comes round; then she must recover.
 async function strike(a, t) {
-  faceTo(a, t); const w = a.wpn, ops = seqOf(a, w.seq), where = flank(t, a.x, a.y);
-  const harm = Math.max(1, Math.round(forecast(a, t, a.x, a.y, a.z) * (0.9 + Math.random() * 0.2)));
-  const turned = !!t.wpn.shield && Math.random() < [t.wpn.shield, t.wpn.shield * 0.4, 0][where];
-  act(a, w.seq, w); await wait(strikeTime(ops));
-  if (w.range) { B.shot = { a, t, t0: 0 }; await wait(0.16); B.shot = null; }
-  if (turned) { act(t, 'block1', SHIELD); float(t, 'Turned', '#cfe0ff'); await wait(0.45); }
-  else { t.hp = Math.max(0, t.hp - harm); float(t, '-' + harm, where === 2 ? '#ffd257' : '#ffffff'); act(t, 'hurt'); await wait(0.32); t.play = null; if (t.hp <= 0) await fall(t); }
-  await wait(0.25); if (a.play && !a.play.hold) a.play = null;
-}
-async function moveAlong(u, range, k) {
-  const p = []; for (let c = k; c !== -1 && range.get(c).n; c = range.get(c).prev) { const q = range.get(c); p.push([q.x, q.y, q.z]); }
-  u.path = p.reverse(); await until(() => u.k >= 1 && !u.path.length);
+  a.busy = true; a.path = []; faceTo(a, t); const w = a.wpn, ops = seqOf(a, w.seq), id = B.id;
+  act(a, w.seq, w); if (w.range) sfx.bow(); else sfx.swing(); await wait(strikeTime(ops));
+  if (alive(a) && a.play && a.play.ops === ops) {
+    if (w.range) { const s = { a, t, t0: 0 }; B.shots.push(s); await wait(0.16); B.shots.splice(B.shots.indexOf(s), 1); }
+    if (alive(t) && B.on && B.id === id) {
+      const where = flank(t, a.x, a.y);
+      if (t.wpn.shield && !t.busy && Math.random() < [t.wpn.shield, t.wpn.shield * 0.4, 0][where]) { act(t, 'block1', SHIELD); float(t, 'Turned', '#cfe0ff'); sfx.turn(); }
+      else { const h = harmOf(a, t); t.hp = Math.max(0, t.hp - h); float(t, '-' + h, where === 2 ? '#ffd257' : '#ffffff'); sfx.hit();
+        if (t.hp <= 0) fall(t); else if (!t.busy) { const p = act(t, 'hurt'); wait(0.3).then(() => { if (t.play === p) t.play = null; }); } }
+    }
+    await wait(0.3);
+  }
+  if (a.play && a.play.ops === ops) a.play = null; if (alive(a)) a.busy = false; a.cool = w.rest * (a.slow || 1);
 }
 // the nearest opponent by the way she would have to walk: the tiles of that way, not counting the one the opponent stands on
 function seek(u, foes, block) {
@@ -239,77 +264,71 @@ function seek(u, foes, block) {
     q = nq; }
   return null;
 }
-// what a unit does when it is left to itself: the hardest blow it can land from any tile it can reach, or else a step toward the nearest opponent
-function plan(u) {
-  const range = moveRange(u), foes = foesOf(u); let best = null;
-  for (const [k, c] of range) { if (c.held) continue; for (const t of foes) { if (!canHit(u, c.x, c.y, c.z, t)) continue; let s = forecast(u, t, c.x, c.y, c.z); if (s >= t.hp) s += 25; s -= c.n * 0.2;
-    if (u.wpn.range) s += Math.min(6, ...foes.map(f => Math.abs(f.x - c.x) + Math.abs(f.y - c.y)));   // an archer would rather stand off
-    s += Math.random(); if (!best || s > best.s) best = { s, k, t, range }; } }
-  if (best) return best;
-  const way = seek(u, foes, true) || seek(u, foes, false); let k = I(u.x, u.y, u.z);
-  if (way) for (const c of way) { const r = range.get(c); if (!r) break; if (!r.held) k = c; }
-  return { k, range };
+function stepToward(u, foes) {   // one tile nearer, if the tile is free
+  const way = seek(u, foes, true) || seek(u, foes, false); if (!way || !way.length) return false;
+  const c = way[0], x = c % W, y = Math.floor(c / W) % D; return go(x - u.x, y - u.y, u);
 }
-async function aiTurn(u) {
-  await wait(0.3); const p = plan(u); if (p.k !== I(u.x, u.y, u.z)) await moveAlong(u, p.range, p.k);
-  const t = p.t && alive(p.t) && canHit(u, u.x, u.y, u.z, p.t) ? p.t : foesOf(u).filter(f => canHit(u, u.x, u.y, u.z, f))[0];
-  if (t) await strike(u, t); else { u.guard = true; faceNearest(u); }
-}
-function faceNearest(u) { let best = null; for (const f of foesOf(u)) { const d = Math.abs(f.x - u.x) + Math.abs(f.y - u.y); if (!best || d < best.d) best = { f, d }; } if (best) faceTo(u, best.f); }
-const unitBar = u => '<b>' + u.name + '</b><span class="hp">' + u.hp + ' / ' + u.max + ' life &middot; ' + u.wpn.name + '</span>';
-async function playerTurn(u) {
-  let moved = false, from = null;
-  for (;;) {
-    const range = moved ? null : moveRange(u), tg = foesOf(u).filter(t => canHit(u, u.x, u.y, u.z, t));
-    TINT.clear(); if (range) for (const [k, c] of range) if (!c.held && c.n) TINT.set(k - W * D, T_MOVE); for (const t of tg) TINT.set(I(t.x, t.y, t.z - 1), T_HIT);
-    B.targets = tg.map(t => ({ t, d: forecast(u, t, u.x, u.y, u.z) }));
-    setBar(unitBar(u) + '<br>' + (tg.length ? (moved ? 'Tap an opponent marked red to strike, or end the turn on guard.' : 'Tap blue ground to move, or an opponent marked red to strike.') : (moved ? 'No one is within reach. End the turn on guard.' : 'Tap blue ground to move.')),
-      [from && ['Take back the move', () => give({ btn: 'back' })], ['Guard and end turn', () => give({ btn: 'end' }), !tg.length && moved]]);
-    GAME.mode = 'order'; const a = await input(); GAME.mode = 'scene';
-    if (a.turned) { from = null; continue; }
-    if (a.unit && tg.includes(a.unit)) { TINT.clear(); B.targets = []; setBar(unitBar(u)); await strike(u, a.unit); break; }
-    if (a.tile && range) { const k = I(...a.tile), c = range.get(k); if (c && !c.held && c.n) { from = [u.x, u.y, u.z, u.dx, u.dy]; moved = true; TINT.clear(); B.targets = []; setBar(unitBar(u)); await moveAlong(u, range, k); } continue; }
-    if (a.btn === 'back' && from) { place(from[0], from[1], from[2], u); face(u, from[3], from[4]); from = null; moved = false; continue; }
-    if (a.btn === 'end') { u.guard = true; faceNearest(u); break; }
+// one fighter's own loop, for as long as the fight lasts
+async function fights(u, id) {
+  while (B.on && B.id === id && alive(u)) {
+    if (u.play || u.k < 1 || u.busy) { await wait(0.04); continue; }
+    const foes = foesOf(u); if (!foes.length) break;
+    const own = u === hero && !GAME.auto;   // hers to command
+    if (own && (hero.path.length || held.size)) { await wait(0.04); continue; }   // she is going where she was sent
+    const reach = foes.filter(t => canHit(u, u.x, u.y, u.z, t));
+    let t = own ? (hero.target && alive(hero.target) ? hero.target : null) : null;
+    if (own && t && !reach.includes(t)) { stepToward(u, [t]); await wait(0.04); continue; }
+    if (!t) t = reach.sort((p, q) => p.hp - q.hp)[0];
+    if (t) { if (u.cool > 0) { faceTo(u, t); await wait(0.04); continue; } await strike(u, t); continue; }
+    if (!own) stepToward(u, foes);
+    await wait(0.06);
   }
-  TINT.clear(); B.targets = []; setBar('');
 }
+const unitBar = u => '<b>' + u.name + '</b><span class="hp">' + u.hp + ' / ' + u.max + ' life &middot; ' + u.wpn.name + '</span>';
 // A fight runs until one side has no one standing. `setup` places everyone, so a lost fight can simply be set up again.
 async function battle(spec) {
   for (;;) {
-    spec.setup(); const party = spec.party(), foes = spec.foes();
-    B.on = true; B.spar = !!spec.spar; B.units = [...party, ...foes]; for (const u of B.units) { u.hp = u.max; u.guard = false; }
-    banner(spec.name, 1.6); await wait(GAME.auto ? 0.1 : 1.2);
-    let result = null;
-    for (let round = 0; !result && round < 60; round++) {
-      for (const u of B.units.filter(alive).sort((p, q) => q.spd - p.spd || p.side - q.side)) {
-        if (!alive(u)) continue; if (!party.some(alive)) { result = 'lost'; break; } if (!foes.some(alive)) { result = 'won'; break; }
-        B.cur = u; u.guard = false; focus = u; banner(u.side === 1 ? u.name + ', your move' : u.name, 0); await wait(0.3);
-        if (u.side === 1 && !GAME.auto) await playerTurn(u); else await aiTurn(u);
-      }
-      if (!party.some(alive)) result = 'lost'; else if (!foes.some(alive)) result = 'won';
-    }
-    GAME.log.push({ name: spec.name, result, fallen: party.filter(u => u.hp <= 0).length, left: Math.round(100 * party.reduce((n, u) => n + u.hp, 0) / party.reduce((n, u) => n + u.max, 0)) });
-    B.cur = null; banner(''); focus = hero; TINT.clear(); await wait(0.4);
-    for (const u of party) { u.guard = false; if (u.hp <= 0 || u.pose) { u.pose = null; act(u, 'revive'); } u.hp = u.max; }
-    await wait(0.6); for (const u of party) u.play = null; B.on = false; B.spar = false;
+    spec.setup(); const party = spec.party(), foes = spec.foes(), id = ++B.id;
+    B.spar = !!spec.spar; B.units = [...party, ...foes]; B.party = party; B.shots = [];
+    for (const u of B.units) { u.hp = u.max; u.busy = false; u.target = null; u.cool = u.side === 2 ? 0.5 + Math.random() * 0.6 : 0; }
+    banner(spec.name, 2.2); focus = hero; await wait(GAME.auto ? 0.1 : 0.9);
+    B.on = true; GAME.mode = 'roam'; const t0 = GAME.clock; for (const u of B.units) fights(u, id);
+    await until(() => !party.some(alive) || !foes.some(alive));
+    const result = party.some(alive) ? 'won' : 'lost';
+    B.on = false; GAME.mode = 'scene'; hero.path = []; held.clear(); hero.target = null; TINT.clear(); setBar(''); B.barText = '';
+    GAME.log.push({ name: spec.name, result, secs: Math.round(GAME.clock - t0), who: B.units.map(u => u.name.slice(0, 3) + (u.side === 2 ? '*' : '') + u.hp).join(' '), fallen: party.filter(u => u.hp <= 0).length, left: Math.round(100 * party.reduce((n, u) => n + u.hp, 0) / party.reduce((n, u) => n + u.max, 0)) });
+    await wait(1.1); if (result === 'won') sfx.won(); else sfx.lost(); focus = hero;
+    for (const u of party) { u.busy = false; if (u.hp <= 0 || u.pose) { u.pose = null; act(u, 'revive'); } u.hp = u.max; }
+    await wait(0.6); for (const u of party) u.play = null; B.spar = false;
     if (result === 'won') return; GAME.lost++;
     await card(null, spec.spar ? 'Again' : 'The line broke', spec.spar ? 'The Captain waits while Ylva gets her breath. Then she lifts her hand for another bout.' : 'They gave ground they could not afford to give. Take the fight again from its beginning.');
   }
 }
+const foeAt = (px, py) => foesOf(hero).find(u => Math.abs(px - u.sx) < 12 && py > u.sy - 46 && py < u.sy + 6);
 EXT.tap = (t, px, py) => {
-  if (GAME.talking) return;
-  if (GAME.mode === 'order') { const hit = B.targets.map(q => q.t).find(u => Math.abs(px - u.sx) < 11 && py > u.sy - 44 && py < u.sy + 6); if (hit) give({ unit: hit }); else if (t) { const o = B.units.find(u => alive(u) && u.x === t[0] && u.y === t[1] && u.z === t[2]); give(o ? { unit: o } : { tile: t }); } return; }
-  if (GAME.mode === 'roam' && t) { const p = findPath([hero.x, hero.y, hero.z], t); if (p) hero.path = p; }
+  if (GAME.talking || GAME.mode !== 'roam') return; audio();
+  if (B.on) { if (!alive(hero)) return; const f = foeAt(px, py) || (t && foesOf(hero).find(u => u.x === t[0] && u.y === t[1] && u.z === t[2])); if (f) { hero.target = f; hero.path = []; return; } hero.target = null; }
+  if (t) { const p = findPath([hero.x, hero.y, hero.z], t); if (p) hero.path = p; }
 };
-EXT.locked = () => GAME.mode !== 'roam' || GAME.talking;
-EXT.blocked = (x, y, z) => { if (B.on) return false; const o = occupant(x, y, z, hero); return !!o && !GAME.follow.includes(o) && o.k >= 1 && !o.path.length; };   // walking about, she goes round whoever is standing still
-EXT.canTurn = () => !GAME.talking && (GAME.mode === 'roam' || GAME.mode === 'order');
-EXT.onTurn = () => { for (const u of UNITS) face(u, u.dx, u.dy); crumbs = []; findFires(); if (GAME.mode === 'roam') paintGoal(); if (GAME.mode === 'order') give({ turned: true }); };
+addEventListener('keydown', e => { if (e.key === ' ' && B.on && GAME.mode === 'roam' && !GAME.talking && e.target.tagName !== 'BUTTON') { e.preventDefault(); const f = near(hero, foesOf(hero)); if (f) { hero.target = f; hero.path = []; } } });
+EXT.locked = () => GAME.mode !== 'roam' || GAME.talking || (B.on && !alive(hero));
+EXT.blocked = (x, y, z) => { const o = occupant(x, y, z, hero); return !!o && (B.on || (!GAME.follow.includes(o) && o.k >= 1 && !o.path.length)); };   // her way goes round whoever is standing there
+EXT.taken = (x, y, z, u) => { const o = occupant(x, y, z, u); return !!o && (B.on || (u === hero && !GAME.follow.includes(o))); };   // no one steps onto a tile that is taken
+EXT.still = u => !!u.busy;
+EXT.canTurn = () => !GAME.talking && GAME.mode === 'roam';
+EXT.onTurn = () => { for (const u of UNITS) face(u, u.dx, u.dy); crumbs = []; findFires(); if (GAME.mode === 'roam') paintGoal(); };
 EXT.shown = () => B.on ? B.units.filter(u => !u.gone) : UNITS.filter(u => !u.gone && Math.abs(u.x - focus.x) + Math.abs(u.y - focus.y) < 14 && Math.abs(u.z - focus.z) < 6);
-EXT.zoom = w => GAME.far ? 1 : w < 620 ? 1.5 : Math.max(2, Math.round(w / 470));   // near: figures large; far: one screen pixel to each pixel, to see the whole field
+// The picture fills the window. Near, the figures are drawn large for the size of the screen; far, at about half that, to see the whole field.
+const nearZoom = () => { const m = Math.sqrt(stageBox.clientWidth * stageBox.clientHeight); return m < 620 ? 1.5 : Math.max(2, Math.round(m / 470)); };
+EXT.zoom = () => GAME.far ? Math.max(1, Math.round(nearZoom() / 2)) : nearZoom();
+EXT.height = () => stageBox.clientHeight;
 $('far').addEventListener('click', () => { GAME.far = !GAME.far; $('far').textContent = GAME.far ? '+' : '\u2212'; $('far').setAttribute('aria-label', GAME.far ? 'Bring the view nearer' : 'Draw the view back to see more'); fit(); cam.snap = true; });
-EXT.height = w => Math.round(w < 620 ? Math.min(innerHeight * 0.6, w * 1.08) : Math.min(innerHeight * 0.7, w * 0.6));
+// the whole screen, where the browser allows it; a phone that does not can add the page to its home screen instead
+const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('full').hidden = true;
+$('full').addEventListener('click', () => { try { const d = document.documentElement, p = fullEl() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed here */ } });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { $('full').setAttribute('aria-label', fullEl() ? 'Leave the whole screen' : 'Fill the whole screen'); fit(); cam.snap = true; });
+$('helpB').addEventListener('click', () => { $('help').hidden = false; }); $('helpX').addEventListener('click', () => { $('help').hidden = true; });
 EXT.theme = 8;
 EXT.tick = dt => {
   GAME.clock += dt;
@@ -317,8 +336,17 @@ EXT.tick = dt => {
   if (talk && !talk.picks && talk.n < talk.full.length) { talk.n = Math.min(talk.full.length, talk.n + dt * 75); $('line').textContent = talk.full.slice(0, Math.floor(talk.n)); }
   for (const u of UNITS) if (u.play) { advance(u.play, dt); if (u.play.done && !u.play.hold) u.play = null; }
   for (let i = floats.length - 1; i >= 0; i--) if ((floats[i].t += dt) > 1) floats.splice(i, 1);
-  if (B.shot) B.shot.t0 += dt;
-  if (GAME.mode === 'roam') followers();
+  for (const q of B.shots) q.t0 += dt;
+  if (GAME.mode === 'roam' && !B.on) followers();
+  if (B.on) {   // recovery runs down; the mark lies under whoever she is set on; the line at the foot keeps her count of life
+    for (const u of B.units) if (u.cool > 0) u.cool -= dt;
+    if (held.size) hero.target = null; if (hero.target && !alive(hero.target)) hero.target = null;
+    TINT.clear(); if (hero.target) TINT.set(I(hero.target.x, hero.target.y, hero.target.z - 1), T_HIT);
+    if (!alive(hero)) focus = B.party.find(alive) || hero;
+    const text = unitBar(hero) + '<br>' + (alive(hero) ? (B.spar ? 'Tap the ground to move. Tap Dagny to set upon her.' : 'Tap the ground to move. Tap an opponent to set upon her.') : 'Ylva is down. Her sisters fight on.');
+    if (text !== B.barText) { B.barText = text; setBar(text); }
+  }
+  if (hero.k < 1 && !hero.stepping) sfx.step(); hero.stepping = hero.k < 1;
   if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
 };
 
@@ -339,9 +367,9 @@ EXT.after = (ctx, cx, cy) => {
   if (B.on) {
     for (const u of B.units) { if (!alive(u) || u.sx === undefined) continue; const x = u.sx - 9, y = u.sy - 50;
       ctx.fillStyle = '#120e18'; ctx.fillRect(x - 1, y - 1, 20, 5); ctx.fillStyle = u.side === 1 ? '#6fd08a' : '#e2604c'; ctx.fillRect(x, y, Math.max(1, Math.round(18 * u.hp / u.max)), 3);
-      if (u === B.cur) arrow(ctx, u.sx, y - 9 + Math.sin(GAME.clock * 6) * 1.5, 0); }
-    for (const { t, d } of B.targets) label(ctx, '-' + d, t.sx, t.sy - 56, '#ff9a84');
-    if (B.shot) { const { a, t, t0 } = B.shot, f = Math.min(1, t0 / 0.16), x = a.sx + (t.sx - a.sx) * f, y = a.sy - 26 + (t.sy - a.sy) * f, ang = Math.atan2(t.sy - a.sy, t.sx - a.sx); ctx.strokeStyle = '#f2e6c8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 7, y - Math.sin(ang) * 7); ctx.lineTo(x, y); ctx.stroke(); }
+      if (u.cool > 0) { ctx.fillStyle = '#120e18'; ctx.fillRect(x - 1, y + 4, 20, 3); ctx.fillStyle = '#e8a13c'; ctx.fillRect(x, y + 5, Math.max(1, Math.round(18 * Math.min(1, u.cool / (u.wpn.rest * (u.slow || 1))))), 1); }   // recovering
+      if (u === hero) arrow(ctx, u.sx, y - 9, 0); }
+    for (const { a, t, t0 } of B.shots) { const f = Math.min(1, t0 / 0.16), x = a.sx + (t.sx - a.sx) * f, y = a.sy - 26 + (t.sy - a.sy) * f, ang = Math.atan2(t.sy - a.sy, t.sx - a.sx); ctx.strokeStyle = '#f2e6c8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 7, y - Math.sin(ang) * 7); ctx.lineTo(x, y); ctx.stroke(); }
   }
   for (const f of floats) { ctx.globalAlpha = Math.min(1, (1 - f.t) * 3); label(ctx, f.text, f.u.sx, f.u.sy - 50 - f.t * 22, f.colour); ctx.globalAlpha = 1; }
 };
@@ -367,11 +395,11 @@ const L = () => GAME.level;
 const cast = {
   brenna: (x, y, z, f) => C.brenna = unit({ name: 'Brenna', pal: P.brenna, side: 1, hp: 36 + 4 * L(), atk: 6 + L(), def: 3, spd: 6, wpn: ARMS.spear, x, y, z, face: f }),
   dagny: (x, y, z, f) => C.dagny = unit({ name: 'Dagny', pal: P.dagny, side: 1, hp: 26 + 4 * L(), atk: 6 + L(), def: 1, spd: 8, wpn: ARMS.bow, x, y, z, face: f }),
-  hild: (x, y, z, f) => C.hild = unit({ name: 'Captain Hild', pal: P.hild, side: 1, hp: 46, atk: 9, def: 4, spd: 7, wpn: ARMS.sword, x, y, z, face: f }),
+  hild: (x, y, z, f) => C.hild = unit({ name: 'Captain Hild', pal: P.hild, side: 1, hp: 56, atk: 9, def: 4, spd: 7, wpn: ARMS.ward, x, y, z, face: f }),
   lady: (x, y, z, f) => C.lady = unit({ name: 'Lady Ragnhild', pal: P.lady, x, y, z, face: f }),
   sister: (x, y, z, f, n) => unit({ name: 'Sister', pal: [P.sister, P.dagny, P.brenna, P.hild][n % 4], x, y, z, face: f }),
-  reaver: (x, y, z, f, arm) => unit({ name: arm === 'bow' ? 'Reaver archer' : 'Reaver', pal: P.reaver, side: 2, hp: arm === 'bow' ? 16 : 20, atk: 4, def: arm === 'bow' ? 0 : 1, spd: arm === 'bow' ? 6 : 5, wpn: ARMS[arm], x, y, z, face: f }),
-  hervor: (x, y, z, f) => C.hervor = unit({ name: 'Hervor Half-Hand', pal: P.hervor, side: 2, hp: 48, atk: 7, def: 3, spd: 6, wpn: ARMS.axe, yields: true, x, y, z, face: f }),
+  reaver: (x, y, z, f, arm) => unit({ name: arm === 'bow' ? 'Reaver archer' : 'Reaver', pal: P.reaver, side: 2, slow: 1.8, pace: 0.3, hp: arm === 'bow' ? 16 : 20, atk: 4, def: arm === 'bow' ? 0 : 1, spd: arm === 'bow' ? 6 : 5, wpn: ARMS[arm], x, y, z, face: f }),
+  hervor: (x, y, z, f) => C.hervor = unit({ name: 'Hervor Half-Hand', pal: P.hervor, side: 2, slow: 1.3, pace: 0.3, hp: 48, atk: 7, def: 3, spd: 6, wpn: ARMS.axe, yields: true, x, y, z, face: f }),
 };
 const setHero = (x, y, z, f) => put(hero, x, y, z, f);
 async function lines(list) { for (const [who, text] of list) await say(who, text); }
@@ -404,9 +432,9 @@ const SCENES = [
       [C.hild, 'Dagny, blunted arms. Ylva, choose what you will carry.']]);
     GAME.arm = ['sword', 'axe', 'spear'][await choose(C.hild, 'Choose what you will carry.', ['Sword and shield. A steady arm, and the shield may turn a blow that comes from the front.', 'Long axe. The heaviest blow of the three, and nothing to stand behind.', 'Spear. It strikes two tiles off in a straight line, over a sister\'s shoulder.'])];
     hero.wpn = ARMS[GAME.arm]; save();
-    await lines([[C.hild, 'Listen, then. The ground you can reach in one turn shows blue. An opponent within reach of your arm is marked red. Step first, then strike.'],
-      [C.hild, 'A blow to the flank bites deeper than one to the front, and a blow from behind bites deepest of all. Mind where you leave your back.'],
-      [C.hild, 'End a turn without striking and you stand on guard, and take less harm for it. Begin.']]);
+    await lines([[C.hild, 'Listen, then. No one waits her turn in a fight. Go where you choose. Set upon your opponent, and you will close with her and strike for as long as she stands.'],
+      [C.hild, 'After each blow your arm must recover before the next. A heavy arm hits hard and recovers slowly.'],
+      [C.hild, 'A blow to the flank bites deeper than one to the front, and a blow from behind bites deepest of all. Mind where you leave your back. Begin.']]);
     await battle({ name: 'A bout with blunted arms', spar: true, party: () => [hero], foes: () => [C.dagny],
       setup() { put(hero, 54, 80, 2, 'W'); put(C.dagny, 48, 80, 2, 'E'); put(C.hild, 51, 76, 2, 'S'); put(C.brenna, 53, 76, 2, 'S'); Object.assign(C.dagny, { side: 2, wpn: ARMS.blunt, atk: 4 }); C.dagny.hp = C.dagny.max; } });
     Object.assign(C.dagny, { side: 1, wpn: ARMS.bow, atk: 6 + L() }); C.dagny.pose = 'kneel'; faceTo(hero, C.dagny);
@@ -435,7 +463,8 @@ const SCENES = [
   } },
   { name: 'The night bell', async run() {
     setLight('night'); clearCast(); setHero(30, 36, 10, 'S'); cast.dagny(29, 40, 10, 'N'); cast.brenna(28, 43, 10, 'N');
-    await card(null, 'A bell', 'Not the hour bell. The great bell on the gatehouse, struck fast and without measure.');
+    sfx.bell(5, 0.62); await card(null, 'A bell', 'Not the hour bell. The great bell on the gatehouse, struck fast and without measure.');
+    sfx.bell(3, 0.62);
     await fade(false); await walk(C.brenna, 30, 38, 10); faceTo(C.brenna, hero); faceTo(hero, C.brenna);
     await lines([[C.brenna, 'Up! Up and arm! That is the gate bell!'],
       [C.dagny, 'Reavers in the bailey. Wolf-coats, from the Ice Coast. I counted a dozen from the window, and the outer gate is standing open.'],
@@ -517,4 +546,4 @@ async function title() {
   await fade(true); if (s && pick === 0) { GAME.arm = s.arm || 'sword'; GAME.level = s.scene > 4 ? 1 : 0; play(s.scene); } else { GAME.arm = 'sword'; play(0); }
 }
 EXT.start = () => { findFires(); title(); };
-window.__game = { GAME, B, C, UNITS, SCENES, hero, play, plan, moveRange, canHit, forecast, give, setLight, cast, clearCast, setHero, put, battle, fade, auto(speed) { GAME.auto = true; EXT.speed = speed || 8; }, get focus() { return focus; } };
+window.__game = { GAME, B, C, UNITS, SCENES, hero, play, canHit, setLight, SND, sfx, cast, clearCast, setHero, put, battle, fade, auto(speed) { GAME.auto = true; EXT.speed = speed || 8; }, get focus() { return focus; } };

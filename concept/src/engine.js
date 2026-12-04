@@ -233,7 +233,7 @@ const hero = { x: MAP.start[0], y: MAP.start[1], z: MAP.start[2], fx: MAP.start[
 // A page can build on the engine through EXT: more units in UNITS, its own unit drawing, taps, and what happens each tick.
 // The view and the cutaway follow `focus`.
 const UNITS = [hero], EXT = {}, TINT = new Map(); let focus = hero;   // TINT: floor block -> a picture laid over its top face
-function go(dx, dy, u = hero) { if (u.k < 1) return false; u.back = (dx < 0 || dy < 0) ? 1 : 0; u.flip = (dx > 0 || dy < 0) ? 1 : 0; u.dx = dx; u.dy = dy; const nz = stepFrom(u.x, u.y, u.z, dx, dy); if (nz === null) return false; u.fx = u.x; u.fy = u.y; u.fz = u.z; u.x += dx; u.y += dy; u.z = nz; u.k = 0; return true; }
+function go(dx, dy, u = hero) { if (u.k < 1) return false; u.back = (dx < 0 || dy < 0) ? 1 : 0; u.flip = (dx > 0 || dy < 0) ? 1 : 0; u.dx = dx; u.dy = dy; const nz = stepFrom(u.x, u.y, u.z, dx, dy); if (nz === null || (EXT.taken && EXT.taken(u.x + dx, u.y + dy, nz, u))) return false; u.fx = u.x; u.fy = u.y; u.fz = u.z; u.x += dx; u.y += dy; u.z = nz; u.k = 0; return true; }
 function place(x, y, z, u = hero) { u.x = u.fx = x; u.y = u.fy = y; u.z = u.fz = z; u.k = 1; u.path = []; if (u === focus) cam.snap = true; }
 
 // ================= drawing =================
@@ -421,6 +421,7 @@ function tick(now) {
   for (let n = EXT.speed || 1; n > 0; n--) { for (const u of UNITS) { u.t += dt;
     if (u.k < 1) u.k = Math.min(1, u.k + dt / (u.pace || 0.34));
     if (u.k >= 1) { u.fx = u.x; u.fy = u.y; u.fz = u.z;
+      if (EXT.still && EXT.still(u)) continue;   // held where she stands, in the middle of a blow
       if (u.path.length) { const [nx, ny] = u.path.shift(); if (!go(nx - u.x, ny - u.y, u)) u.path = []; }
       else if (u === hero && held.size && !(EXT.locked && EXT.locked())) { const k = [...held].pop(); go(DIRS[k][0], DIRS[k][1]); } } }
     if (EXT.tick) EXT.tick(dt); }

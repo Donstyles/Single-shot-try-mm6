@@ -116,13 +116,18 @@ in the great hall, and is woken that night by the gate bell. It has eight scenes
 
 - Walking: tap or click the ground, or use the arrow keys; a gold marker and a "Walk there" button lead to the next
   place. The view turns in quarter turns and can be drawn back to show more.
-- Fighting is by turns, the quickest fighter first. A turn is a move over the blue ground, then a strike at anyone
-  marked red, or either alone. A blow to the flank does a fifth more harm, one from behind half as much again, and
-  so does one from three steps or more above. A shield may turn a blow from the front. A fighter who ends her turn
-  without striking stands on guard. Sword and axe reach one tile, the spear two in a line, the bow two to seven with
-  a clear line.
+- Fighting is in real time: everyone moves and strikes at once. Tap an opponent, or press the space bar for the
+  nearest, and Ylva closes with her and strikes for as long as she stands; tap the ground to move away. Her
+  sisters choose for themselves. After each blow a fighter must recover before the next, and a heavier arm recovers
+  more slowly. A blow to the flank does a fifth more harm, one from behind half as much again, and so does one from
+  three steps or more above. A shield may turn a blow from the front. Sword and axe reach one tile, the spear two
+  in a line, the bow one to seven with a clear line.
+- The picture fills the window, with the controls laid over it; a button takes the whole screen where the browser
+  allows it, and the page can be put on a phone's home screen.
+- The sounds (the gate bell, blows, a turned blow, arrows, footsteps) are made in the page with Web Audio from tones
+  and noise. There are no sound files and no music.
 - Every figure is the one unit sprite, `assets/units/viking_f1.spr`, with its five palettes and three more made by
-  changing its two cloth colours. The attack, hurt, guard and fall animations are the sprite's own sequences.
+  changing its two cloth colours. The attack, hurt, block and fall animations are the sprite's own sequences.
 - Evening and night are two colour sets of the engine; rooms deep indoors are lit warm. At night the game bars the
   inner gate and lights braziers by changing blocks of the map in place.
 - Progress is kept in the browser at the start of each scene.
