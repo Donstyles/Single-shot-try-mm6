@@ -130,8 +130,9 @@ in the great hall, and is woken that night by the gate bell. It has eight scenes
 `node eskermoor/build.js` writes the page from `eskermoor/src` (`page.html`, `game.js`), `concept/src/engine.js`
 and `concept/src/map_grand.js`. The game is set into the engine's own closure and works through its `EXT` hooks:
 more units, its own unit drawing, taps, the tick, tints on floor tiles and what is drawn over the scene. The weapon
-pictures are game artwork and are not in this repository: the swings play empty-handed unless a weapon sheet is
-supplied with `WEP_SPR=<file> node eskermoor/build.js`.
+pictures come from `assets/units/wep.spr`, the weapon sheet of Final Fantasy Tactics (Square), which is that game's
+own artwork and not free art; `WEP_SPR=none node eskermoor/build.js` builds without it and the swings then play
+empty-handed.
 
 ## Building
 

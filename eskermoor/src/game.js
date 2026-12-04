@@ -43,7 +43,7 @@ function portrait(pal) {
 }
 
 // ---------- weapons ----------
-// The weapon pictures are game artwork and are only present when a copy was supplied to the build; without it the swings play empty-handed.
+// The weapon pictures come from the weapon sheet, assets/units/wep.spr; a build made without it plays the swings empty-handed.
 function decodeWEP(b) {
   const pal = []; for (let p = 0; p < 16; p++) { const c = []; for (let i = 0; i < 16; i++) { const v = b[p * 32 + i * 2] | (b[p * 32 + i * 2 + 1] << 8); c.push([(v & 31) << 3, ((v >> 5) & 31) << 3, ((v >> 10) & 31) << 3]); } pal.push(c); }
   const px = new Uint8Array(256 * 256); for (let i = 0; i < 256 * 128; i++) { px[i * 2] = b[512 + i] & 15; px[i * 2 + 1] = b[512 + i] >> 4; } return { pal, px };
