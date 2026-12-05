@@ -77,6 +77,7 @@ function landMap(sp) {
       if (e < 18) h += (1 - e / 18) ** 2 * 20 * (1 - open);                                    // a rim of high ground, open at the gates
       if (T) { const w = 1 - smooth(T.r, T.r + 18, Math.hypot(x - T.x, y - T.y)); h = h * (1 - w) + TL * w; }
       if (sp.river) { const dr = Math.abs(x - riverX(y)), rw = 3.6 + 1.2 * n2(y / 15, 3); if (dr < rw) h = sea - 1; else if (dr < rw + 16) h = Math.min(h, sea + 1 + (dr - rw) * 0.5); }
+      if (sp.sea) { const e2 = sp.sea === 'E' ? S - 1 - x : sp.sea === 'W' ? x : sp.sea === 'N' ? y : S - 1 - y, shore = 34 + 10 * n2(x / 19 + 5, y / 19); if (e2 < shore + 14) h = Math.min(h, sea - 1 + Math.max(0, e2 - shore) * 0.55); }
       for (const p of sp.ponds || []) { const dp = Math.hypot(x - p[0], y - p[1]); if (dp < p[2]) h = sea - 1; else if (dp < p[2] + 8) h = Math.min(h, sea + 1 + (dp - p[2]) * 0.5); }
       const k = i2(x, y); if (h < sea + 0.4) { KD[k] = WATER; HT[k] = sea; } else HT[k] = Math.max(sea + 1, Math.min(HH - 14, Math.round(h)));
     }
@@ -86,19 +87,22 @@ function landMap(sp) {
     // ---- the town: a square where the main street meets the middle one of three cross streets, houses along their north sides ----
     const lots = [], ends = [];
     if (T) {
-      const tx = T.x, ty = T.y, rows = [0, 21, -21], reach = T.reach || 38;
-      rect(tx - 2, ty - 36, tx + 2, ty + 36, TL, ROAD); for (const r of rows) rect(tx - reach, ty + r - 2, tx + reach, ty + r + 2, TL, ROAD);
-      rect(tx - 8, ty - 8, tx + 8, ty + 8, TL, PAVE);
+      // the middle street first, then the streets south and north of it by turns; each lot is the first that has room on either side
+      const tx = T.x, ty = T.y, rows = [0, 21, -21, 42, -42], reach = T.reach || 38, used = [1, 0, 0, 0, 0];
       const cur = rows.map(r => [tx - (r ? 6 : 12), tx + (r ? 6 : 12)]); let n = 0;
       for (const b of T.buildings) { const K = HOUSES[b.kind] || HOUSES.house;
-        for (let tries = 0; tries < 6; tries++, n++) { const ri = (n >> 1) % 3, west = !(n & 1), front = ty + rows[ri] - 4; let x0;
+        for (let tries = 0; tries < 10; tries++, n++) { const ri = (n >> 1) % rows.length, west = !(n & 1), front = ty + rows[ri] - 4; let x0;
           if (west) { x0 = cur[ri][0] - K.w + 1; if (x0 < tx - reach) continue; cur[ri][0] = x0 - 4; } else { x0 = cur[ri][1]; if (x0 + K.w - 1 > tx + reach) continue; cur[ri][1] = x0 + K.w + 3; }
-          lots.push({ b, K, x0, y0: front - K.d + 1 }); rect(x0 - 1, front - K.d, x0 + K.w, front + 1, TL, LOT); n++; break; } }
-      ends.push([tx, ty - 36], [tx, ty + 36], [tx - reach, ty], [tx + reach, ty]);
+          lots.push({ b, K, x0, y0: front - K.d + 1, front }); used[ri] = 1; n++; break; } }
+      const far = used[3] ? 57 : 36, near = used[4] ? 57 : 36;
+      rect(tx - 2, ty - near, tx + 2, ty + far, TL, ROAD); rows.forEach((r, ri) => { if (used[ri]) rect(tx - reach, ty + r - 2, tx + reach, ty + r + 2, TL, ROAD); });
+      rect(tx - 8, ty - 8, tx + 8, ty + 8, TL, PAVE);
+      for (const { K, x0, front } of lots) rect(x0 - 1, front - K.d, x0 + K.w, front + 1, TL, LOT);
+      ends.push([tx, ty - near], [tx, ty + far], [tx - reach, ty], [tx + reach, ty]);
       def.start = [tx, ty + 11, TL]; def.town = { name: T.name, x: tx, y: ty, r: T.r };
     }
     // ---- features: each levels its own ground ----
-    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
+    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : f.t === 'bld' ? 6 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
     // ---- roads: the easiest way over the land from each street end to a gate or a place, then graded so every step is a walkable one ----
     const road = (a, b) => {
       const g = new Map([[i2(a[0], a[1]), 0]]), prev = new Map(), open = [[0, i2(a[0], a[1])]], goal = i2(b[0], b[1]), done = new Set(); let found = false;
@@ -157,8 +161,10 @@ function landMap(sp) {
         for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && !(dy === 3 && Math.abs(dx) < 2)) { const h = 1 + Math.floor(hash(x + dx, y + dy, 9) * 7); box(x + dx, y + dy, z, x + dx, y + dy, z + h, M.STONE); }
         box(x - 2, y - 2, z - 1, x + 2, y + 2, z - 1, M.SLAB); def.sites.push({ t: 'ruin', id: f.id, at: [x, y + 5, z] });
       } else if (f.t === 'obelisk') { box(x - 1, y - 1, z, x + 1, y + 1, z, M.SLAB); box(x, y, z + 1, x, y, z + 8, M.KEEP); set(x, y, z + 9, M.GOLD); def.sites.push({ t: 'obelisk', id: f.id, at: [x, y + 2, z] });
-      } else if (f.t === 'altar') { box(x - 2, y - 2, z, x + 2, y + 2, z, M.SLAB); box(x, y, z + 1, x, y, z + 2, M.WHITE); set(x, y, z + 3, M.GOLD); for (const [dx, dy] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, -5], [-5, 0], [5, 0]]) box(x + dx, y + dy, z, x + dx, y + dy, z + 4 + (hash(dx, dy, 3) * 3 | 0), M.ROCK); def.sites.push({ t: 'altar', id: f.id, stat: f.stat, at: [x, y + 2, z + 1] });
-      } else if (f.t === 'chest') { set(x, y, z, M.BEAM); set(x, y, z + 1, M.GOLD); def.sites.push({ t: 'chest', id: f.id, tl: f.tl, at: [x, y + 1, z] }); }
+      } else if (f.t === 'altar') { box(x - 2, y - 2, z, x + 2, y + 2, z, M.SLAB); box(x, y, z + 1, x, y, z + 2, M.WHITE); set(x, y, z + 3, M.GOLD); for (const [dx, dy] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, -5], [-5, 0], [5, 0]]) box(x + dx, y + dy, z, x + dx, y + dy, z + 4 + (hash(dx, dy, 3) * 3 | 0), M.ROCK); def.sites.push({ t: 'altar', id: f.id, stat: f.stat, res: f.res, at: [x, y + 2, z + 1] });
+      } else if (f.t === 'chest') { def.sites.push({ t: 'chest', id: f.id, tl: f.tl, at: [x, y, z] });
+      } else if (f.t === 'bld') { const r = raise('cottage', x - 3, y - 5, 'S', z); def.sites.push({ t: 'bld', id: f.id, kind: 'cottage', door: [...r.door, z], keeper: [...r.keeper, z], talk: [...r.talk, z], face: [0, 1] });
+      } else if (f.t === 'stones') { for (const [dx, dy] of [[-3, -2], [3, -2], [-3, 2], [3, 2], [-1, -4], [1, -4], [-1, 4], [1, 4]]) box(x + dx, y + dy, z, x + dx, y + dy, z + 3 + (hash(dx, dy, 3) * 3 | 0), M.ROCK); }
     }
   };
   // what may grow on grass: everything in the open country, small plants only near the town; the woods are planted tree by tree
@@ -168,3 +174,4 @@ function landMap(sp) {
   def.height = (x, y) => HT[i2(x, y)]; def.kindAt = (x, y) => KD[i2(x, y)];
   return def;
 }
+MAKE.land = landMap;

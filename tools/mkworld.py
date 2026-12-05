@@ -199,6 +199,11 @@ rep("function draw() {\n", "function draw() {\n  if (!focus) return;\n")
 rep("function dropRoom(changed) {", "const enclosed = (x, y, z) => roofed(x, y, z) && (!RM.enclosed || ((solid(x + 1, y, z) || roofed(x + 1, y, z)) && (solid(x - 1, y, z) || roofed(x - 1, y, z)) && (solid(x, y + 1, z) || roofed(x, y + 1, z)) && (solid(x, y - 1, z) || roofed(x, y - 1, z))));\nfunction dropRoom(changed) {")
 rep("  const inside = !!roofed(hero.x, hero.y, hero.z);", "  const inside = !!enclosed(hero.x, hero.y, hero.z);")
 rep("Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue;", "Math.abs(nz - hero.z) > 2 || !enclosed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue;")
+# what the full game needs besides: a dark rock for the mass a dungeon is cut from, a place for map makers to leave their builders, and a look at the plants
+rep("mat('WHITEWASH', 'plaster', [63], { h: 40, sa: 0.14, l: 1.62 });", "mat('WHITEWASH', 'plaster', [63], { h: 40, sa: 0.14, l: 1.62 });\nmat('DARK', 'rock', [11, 12, 13, 14, 15, 16], { sa: 0.25, l: 0.2 }, 2); mat('SAND', 'path', [0, 1, 2, 4, 5, 6, 8, 9, 10], { h: 44, sa: 0.5, l: 1.5 }); mat('SNOW', 'white', [40], { h: 210, sa: 0.08, l: 2.2 }); mat('MOSS', 'masonry', [61], { h: 110, sa: 0.3, l: 0.8 }, 1); mat('BONE', 'white', [63], { h: 48, sa: 0.2, l: 1.5 }); mat('ASH', 'rock', [11, 12, 13, 14, 15, 16], { h: 12, sa: 0.3, l: 0.5 }, 2);")
+rep("const MAPS = {};\nfunction load(def) {", "const MAPS = {}, MAKE = {};\nfunction load(def) {")
+rep("return { M, MAT, G, HEAD,", "return { M, MAT, MAKE, G, HEAD,")
+rep("kinds: () => KIND, plants: () => PLANT,", "kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, set stage(c) { }, ")
 open('realm/src/world.js', 'w').write(s)
 for w in ['MAP.start', 'MAP.places', 'MAP.level', 'DIRS', 'hero.', 'PLACES', '$(', 'markStairs', 'PREV', 'turn()', 'behindList', 'hudLabel', 'held', 'drawUnit(']:
     print(w, s.count(w), [s[:m.start()].count('\n') + 1 for m in re.finditer(re.escape(w), s)][:12])

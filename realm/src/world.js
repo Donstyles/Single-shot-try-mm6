@@ -30,6 +30,7 @@ mat('BEAM', 'wood', [25], { l: 0.62 }); mat('TOWER', 'masonry', [61], { h: 40, s
 mat('ADOBE', 'adobe', [63], { h: 34, sa: 0.42, l: 1.34 }); mat('WHITE', 'white', [63], { h: 45, sa: 0.16, l: 1.72 }); mat('DOME', 'dome', [63], { h: 176, sa: 0.5, l: 1.05 }); mat('CLOTH', 'cloth', [25], { h: 352, sa: 0.6, l: 1.0 });
 mat('FIRE', 'fire', [104], { h: 24, sa: 1, l: 1.04 }); mat('LINEN', 'cloth2', [25], { h: 215, sa: 0.42, l: 1.0 }); mat('GOLD', 'gold', [63], { h: 46, sa: 0.72, l: 1.22 }); mat('HAY', 'hay', [40], { h: 47, sa: 0.62, l: 1.22 });
 mat('IRON', 'iron', [63], { sa: 0.05, l: 0.46 }); mat('TILLED', 'soil', [26]); mat('WHITEWASH', 'plaster', [63], { h: 40, sa: 0.14, l: 1.62 });
+mat('DARK', 'rock', [11, 12, 13, 14, 15, 16], { sa: 0.25, l: 0.2 }, 2); mat('SAND', 'path', [0, 1, 2, 4, 5, 6, 8, 9, 10], { h: 44, sa: 0.5, l: 1.5 }); mat('SNOW', 'white', [40], { h: 210, sa: 0.08, l: 2.2 }); mat('MOSS', 'masonry', [61], { h: 110, sa: 0.3, l: 0.8 }, 1); mat('BONE', 'white', [63], { h: 48, sa: 0.2, l: 1.5 }); mat('ASH', 'rock', [11, 12, 13, 14, 15, 16], { h: 12, sa: 0.3, l: 0.5 }, 2);
 const G = 2; // the first cell above the ground
 
 // every arch gets its twin on the far face of the same opening (left and right swap when seen from behind)
@@ -497,7 +498,7 @@ function pick(px, py) {
 // ================= maps =================
 // A map: { W, D, H, theme, build(), grows(x, y, z), props(put), lift, band(z), level(z), room }. Its builder writes with set, box and
 // the rest straight into the grid. MAPS holds the maps the map files define, by name.
-const MAPS = {};
+const MAPS = {}, MAKE = {};
 function load(def) {
   MAP = def; cW = W = def.W; cD = D = def.D; H = def.H; N = W * D * H; ROT = 0;
   V = cV = new Uint8Array(N); SLIT = cSLIT = new Uint8Array(N); ARCH = cARCH = new Uint8Array(N); STAIR = cSTAIR = new Uint8Array(N); PROP = cPROP = new Uint8Array(W * D); PROPZ = cPROPZ = new Int8Array(W * D);
@@ -522,10 +523,10 @@ function init(done) {
 let SPR = null;
 addEventListener('resize', () => { wholeDirty = true; if (MAP) fit(); });
 /*__MAPS__*/
-return { M, MAT, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAMES, SEQS, init, load, setTheme, setRot, turnView, remake, change, toView, fromView, toViewDir, fromViewDir,
+return { M, MAT, MAKE, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAMES, SEQS, init, load, setTheme, setRot, turnView, remake, change, toView, fromView, toViewDir, fromViewDir,
   standable, stepFrom, findPath, los, sees, floorAt, at, place, enter, leave, go, step, facing, draw, fit, pick, cam, stage, ctx, overlay, drawFrame, seqFrame, decodeSPR, paintSheet, hash, recolor, get: cget, solid: csolid, cI, edgeY,
   get W() { return cW; }, get D() { return cD; }, get H() { return H; }, get rot() { return ROT; }, get map() { return MAP; }, get spr() { return SPR; }, get theme() { return theme; }, get indoors() { return indoors; },
-  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT,
+  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, set stage(c) { }, 
   setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, probe: (x, y, z) => { const [vx, vy] = toView(x, y), i = I(vx, vy, z); return { m: V[i], fade: FADE[i], sl: SL[i], hid: HID[i], mask: MASK[i], behind: BEHIND[i] }; }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
 })();
 
