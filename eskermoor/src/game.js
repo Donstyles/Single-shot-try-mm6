@@ -381,7 +381,7 @@ EXT.after = (ctx, cx, cy) => {
 // ---------- the castle by night ----------
 // The inner gate is barred and braziers are lit. The cells are changed in place and can be put back.
 let works = [];
-function remade() { LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; behindList = []; sliceList = []; cutKey = ''; prepare(); findFires(); }
+function remade() { LIGHT.fill(255); ROOFED.fill(255); cutReset(); prepare(); findFires(); }
 function nightWorks(on) {
   if (on === !!works.length) return;
   if (!on) { for (const [x, y, z, m] of works.reverse()) { const [vx, vy] = toView(x, y); set(vx, vy, z, m); } works = []; remade(); return; }

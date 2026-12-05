@@ -258,7 +258,7 @@ function turn() {
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const j = (W - 1 - x) * nW + y; nP[j] = PROP[y * W + x]; nZ[j] = PROPZ[y * W + x]; }
   for (const u of UNITS) { [u.x, u.y] = [u.y, W - 1 - u.x]; u.fx = u.x; u.fy = u.y; if (u.dx !== undefined) [u.dx, u.dy] = [u.dy, -u.dx]; }
   V = nV; SLIT = nS; ARCH = nA; PROP = nP; PROPZ = nZ; W = nW; D = nD; ROT = (ROT + 1) & 3;
-  LIGHT.fill(255); ROOFED.fill(255); FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; behindList = []; sliceList = []; cutKey = ''; prepare(); cam.snap = true; if (EXT.onTurn) EXT.onTurn();
+  LIGHT.fill(255); ROOFED.fill(255); cutReset(); prepare(); cam.snap = true; if (EXT.onTurn) EXT.onTurn();
 }
 // a place given in the map's own coordinates, as it lies in the current view
 function toView(x, y) { let w = W0, d = D0; for (let r = 0; r < ROT; r++) { [x, y] = [y, w - 1 - x]; [w, d] = [d, w]; } return [x, y]; }
@@ -452,7 +452,7 @@ function place(x, y, z, u = hero) { u.x = u.fx = x; u.y = u.fy = y; u.z = u.fz =
 const stage = $('stage'), ctx = stage.getContext('2d');
 const cam = { x: 0, y: 0, snap: true }; let whole = false, VW = 480, VH = 280;
 const MASK = new Uint8Array(N), RM = MAP.room || { reach: 9, cells: 220 }; let wholeDirty = true;
-const FADE = new Uint8Array(N), BEHIND = new Uint8Array(N); let fadeList = [], behindList = [], cutKey = '', indoors = false, sliceList = [];
+const FADE = new Uint8Array(N), BEHIND = new Uint8Array(N); let fadeList = [], cutKey = '', indoors = false, sliceList = [];
 const SL = new Uint8Array(N + W * D); // blocks sliced away: the upper storeys of the building she is inside
 // The view looks down the diagonal: a cell at (x+k, y+k, z+2k) lies exactly in front of (x, y, z) on screen, and its
 // neighbours half cover it. To show a piece of air, every block along that line is cleared. The air to show is her own
@@ -466,16 +466,24 @@ function hideLine(i) {
   let x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)); const k = Math.min(W - 1 - x, D - 1 - y, (H - 1 - z) >> 1); x += k; y += k; z += 2 * k; let h = 0;
   for (; x >= 0 && y >= 0 && z >= 0; x--, y--, z -= 2) { const j = I(x, y, z); HID[j] = h; if (!h && V[j] && V[j] !== M.WATER && !FADE[j] && !SL[j]) h = 1; }
 }
-function computeCut() { const old = fadeList.concat(sliceList); cutBlocks(); for (const i of old) hideLine(i); for (const i of fadeList) hideLine(i); for (const i of sliceList) hideLine(i); }
-function cutBlocks() {
-  for (const i of fadeList) FADE[i] = 0; for (const i of behindList) BEHIND[i] = 0; for (const i of sliceList) SL[i] = 0; fadeList = []; behindList = []; sliceList = []; indoors = false; if (whole) return;
-  const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };   // from: how many tiles toward the eye the clearing starts
-  const hero = focus, others = EXT.shown ? EXT.shown().filter(u => u !== hero) : [];
-  add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
-  for (const u of others) { add(u.x, u.y, u.z + 1, u.z + HEAD, 1); if (u.fx !== u.x || u.fy !== u.y) add(u.fx, u.fy, u.fz + 1, u.fz + HEAD, 1); }
-  if (RM.ceiling) { add(hero.x, hero.y, hero.z, hero.z + 1, 2); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz, hero.fz + 1, 2); }   // her legs too, unless it is only the parapet beside her that covers them
-  if (roofed(hero.x, hero.y, hero.z)) { // the room: roofed floor she could walk to, near her and near her level
-    indoors = true; const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
+// The cut has two parts. The room she is in, with the storeys taken off above it, is worked out when she enters it and kept
+// while she stays near the place it was made from. The lines of sight to her and to the others are worked out again whenever
+// one of them changes tile. FADE and BEHIND hold 2 for the room's cells and 1 for the lines of sight.
+let room = null, roomFade = [], roomBehind = [], moveFade = [], moveBehind = [], heldBack = [];
+function cutReset() { FADE.fill(0); BEHIND.fill(0); SL.fill(0); fadeList = []; sliceList = []; room = null; roomFade = []; roomBehind = []; moveFade = []; moveBehind = []; heldBack = []; cutKey = ''; }
+function hideLines(cells) { const done = new Set(); for (const i of cells) { const x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D)), k = Math.min(W - 1 - x, D - 1 - y, (H - 1 - z) >> 1), e = i + k * (1 + W + 2 * W * D); if (done.has(e)) continue; done.add(e); hideLine(e); } }
+// clears every block that stands between the eye and the given cells of air
+function clearAir(air, v, fades, behinds) {
+  const mark = j => { if (!BEHIND[j]) { BEHIND[j] = v; behinds.push(j); } };
+  for (let n = 0; n < air.length; n += 4) { const x = air[n], y = air[n + 1], z = air[n + 2];
+    for (let k = air[n + 3]; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
+      for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = v; fades.push(i);
+        if (cx > 0) mark(i - 1); if (cy > 0) mark(i - W); if (cz > 0) mark(i - W * D); } } }
+}
+function dropRoom(changed) { for (const i of roomFade) { FADE[i] = 0; changed.push(i); } for (const i of roomBehind) BEHIND[i] = 0; for (const i of sliceList) { SL[i] = 0; changed.push(i); } roomFade = []; roomBehind = []; sliceList = []; room = null; }
+function openRoom(hero) { // the room: roofed floor she could walk to, near her and near her level
+  const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };
+  const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
     for (let n = 0; n < q.length && q.length < RM.cells; n++) { const [x, y, z] = q[n]; let top = z; while (top < z + 7 && top < H - 1 && !solid(x, y, top + 1)) top++; add(x, y, z + 1, top);
       for (const d of Object.values(DIRS)) { const nz = stepFrom(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > RM.reach || Math.abs(ny - hero.y) > RM.reach || Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
         if (solid(nx + d[1], ny + d[0], nz + 1) && solid(nx - d[1], ny - d[0], nz + 1)) { add(nx, ny, nz + 1, nz + HEAD - 1); continue; }   // a doorway: shown, but the room ends here
@@ -489,14 +497,28 @@ function cutBlocks() {
       else for (const [x, y] of q) for (let z = cut; z < H; z++) { const i = I(x, y, z); if (V[i] && !SL[i]) { SL[i] = 1; st.push(i); sliceList.push(i); break; } }
       while (st.length) { const i = st.pop(), x = i % W, y = Math.floor(i / W) % D, z = Math.floor(i / (W * D));
         for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const nx = x + a, ny = y + b, nz = z + c; if (nx < bx0 || ny < by0 || nx > bx1 || ny > by1 || nx < 0 || ny < 0 || nx >= W || ny >= D || nz < cut || nz >= H) continue; const j = I(nx, ny, nz); if (!V[j] || SL[j] || V[j] === M.WATER) continue; SL[j] = 1; st.push(j); sliceList.push(j); } } }
-  }
-  for (let n = 0; n < air.length; n += 4) { const x = air[n], y = air[n + 1], z = air[n + 2];
-    for (let k = air[n + 3]; ; k++) { const X = x + k, Y = y + k, Z = z + 2 * k; if (X >= W || Y >= D || Z - 2 >= H) break;
-      for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = 1; fadeList.push(i);
-        for (const [px, py, pz] of [[cx - 1, cy, cz], [cx, cy - 1, cz], [cx, cy, cz - 1]]) if (px >= 0 && py >= 0 && pz >= 0) { const j = I(px, py, pz); if (!BEHIND[j]) { BEHIND[j] = 1; behindList.push(j); } } } } }
+  room = { seen, x: hero.x, y: hero.y, z: hero.z }; clearAir(air, 2, roomFade, roomBehind);
+}
+function computeCut() {
+  const changed = [], hero = focus;
+  for (const i of heldBack) { FADE[i] = 2; changed.push(i); } heldBack = [];
+  for (const i of moveFade) { FADE[i] = 0; changed.push(i); } for (const i of moveBehind) BEHIND[i] = 0; moveFade = []; moveBehind = [];
+  if (whole) { dropRoom(changed); indoors = false; fadeList = []; hideLines(changed); return; }
+  const inside = !!roofed(hero.x, hero.y, hero.z);
+  if (!(inside && room && room.seen.has(I(hero.x, hero.y, hero.z)) && Math.abs(hero.x - room.x) <= 4 && Math.abs(hero.y - room.y) <= 4 && Math.abs(hero.z - room.z) <= 1)) {
+    dropRoom(changed); if (inside) { openRoom(hero); for (const i of roomFade) changed.push(i); for (const i of sliceList) changed.push(i); } }
+  indoors = inside;
+  const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };   // from: how many tiles toward the eye the clearing starts
+  const others = EXT.shown ? EXT.shown().filter(u => u !== hero) : [];
+  add(hero.x, hero.y, hero.z + 2, hero.z + HEAD); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz + 2, hero.fz + HEAD);
+  for (const u of others) { add(u.x, u.y, u.z + 1, u.z + HEAD, 1); if (u.fx !== u.x || u.fy !== u.y) add(u.fx, u.fy, u.fz + 1, u.fz + HEAD, 1); }
+  if (RM.ceiling) { add(hero.x, hero.y, hero.z, hero.z + 1, 2); if (hero.fx !== hero.x || hero.fy !== hero.y) add(hero.fx, hero.fy, hero.fz, hero.fz + 1, 2); }   // her legs too, unless it is only the parapet beside her that covers them
+  clearAir(air, 1, moveFade, moveBehind);
   // her own floor and the blocks under her are never cleared
-  for (const u of [hero, ...others]) for (const [x, y, z] of [[u.x, u.y, u.z], [u.fx, u.fy, u.fz]]) for (let zz = 0; zz < z; zz++) FADE[I(x, y, zz)] = 0;
-  fadeList = fadeList.filter(i => FADE[i]);
+  for (const u of [hero, ...others]) for (const [x, y, z] of [[u.x, u.y, u.z], [u.fx, u.fy, u.fz]]) for (let zz = 0; zz < z; zz++) { const i = I(x, y, zz); if (!FADE[i]) continue; if (FADE[i] === 2) heldBack.push(i); FADE[i] = 0; changed.push(i); }
+  moveFade = moveFade.filter(i => FADE[i]); for (const i of moveFade) changed.push(i);
+  fadeList = roomFade.length ? roomFade.concat(moveFade) : moveFade;
+  hideLines(changed);
 }
 const opaque = (x, y, z) => { if (!inb(x, y, z)) return false; const i = I(x, y, z); return V[i] !== 0 && V[i] !== M.WATER && !FADE[i] && !SL[i]; };   // water sits low in its cell, so the banks behind it still show
 function faceMask(x, y, z) { return (opaque(x, y, z + 1) ? 0 : 1) | (opaque(x, y + 1, z) ? 0 : 2) | (opaque(x + 1, y, z) ? 0 : 4); }
