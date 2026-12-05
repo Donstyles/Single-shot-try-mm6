@@ -126,13 +126,17 @@ EXT.drawUnit = (ctx, u, x, y) => {
 // ---------- the page around the picture ----------
 const stageBox = $('box'), talkBox = $('talk');
 let talk = null, cardDone = null, bannerT = 0;
-function showTalk(who, text) { talkBox.hidden = false; talkBox.classList.toggle('plain', !who); $('who').textContent = who ? who.name : ''; $('who').hidden = !who; if (who) portrait(who.pal); $('picks').replaceChildren(); $('line').textContent = text; }
+// A spoken line is laid out whole from its first letter: the part not yet said is in the box but unseen, so no word
+// moves to another row and the box keeps its size while the line appears.
+const lineSaid = document.createTextNode(''), lineRest = el('span', { className: 'rest' }); $('line').replaceChildren(lineSaid, lineRest);
+function showLine(full, n) { lineSaid.nodeValue = full.slice(0, n); lineRest.textContent = full.slice(n); }
+function showTalk(who, text) { talkBox.hidden = false; talkBox.classList.toggle('plain', !who); $('who').textContent = who ? who.name : ''; $('who').hidden = !who; if (who) portrait(who.pal); $('picks').replaceChildren(); showLine(text, text.length); }
 // one speech: the words come in at reading speed; a tap shows them all, the next tap goes on
 function say(who, text) {
-  return new Promise(res => { GAME.talking = true; showTalk(who, ''); $('more').hidden = false; talk = { full: text, n: 0, res }; if (GAME.auto) wait(0.02).then(() => { talk.n = text.length; advanceTalk(); }); });
+  return new Promise(res => { GAME.talking = true; showTalk(who, ''); showLine(text, 0); $('more').hidden = false; talk = { full: text, n: 0, res }; if (GAME.auto) wait(0.02).then(() => { talk.n = text.length; advanceTalk(); }); });
 }
 function advanceTalk() {
-  if (!talk || talk.picks) return; if (talk.n < talk.full.length) { talk.n = talk.full.length; $('line').textContent = talk.full; return; }
+  if (!talk || talk.picks) return; if (talk.n < talk.full.length) { talk.n = talk.full.length; showLine(talk.full, talk.n); return; }
   const t = talk; talk = null; GAME.talking = false; sfx.page(); t.res(); setTimeout(() => { if (!GAME.talking) talkBox.hidden = true; }, 0);
 }
 function choose(who, text, options) {
@@ -333,7 +337,7 @@ EXT.theme = 8;
 EXT.tick = dt => {
   GAME.clock += dt;
   for (let i = waits.length - 1; i >= 0; i--) { const w = waits[i]; if (w.fn ? w.fn() : (w.t -= dt) <= 0) { waits.splice(i, 1); w.r(); } }
-  if (talk && !talk.picks && talk.n < talk.full.length) { talk.n = Math.min(talk.full.length, talk.n + dt * 75); $('line').textContent = talk.full.slice(0, Math.floor(talk.n)); }
+  if (talk && !talk.picks && talk.n < talk.full.length) { talk.n = Math.min(talk.full.length, talk.n + dt * 75); showLine(talk.full, Math.floor(talk.n)); }
   for (const u of UNITS) if (u.play) { advance(u.play, dt); if (u.play.done && !u.play.hold) u.play = null; }
   for (let i = floats.length - 1; i >= 0; i--) if ((floats[i].t += dt) > 1) floats.splice(i, 1);
   for (const q of B.shots) q.t0 += dt;
