@@ -125,11 +125,11 @@ quest('s_dunes', { name: 'Seal of Sarn', giver: 'hazan', main: 1,
   done: 'Light of my fathers! Take the seal, and the gratitude of all Amberwell.', log: 'Recover the Sun Scepter from the Tomb of the Sand King, west of Amberwell.', need: { item: 'q_scepter', take: 1 }, rew: { xp: 7000, gold: 2000, items: ['seal_dunes'] } });
 quest('m_vault', { name: 'The Royal Vault', giver: 'regent', turnin: 'regent', main: 1, hidden: 1,
   log: 'Enter the Royal Vault north of Highspire and bring the Crownwright’s Codex to the Regent.', need: { item: 'q_codex' },
-  done: 'The Codex. Then it is true: the crown can be made again, if its three shards are found. Malgrim gave one to each of his lieutenants. They lie in the Frozen Keep, in the Emberforge, and in the barrow of the Pale Regent.', rew: { xp: 12000, gold: 3000, start: 'm_shards' } });
+  done: 'The Codex. Then it is true: the crown can be made again, if its three shards are found. Malgrim gave one to each of his lieutenants. They lie in the Frozen Keep, in the Emberforge, and in the barrow of the Pale Regent.', rew: { xp: 12000, gold: 8000, start: 'm_shards' } });
 quest('m_shards', { name: 'Three Shards', giver: 'regent', turnin: 'dorn', main: 1, hidden: 1,
   log: 'Find the three Ember Shards (Frozen Keep in Frostmarch, the Emberforge in the Ashen Wastes, the Pale Regent’s barrow in Gloamreach) and bring them with the Codex to Crownwright Dorn in Highspire.',
   prog: 'Three shards and the Codex. Bring me those, and I will be a crownwright after all.', need: { items: ['q_shard1', 'q_shard2', 'q_shard3', 'q_codex'], take: 1 },
-  done: 'Stand back, and give me room. ... There. It is not as fine as my ancestor’s work. But it is whole, and it remembers what it is for.', rew: { xp: 30000, items: ['embercrown'], start: 'm_king' } });
+  done: 'Stand back, and give me room. ... There. It is not as fine as my ancestor’s work. But it is whole, and it remembers what it is for.', rew: { xp: 30000, gold: 20000, items: ['embercrown'], start: 'm_king' } });
 quest('m_king', { name: 'The Hollow King', giver: 'regent', turnin: 'regent', main: 1, hidden: 1,
   log: 'Carry the Ember Crown to the Obsidian Citadel in Gloamreach and destroy Malgrim, the Hollow King.', need: { kill: 'boss_malgrim' },
   done: 'It is done. The fires are banked, and the dead lie at rest. The kingdom has no king, but it has you, and I believe that is enough.', rew: { xp: 100000, gold: 50000, flag: 'won_final' } });

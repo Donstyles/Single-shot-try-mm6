@@ -6,6 +6,44 @@ free-roaming realm, towns full of trainers and shops, and dungeons you can enter
 **Play it:** open `index.html` in a browser. Everything (code, art, audio) is in that one file; no server or
 install needed. Saves are kept in the browser's local storage.
 
+## The realm in blocks (the full game)
+
+`realm/index.html` is the whole of Embercrown rebuilt on the block world, at the characters' own scale: a tile is
+about a pace, a storey is several blocks high, and houses, walls, cliffs and dungeon halls are built from blocks
+the party walks among and under. It is one file and plays from disk or from a web server
+(with GitHub Pages: `/realm/`). `node realm/build.js` writes it.
+
+- **Nine regions, each 208 tiles square**, with nine towns, 98 buildings to enter and 62 people to speak with.
+  Travel is free: walk off the edge of a region into the next, or take a coach or a ship on the day it leaves.
+- **Nineteen dungeons, twenty-nine levels.** Eight dungeons go down two or three levels by stairs. Inside are
+  doors, locked doors (a key, or the Disarm Trap skill), hidden doors found by Perception, levers that raise
+  gates elsewhere, teleporter stones, sealed vaults reached only by a stone, traps, pedestals that ward the
+  party, and the dungeon's master on its deepest level.
+- **A party of four from six classes**, each with two promotions earned by quests; 28 skills with Normal, Expert
+  and Master ranks, taught by named teachers who ask for skill, rank and gold.
+- **99 spells in nine schools**, eleven to a school: bolts, bursts, rains of fire, wards, cures, flight over water
+  and heights, walking on fire, an unseen passage, marks to return to, a far hand for levers and chests, a
+  sense for hidden doors, charm, shrinking, raising the dead. A spell costs less to a caster above its rank.
+- **Real-time combat with a turn-based switch** and a turn-order bar; ranged and melee, recovery times, conditions
+  (poison, disease, sleep, fear, paralysis, stone, drunk, insane, dead, eradicated), monster resistances.
+- **Towns with every service**: smiths, armourers, magic and general shops with stock that changes weekly,
+  identification and repair, guilds that ask for membership, temples, training yards with level caps, taverns
+  (food, a room, ale, rumours, hirelings), banks with interest, stables and docks with timetables, town halls
+  with bounties and fines. Houses keep hours and are shut at night.
+- **Standing.** Deeds raise or lower the party's name; prices and temple healing follow it. Stealing can be
+  tried in shops. The notorious are stopped by the town watch, and townsfolk will not speak with them.
+- **The world keeps time**: day and night, months, shrines that give their blessing in their own month, wells
+  with different waters, food and rest, camps that may be attacked in the night, monsters that return.
+- Sixteen equipment places (six rings), wands, artifacts, potions brewed from herbs, a journal with quests,
+  notes written on the map, honours and a score.
+- **34 quests**: the main story in six acts, twelve promotion quests and side quests.
+
+**Length.** A scripted player that walks, fights, shops, trains and talks through the game's own windows, and
+never changes the game's state by hand, finished the story in 8 hours 35 minutes of play (6 hours walking and
+fighting, the rest reading and in windows): all nineteen dungeons, 26 quests, 12 defeats, the party at level 40.
+Five hours in, it had cleared sixteen dungeons and stood at level 34. It plays bluntly: no wards, no potions, no
+turn-based fighting, few side quests and no exploring, so its time is a rough measure and not a promise.
+
 ## What is in it
 
 - **A party of four** built from six classes (Knight, Paladin, Ranger, Cleric, Sorcerer, Druid), each with two

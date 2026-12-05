@@ -52,7 +52,7 @@ function raise(kind, x0, y0, side, L) {
   if (K.chimney) { const u = K.chimney === 2 ? w - 2 : 1; f.box(u, 0, L, u, 0, top + 12, M.STONE); if (K.chimney === 2) { f.box(u - 1, d, L, u, d, L + 1, M.STONE); f.set(u, d, L + 2, M.FIRE); f.set(u - 3, d, L, M.IRON); } }   // the smith's forge and anvil stand outside
   if (K.awning) { f.box(du - 1, d, L + 5, du + 2, d, L + 5, M[K.awning]); f.box(du - 1, d + 1, L + 4, du + 2, d + 1, L + 4, M[K.awning]); }
   // inside: a counter across the room with the keeper behind it, and stores along the back wall
-  if (!K.open) { const cv = Math.min(3, d - 4); f.box(2, cv, L, w - 3, cv, L, M.BEAM); f.box(2, cv, L + 1, w - 3, cv, L + 1, M.PLANK); f.box(1, 1, L, 1, 1, L + 1, M.BEAM); f.box(w - 2, 1, L, w - 2, 1, L + 2, M.PLANK); }
+  if (!K.open) { const cv = Math.min(3, d - 4); f.box(2, cv, L, w - 3, cv, L, M.BEAM); f.box(2, cv, L + 1, w - 3, cv, L + 1, M.PLANK); f.box(1, 1, L, 1, 1, L + 1, M.BEAM); f.box(w - 2, 1, L, w - 2, 1, L + 2, M.PLANK); f.set(w >> 1, cv - 1, L, M.PLANK); }   // the keeper stands on a step behind the counter, to be seen over it
   else { f.box(1, 1, L, 3, 2, L + 1, M.HAY); f.box(1, 1, L + 2, 2, 1, L + 2, M.HAY); f.box(w - 3, 1, L, w - 2, 1, L, M.BEAM); }
   const cv = K.open ? 3 : Math.min(3, d - 4);
   return { door: f.p(du, d), keeper: f.p(w >> 1, K.open ? 3 : cv - 1), talk: f.p(w >> 1, cv + 1) };

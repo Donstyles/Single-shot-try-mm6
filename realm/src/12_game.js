@@ -47,8 +47,9 @@ function spawnMonsters(m, st) {
   const def = REGIONS[m.id];
   if (def && def.scatter) {
     const tbl = []; for (const [id, w] of def.scatter.mons) for (let k = 0; k < w; k++) tbl.push(id);
-    let n = def.scatter.n, guard = 0;
-    while (n > 0 && guard++ < 4000) {
+    // the counts in the region table were written for lands 80 tiles square; a land of 208 holds twice as many, so the wilds are not empty
+    let n = def.scatter.n * (def.scatter.n < 100 && m.w >= 160 ? 2 : 1), guard = 0;
+    while (n > 0 && guard++ < 12000) {
       const x = 3 + Math.floor(R() * (m.w - 6)), y = 3 + Math.floor(R() * (m.d - 6)), i = y * m.w + x;
       if (!free(x, y) || m.fix[i]) continue;
       if ((m.towns || []).some(t => cheb(x, y, t.x, t.y) < t.r + 7)) continue;
@@ -96,8 +97,10 @@ function enterMap(id, x, y, opt) {
   G.map = m; G.target = null; showMap(m);
   const P_ = G.party; P_.map = id;
   if (!canStand(m, x, y)) { const p = nearestFree(m, x, y, 8); if (p) { x = p[0]; y = p[1]; } }
-  P_.x = x; P_.y = y; P_.trail = [0, 1, 2, 3].map(() => ({ x, y })); P_.mv = null; P_.path = null; P_.goal = null;
-  P_.vis = [0, 1, 2, 3].map(i => ({ x, y, fx: x, fy: y, tx: x, ty: y, face: P_.vis && P_.vis[i] ? P_.vis[i].face : 0, atk: 0, flash: 0 }));
+  P_.x = x; P_.y = y; P_.trail = [{ x, y }]; P_.mv = null; P_.path = null; P_.goal = null;
+  // the others stand behind the first, each on ground of their own where there is room
+  for (let k = 1; k < 4; k++) { const prev = P_.trail[k - 1]; let put = null; for (const [dx, dy] of DIRS8) { const nx = prev.x + dx, ny = prev.y + dy; if (!inMap(m, nx, ny) || m.ev[ny * m.w + nx] || P_.trail.some(t => t.x === nx && t.y === ny) || !stepOK(m, prev.x, prev.y, nx, ny) || m.objs.some(o => !o.gone && o.block && o.x === nx && o.y === ny) || m.mons.some(mo => mo.hp > 0 && mo.x === nx && mo.y === ny)) continue; put = { x: nx, y: ny }; break; } P_.trail.push(put || { x: prev.x, y: prev.y }); }
+  P_.vis = [0, 1, 2, 3].map(i => ({ x: P_.trail[i].x, y: P_.trail[i].y, fx: P_.trail[i].x, fy: P_.trail[i].y, tx: P_.trail[i].x, ty: P_.trail[i].y, face: P_.vis && P_.vis[i] ? P_.vis[i].face : 0, atk: 0, flash: 0 }));
   rebuildOcc(m); computeFlow(m); computeFOV(m, x, y, m.outdoor ? 16 : 9);
   RN.camSnap = true; FX.parts = []; FX.projs = []; FX.floats = []; RN.marks = null;
   if (m.towns) for (const t of m.towns) if (cheb(x, y, t.x, t.y) <= t.r) G.visited[t.id] = 1;
