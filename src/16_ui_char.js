@@ -174,7 +174,7 @@ function openMap() {
     if (tab === 'area') {
       const SC = m.w <= 60 ? 6 : m.w <= 100 ? 4 : 2; const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * SC; c.height = H * SC; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
       const o = mkCanvas(W, H), ox = o.getContext('2d');
-      for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
+      for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; else if (m.lb && m.lb[i]) col = '#c08040'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
       x.drawImage(o, 0, 0, W * SC, H * SC);
       const pt = (xx, yy) => [(xx - yy + m.d) * SC, ((xx + yy) / 2) * SC + 1];
       x.font = '400 ' + Math.max(16, SC * 5) + 'px "Jersey 15", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';

@@ -110,8 +110,10 @@ function enterMap(id, x, y, opt) {
 // ---- time & simulation ----
 function advanceTime(minutes) {
   G.time += minutes;
-  for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); }
+  let faded = null;
+  for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); if (k === 'fly' || k === 'feather' || k === 'tidewalk' || k === 'ember') faded = faded === 'fly' ? faded : k; }
   G.waterWalk = !!G.buffs.tidewalk;
+  if (faded && G.map && G.mode === 'play') settleParty(faded);   // no one is left standing on water, on fire or on a height with no way down
   updateSky();
   societyTick();   // drink wears off; each new week the bank adds its interest and unpaid fines grow
   const P_ = G.party; if (P_ && P_.hires && P_.hires.length) { const wk = Math.floor(dayOf() / 7); if (P_.wageWeek == null) P_.wageWeek = wk; while (P_.wageWeek < wk && P_.hires.length) { P_.wageWeek++; for (const h of P_.hires.slice()) { const w = Math.round(HIRELINGS[h].fee / 5); if (P_.gold >= w) { P_.gold -= w; } else { P_.hires.splice(P_.hires.indexOf(h), 1); log('Unpaid, your ' + HIRELINGS[h].n + ' leaves the party.', 'bad'); } } if (P_.hires.length) log('You pay your hirelings their weekly wage.', 'dim'); } }
@@ -162,15 +164,15 @@ function partyStep(dx, dy) {
   const mo = inMap(m, nx, ny) ? m.occ[ny * m.w + nx] : 0;
   if (mo > 0) { const mon = m.mons[mo - 1]; if (mon && mon.hp > 0) { G.target = mon; partyAttack(mon); return false; } }
   if (mo === -2) { const o = m.objs.find(o => !o.gone && o.x === nx && o.y === ny); if (o) { for (let i = 0; i < 4; i++) P_.vis[i].face = i ? P_.vis[i].face : facingFrom(dx, dy, lead.face); interact(o); } return false; }
-  if (!stepOK(m, P_.x, P_.y, nx, ny)) {
+  if (!partyStepOK(m, P_.x, P_.y, nx, ny)) {
     // edge travel
     if (m.outdoor && !inMap(m, nx, ny)) { edgeTravel(nx, ny); return false; }
-    if (dx && dy) { if (stepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (stepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
+    if (dx && dy) { if (partyStepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (partyStepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
     else {
       // harvest / use prop by bumping
       if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { useProp(nx, ny); return false; } }
       const alt = dx === 0 ? [[-1, dy], [1, dy]] : [[dx, -1], [dx, 1]]; let ok = null;
-      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (stepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
+      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (partyStepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
       if (!ok) return false; dx = ok[0]; dy = ok[1]; nx = P_.x + dx; ny = P_.y + dy;
     }
   }
@@ -209,6 +211,7 @@ function afterStep() {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const e = m.ev[(P_.y + dy) * m.w + P_.x + dx]; if (e && e.type === 'trap' && !e.found && !e.done && (dx || dy)) { if (rnd(20) + per * 2 >= 12 + e.lvl) { e.found = true; log('You spot a trap!', 'note'); sfx('spot'); P_.path = null; } else if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) e.tried = 1; } }
     searchSecrets();   // and secret doors, the same way
   }
+  townWatch();   // the watch stops the notorious in the street
   const ev = m.ev[i];
   if (ev) {
     P_.path = null;
@@ -283,8 +286,9 @@ function bldMark(bid) {
 function interact(o) {
   const m = G.map, P_ = G.party; if (o.gone) return;
   if (o.k === 'keeper') { if (P_.x === o.tx && P_.y === o.ty) openBuilding(o.bld); else walkTo(o.tx, o.ty); return; }   // the keeper stands behind the counter; the party comes up to it
-  if (cheb(o.x, o.y, P_.x, P_.y) > 1) { walkTo(o.x, o.y, { o }); return; }
+  if (cheb(o.x, o.y, P_.x, P_.y) > 1 && !G.farHand) { walkTo(o.x, o.y, { o }); return; }
   if (o.npc) {
+    if (shunned(o)) return;   // the people of a town will not speak with those they fear
     if (o.prisoner) { openDialog(o.npc, { onClose: () => { G.flags['freed_' + o.id] = 1; o.gone = true; rebuildOcc(m); log(NPCS[o.npc].name + ' has been freed!', 'good'); giveXP(300, true); } }); return; }
     openDialog(o.npc); return;
   }
@@ -320,7 +324,7 @@ function prayAltar(o) {
 }
 function walkTo(x, y, goal) {
   const P_ = G.party, m = G.map;
-  const path = findPath(m, P_.x, P_.y, x, y, { adjacent: !!goal, partial: !goal, max: 5000 });
+  const path = findPath(m, P_.x, P_.y, x, y, { adjacent: !!goal, partial: !goal, max: 5000, party: 1 });
   if (!path) { P_.path = null; return false; }
   P_.path = path; P_.goal = goal || null;
   if (goal && !path.length) { P_.goal = null; P_.path = null; if (goal.o) interact(goal.o); else if (goal.prop) useProp(goal.prop[0], goal.prop[1]); }
@@ -343,14 +347,16 @@ function restParty(hours, free) {
   const need = hired('cook') ? 1 : 2;
   const meal = !free && soc().fedDay === dayOf(); if (meal) delete soc().fedDay;   // a hot meal at a tavern today stands in for the rations of the next rest
   if (!free && !meal) { if (P_.food >= need) P_.food -= need; else fed = false; }
-  advanceTime(hours * 60);
+  const broke = free ? 0 : restBroken(hours), part = broke ? broke / hours : 1;   // a camp in the wild may be found before morning
+  advanceTime((broke || hours) * 60);
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
-    cure(ch, ['weak', 'sleep', 'fear', 'para', 'drunk']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
-    delete ch.cond.poison;
+    cure(ch, broke ? ['sleep', 'para', 'drunk'] : ['weak', 'sleep', 'fear', 'para', 'drunk']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
+    if (!broke) delete ch.cond.poison;
     if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
-    const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
+    const k = (fed ? 1 : 0.4) * part; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
+  if (broke) { log('After ' + (broke === 1 ? 'an hour' : broke + ' hours') + ' the watch cries out. The camp is attacked!', 'bad'); sfx('alert'); RN.shake = Math.max(RN.shake, 1.5); closeAllWins(); if (typeof autosave === 'function') autosave(); updateHUD(true); return true; }
   if (fed && hired('cook')) addBuff('feast', 1440, 3);
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep poorly. Buy food at a tavern.', fed ? 'good' : 'bad');
   if (typeof autosave === 'function') autosave(); updateHUD(true); return true;

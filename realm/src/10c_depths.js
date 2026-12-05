@@ -46,7 +46,8 @@ const levelId = (base, k) => k === 1 ? base : base + ':' + k;
     for (let k = 1; k <= n; k++) {
       const id = levelId(b, k), last = k === n, d = k === 1 ? top : (DUNGEONS[id] = Object.assign({}, full));
       Object.assign(d, L[k - 1], { id, base: b, depth: k, floors: n, above: k > 1 ? levelId(b, k - 1) : null, below: last ? null : levelId(b, k + 1) });
-      if (k > 1) { d.seed = full.seed + k * 7919; d.of = full.name; d.intro = null; d.req = null; }
+      if (k > 1) { d.seed = full.seed + k * 7919; d.of = full.name; d.intro = null; d.req = null;
+        for (const way of ['out', 'door']) Object.defineProperty(d, way, { get: () => top[way], set: () => {}, enumerable: true, configurable: true }); }   // where the dungeon stands in its region is asked of the first level
       if (!last) { d.boss = null; d.bossChest = null; d.bossDrop = null; d.special = null; d.locked = 0; d.keyChest = full.locked && k === n - 1 ? 1 : 0; }
     }
   }

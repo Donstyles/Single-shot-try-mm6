@@ -35,7 +35,7 @@ function restRaid(mons) {
 function honours() {
   const out = [];
   for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== 2) continue; out.push({ k: q.main ? 0 : q.promoQ ? 1 : 3, t: q.award || (q.main ? 'Served the realm: ' : q.promoQ ? 'Proved worthy: ' : 'Kept a promise: ') + q.name }); }
-  for (const id in DUNGEONS) { const d = DUNGEONS[id]; if (d.boss && G.flags['kill_' + d.boss] && MON[d.boss]) out.push({ k: 2, t: 'Slew ' + MON[d.boss].name + ' in ' + d.name }); }
+  for (const id in DUNGEONS) { const d = DUNGEONS[id]; if (d.boss && G.flags['kill_' + d.boss] && MON[d.boss]) out.push({ k: 2, t: 'Slew ' + MON[d.boss].name + ' in ' + (d.of || d.name) }); }
   for (const ch of G.party.members) if (ch.promo > 0) out.push({ k: 1, t: ch.name + ' was raised to ' + rankName(ch) });
   let ws = 0; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) ws++; if (ws >= 9) out.push({ k: 2, t: 'Read all nine waystones' });
   return out.sort((a, b) => a.k - b.k).map(a => a.t);
@@ -69,13 +69,16 @@ function townWatch() {
   if (G.flags['watch_' + t.id] === dayOf() || m.mons.some(mo => mo.hp > 0 && MON[mo.id].watch)) return;
   G.flags['watch_' + t.id] = dayOf(); P_.path = null; sfx('alert');
   const price = bloodPrice(), can = P_.gold >= price;
-  chooseBox('The watch of ' + t.name, 'Armed men close the street before you. <i>"We know your faces, and what you have done. Lay down your arms and answer for it, or we will take you where you stand."</i><br><br>The party is ' + repText() + '.', [
+  let answered = 0;
+  const box = chooseBox('The watch of ' + t.name, 'Armed men close the street before you. <i>"We know your faces, and what you have done. Lay down your arms and answer for it, or we will take you where you stand."</i><br><br>The party is ' + repText() + '.', [
     [can ? 'Yield, and pay the blood-price of ' + fmt(price) + ' gold' : 'Yield. You cannot pay ' + fmt(price) + ' gold: they take what you carry and hold you a week', () => {
       if (can) P_.gold -= price; else { P_.gold = 0; advanceTime(7 * 1440); }
       const s = soc(); s.rep = Math.max(s.rep, -40); for (const k in s.fines) delete s.fines[k]; for (const k in s.bans) delete s.bans[k]; uiDirty = true; sfx('coin');
       log(can ? 'The price is paid and your fines are struck from the roll. The party is now ' + repText() + '.' : 'A week in the cells. Your fines are struck from the roll, and the party is now ' + repText() + '.', 'note'); if (typeof autosave === 'function') autosave(); }],
     ['Resist', () => { raiseWatch(t); }],
   ]);
+  const pick = box.acts.pick; box.acts.pick = v => { answered = 1; pick(v); };
+  box.o.onClose = () => { if (!answered) { answered = 1; raiseWatch(t); } };   // to turn away without an answer is to resist
 }
 function raiseWatch(t) {
   const m = G.map, P_ = G.party, id = 'watch_' + m.id; let n = 0;

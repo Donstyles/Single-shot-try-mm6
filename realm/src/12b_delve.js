@@ -70,6 +70,8 @@ function useDoor(o) {
   else { for (const d of doorLeaves(m, o)) st['pick_' + d.id] = day; log(ds.who.name + ' works at the lock, but it holds. It will not yield to another attempt today.', 'bad'); sfx('locked'); }
 }
 // A character with an eye for it may find a secret door within two tiles, as traps are spotted: a roll at each step.
+// A hidden door made plain by a spell: it is found as a search would find it, without the roll.
+function revealSecret(m, o) { if (!o.hid) return; o.hid = false; mapState(m).doors[o.id] = 1; setDoor(m, o); refreshMap(m); addParts(o.x, o.y, tileH(m, o.x, o.y) + 2, 14, '#fff275', { sp: 16, life: 0.7 }); }
 function searchSecrets() {
   const m = G.map, P_ = G.party; let ps = null;
   for (const o of m.objs) {

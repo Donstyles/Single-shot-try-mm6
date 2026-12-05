@@ -1526,8 +1526,8 @@ const SKILLS = {
   merchant: { n: 'Merchant', cat: 'misc', d: 'Better prices when buying and selling.' },
   identify: { n: 'Identify Item', cat: 'misc', d: 'Recognise the properties of unknown items.' },
   repair: { n: 'Repair Item', cat: 'misc', d: 'Mend broken equipment in the field.' },
-  perception: { n: 'Perception', cat: 'misc', d: 'Spot traps before they spring and find extra loot.' },
-  disarm: { n: 'Disarm Trap', cat: 'misc', d: 'Safely open trapped chests and disarm floor traps.' },
+  perception: { n: 'Perception', cat: 'misc', d: 'Spot traps before they spring, notice hidden doors, and find extra loot.' },
+  disarm: { n: 'Disarm Trap', cat: 'misc', d: 'Safely open trapped chests, disarm floor traps, and pick the locks of doors.' },
   learning: { n: 'Learning', cat: 'misc', d: 'Earn more experience from every victory.' },
 };
 const MASTERY = ['', 'Normal', 'Expert', 'Master'];
@@ -2214,7 +2214,7 @@ const WAYSTONE_LINES = [
 // lasting gain, once in each year; at any other time it gives a small blessing, once a day.
 //   month: index into MONTHS.   stat / res: what the gain is.   n: how much.
 const SHRINES = {
-  shr_thawing: { name: 'Shrine of Thawing', region: 'greenhollow', month: 1, stat: 'end', n: 3, x: 120, y: 250 },
+  shr_thawing: { name: 'Shrine of Thawing', region: 'greenhollow', month: 1, stat: 'end', n: 3, x: 243, y: 231 },
   shr_bloomtide: { name: 'Shrine of Bloomtide', region: 'whisperwood', month: 3, stat: 'spd', n: 3, x: 40, y: 70 },
   shr_highsun: { name: 'Shrine of Highsun', region: 'saltcoast', month: 4, stat: 'mig', n: 3, x: 38, y: 10 },
   shr_goldgrain: { name: 'Shrine of Goldgrain', region: 'stonereach', month: 5, stat: 'int', n: 3, x: 68, y: 44 },
@@ -3261,7 +3261,8 @@ const levelId = (base, k) => k === 1 ? base : base + ':' + k;
     for (let k = 1; k <= n; k++) {
       const id = levelId(b, k), last = k === n, d = k === 1 ? top : (DUNGEONS[id] = Object.assign({}, full));
       Object.assign(d, L[k - 1], { id, base: b, depth: k, floors: n, above: k > 1 ? levelId(b, k - 1) : null, below: last ? null : levelId(b, k + 1) });
-      if (k > 1) { d.seed = full.seed + k * 7919; d.of = full.name; d.intro = null; d.req = null; }
+      if (k > 1) { d.seed = full.seed + k * 7919; d.of = full.name; d.intro = null; d.req = null;
+        for (const way of ['out', 'door']) Object.defineProperty(d, way, { get: () => top[way], set: () => {}, enumerable: true, configurable: true }); }   // where the dungeon stands in its region is asked of the first level
       if (!last) { d.boss = null; d.bossChest = null; d.bossDrop = null; d.special = null; d.locked = 0; d.keyChest = full.locked && k === n - 1 ? 1 : 0; }
     }
   }
@@ -3969,8 +3970,10 @@ function enterMap(id, x, y, opt) {
 // ---- time & simulation ----
 function advanceTime(minutes) {
   G.time += minutes;
-  for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); }
+  let faded = null;
+  for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); if (k === 'fly' || k === 'feather' || k === 'tidewalk' || k === 'ember') faded = faded === 'fly' ? faded : k; }
   G.waterWalk = !!G.buffs.tidewalk;
+  if (faded && G.map && G.mode === 'play') settleParty(faded);   // no one is left standing on water, on fire or on a height with no way down
   updateSky();
   societyTick();   // drink wears off; each new week the bank adds its interest and unpaid fines grow
   const P_ = G.party; if (P_ && P_.hires && P_.hires.length) { const wk = Math.floor(dayOf() / 7); if (P_.wageWeek == null) P_.wageWeek = wk; while (P_.wageWeek < wk && P_.hires.length) { P_.wageWeek++; for (const h of P_.hires.slice()) { const w = Math.round(HIRELINGS[h].fee / 5); if (P_.gold >= w) { P_.gold -= w; } else { P_.hires.splice(P_.hires.indexOf(h), 1); log('Unpaid, your ' + HIRELINGS[h].n + ' leaves the party.', 'bad'); } } if (P_.hires.length) log('You pay your hirelings their weekly wage.', 'dim'); } }
@@ -4021,15 +4024,15 @@ function partyStep(dx, dy) {
   const mo = inMap(m, nx, ny) ? m.occ[ny * m.w + nx] : 0;
   if (mo > 0) { const mon = m.mons[mo - 1]; if (mon && mon.hp > 0) { G.target = mon; partyAttack(mon); return false; } }
   if (mo === -2) { const o = m.objs.find(o => !o.gone && o.x === nx && o.y === ny); if (o) { for (let i = 0; i < 4; i++) P_.vis[i].face = i ? P_.vis[i].face : facingFrom(dx, dy, lead.face); interact(o); } return false; }
-  if (!stepOK(m, P_.x, P_.y, nx, ny)) {
+  if (!partyStepOK(m, P_.x, P_.y, nx, ny)) {
     // edge travel
     if (m.outdoor && !inMap(m, nx, ny)) { edgeTravel(nx, ny); return false; }
-    if (dx && dy) { if (stepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (stepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
+    if (dx && dy) { if (partyStepOK(m, P_.x, P_.y, P_.x + dx, P_.y) && !m.occ[P_.y * m.w + P_.x + dx]) { dy = 0; } else if (partyStepOK(m, P_.x, P_.y, P_.x, P_.y + dy) && !m.occ[(P_.y + dy) * m.w + P_.x]) { dx = 0; } else return false; nx = P_.x + dx; ny = P_.y + dy; }
     else {
       // harvest / use prop by bumping
       if (inMap(m, nx, ny)) { const i = ny * m.w + nx, p = m.p[i]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { useProp(nx, ny); return false; } }
       const alt = dx === 0 ? [[-1, dy], [1, dy]] : [[dx, -1], [dx, 1]]; let ok = null;
-      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (stepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
+      for (const [ax, ay] of alt) { const tx = P_.x + ax, ty = P_.y + ay; if (partyStepOK(m, P_.x, P_.y, tx, ty) && !m.occ[ty * m.w + tx] && !m.ev[ty * m.w + tx]) { ok = [ax, ay]; break; } }
       if (!ok) return false; dx = ok[0]; dy = ok[1]; nx = P_.x + dx; ny = P_.y + dy;
     }
   }
@@ -4068,6 +4071,7 @@ function afterStep() {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const e = m.ev[(P_.y + dy) * m.w + P_.x + dx]; if (e && e.type === 'trap' && !e.found && !e.done && (dx || dy)) { if (rnd(20) + per * 2 >= 12 + e.lvl) { e.found = true; log('You spot a trap!', 'note'); sfx('spot'); P_.path = null; } else if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) e.tried = 1; } }
     searchSecrets();   // and secret doors, the same way
   }
+  townWatch();   // the watch stops the notorious in the street
   const ev = m.ev[i];
   if (ev) {
     P_.path = null;
@@ -4142,8 +4146,9 @@ function bldMark(bid) {
 function interact(o) {
   const m = G.map, P_ = G.party; if (o.gone) return;
   if (o.k === 'keeper') { if (P_.x === o.tx && P_.y === o.ty) openBuilding(o.bld); else walkTo(o.tx, o.ty); return; }   // the keeper stands behind the counter; the party comes up to it
-  if (cheb(o.x, o.y, P_.x, P_.y) > 1) { walkTo(o.x, o.y, { o }); return; }
+  if (cheb(o.x, o.y, P_.x, P_.y) > 1 && !G.farHand) { walkTo(o.x, o.y, { o }); return; }
   if (o.npc) {
+    if (shunned(o)) return;   // the people of a town will not speak with those they fear
     if (o.prisoner) { openDialog(o.npc, { onClose: () => { G.flags['freed_' + o.id] = 1; o.gone = true; rebuildOcc(m); log(NPCS[o.npc].name + ' has been freed!', 'good'); giveXP(300, true); } }); return; }
     openDialog(o.npc); return;
   }
@@ -4179,7 +4184,7 @@ function prayAltar(o) {
 }
 function walkTo(x, y, goal) {
   const P_ = G.party, m = G.map;
-  const path = findPath(m, P_.x, P_.y, x, y, { adjacent: !!goal, partial: !goal, max: 5000 });
+  const path = findPath(m, P_.x, P_.y, x, y, { adjacent: !!goal, partial: !goal, max: 5000, party: 1 });
   if (!path) { P_.path = null; return false; }
   P_.path = path; P_.goal = goal || null;
   if (goal && !path.length) { P_.goal = null; P_.path = null; if (goal.o) interact(goal.o); else if (goal.prop) useProp(goal.prop[0], goal.prop[1]); }
@@ -4202,14 +4207,16 @@ function restParty(hours, free) {
   const need = hired('cook') ? 1 : 2;
   const meal = !free && soc().fedDay === dayOf(); if (meal) delete soc().fedDay;   // a hot meal at a tavern today stands in for the rations of the next rest
   if (!free && !meal) { if (P_.food >= need) P_.food -= need; else fed = false; }
-  advanceTime(hours * 60);
+  const broke = free ? 0 : restBroken(hours), part = broke ? broke / hours : 1;   // a camp in the wild may be found before morning
+  advanceTime((broke || hours) * 60);
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
-    cure(ch, ['weak', 'sleep', 'fear', 'para', 'drunk']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
-    delete ch.cond.poison;
+    cure(ch, broke ? ['sleep', 'para', 'drunk'] : ['weak', 'sleep', 'fear', 'para', 'drunk']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
+    if (!broke) delete ch.cond.poison;
     if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
-    const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
+    const k = (fed ? 1 : 0.4) * part; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
   }
+  if (broke) { log('After ' + (broke === 1 ? 'an hour' : broke + ' hours') + ' the watch cries out. The camp is attacked!', 'bad'); sfx('alert'); RN.shake = Math.max(RN.shake, 1.5); closeAllWins(); if (typeof autosave === 'function') autosave(); updateHUD(true); return true; }
   if (fed && hired('cook')) addBuff('feast', 1440, 3);
   log(fed ? 'The party rests for ' + hours + ' hours and wakes refreshed.' : 'You rest hungry and sleep poorly. Buy food at a tavern.', fed ? 'good' : 'bad');
   if (typeof autosave === 'function') autosave(); updateHUD(true); return true;
@@ -4341,6 +4348,8 @@ function useDoor(o) {
   else { for (const d of doorLeaves(m, o)) st['pick_' + d.id] = day; log(ds.who.name + ' works at the lock, but it holds. It will not yield to another attempt today.', 'bad'); sfx('locked'); }
 }
 // A character with an eye for it may find a secret door within two tiles, as traps are spotted: a roll at each step.
+// A hidden door made plain by a spell: it is found as a search would find it, without the roll.
+function revealSecret(m, o) { if (!o.hid) return; o.hid = false; mapState(m).doors[o.id] = 1; setDoor(m, o); refreshMap(m); addParts(o.x, o.y, tileH(m, o.x, o.y) + 2, 14, '#fff275', { sp: 16, life: 0.7 }); }
 function searchSecrets() {
   const m = G.map, P_ = G.party; let ps = null;
   for (const o of m.objs) {
@@ -4899,10 +4908,13 @@ function thrallAct(mo, md) {
 }
 // The ground a party can walk back from: every tile joined on foot to the place where the map is entered.
 function footGround(m) {
-  if (m.foot) return m.foot;
-  const w = m.w, f = m.foot = new Uint8Array(w * m.d), s = m.start || [G.party.x, G.party.y], q = [s[1] * w + s[0]], ww = G.waterWalk; G.waterWalk = false; f[q[0]] = 1;
+  const w = m.w, f = new Uint8Array(w * m.d), q = [], ww = G.waterWalk, ps = PSTEP; G.waterWalk = false; PSTEP = 0;
+  const seed = (x, y) => { if (inMap(m, x, y) && canStand(m, x, y) && !f[y * w + x]) { f[y * w + x] = 1; q.push(y * w + x); } };
+  if (m.start) seed(m.start[0], m.start[1]);
+  for (const k in m.ev) { const e = m.ev[k]; if (e && (e.type === 'exit' || e.type === 'stair' || e.type === 'pad' || e.type === 'bld')) seed(k % w, (k / w) | 0); }   // every way out of a place, and every door of a town
+  if (m.gates) for (const d in m.gates) seed(clamp(m.gates[d][0], 0, w - 1), clamp(m.gates[d][1], 0, m.d - 1));
   while (q.length) { const c = q.pop(), cx = c % w, cy = (c / w) | 0; for (let d = 0; d < 8; d++) { const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1]; if (!inMap(m, nx, ny) || f[ny * w + nx] || !stepOK(m, cx, cy, nx, ny)) continue; f[ny * w + nx] = 1; q.push(ny * w + nx); } }
-  G.waterWalk = ww; return f;
+  G.waterWalk = ww; PSTEP = ps; return f;
 }
 function placeParty(x, y) {
   const P_ = G.party, m = G.map;
@@ -4913,6 +4925,7 @@ function placeParty(x, y) {
 function settleParty(faded) {
   const P_ = G.party, m = G.map; if (!P_ || !m) return;
   const i = P_.y * m.w + P_.x, far = (faded === 'fly' || faded === 'feather') && !G.buffs.fly && !G.buffs.feather;
+  PSTEP = 1; try {
   if (canStand(m, P_.x, P_.y) && !(far && !footGround(m)[i])) return;
   const f = far ? footGround(m) : null; let best = null;
   for (let r = 1; r < 60 && !best; r++) for (let dy = -r; dy <= r && !best; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -4920,7 +4933,8 @@ function settleParty(faded) {
     if (canStand(m, nx, ny) && !m.occ[ny * m.w + nx] && !m.ev[ny * m.w + nx] && (!f || f[ny * m.w + nx])) { best = [nx, ny]; break; }
   }
   if (!best) return;
-  placeParty(best[0], best[1]); log(faded === 'fly' ? 'The wind sets you down on open ground.' : faded === 'feather' ? 'The last of the spell carries you to ground you can walk from.' : 'The spell fades, and you make for the nearest shore.', 'note');
+  PSTEP = 0; placeParty(best[0], best[1]); log(faded === 'fly' ? 'The wind sets you down on open ground.' : faded === 'feather' ? 'The last of the spell carries you to ground you can walk from.' : 'The spell fades, and you make for the nearest shore.', 'note');
+  } finally { PSTEP = 0; }
 }
 function markName(m) { const d = DUNGEONS[m.id], r = REGIONS[m.id]; let t = null; if (m.towns) for (const tw of m.towns) if (cheb(G.party.x, G.party.y, tw.x, tw.y) <= tw.r) t = tw.name; return t || (d ? d.name : r ? r.name : m.name || 'a far place'); }
 const CAST = {
@@ -4945,7 +4959,7 @@ const CAST = {
   delve(i, s, pw, o, mo, pay) {
     const P_ = G.party, m = G.map, R = pw.m >= 3 ? 999 : 14 + 2 * pw.p; pay(); sfx('buff'); let found = 0;
     for (let y = Math.max(0, P_.y - R); y < Math.min(m.d, P_.y + R + 1); y++) for (let x = Math.max(0, P_.x - R); x < Math.min(m.w, P_.x + R + 1); x++) if (m.t[y * m.w + x]) m.seen[y * m.w + x] = 1;
-    for (const ob of m.objs) if (ob.secret && !ob.found && !ob.gone && cheb(ob.x, ob.y, P_.x, P_.y) <= R) { ob.found = 1; found++; if (typeof revealSecret === 'function') revealSecret(m, ob); }
+    for (const ob of m.objs) if (ob.hid && !ob.gone && cheb(ob.x, ob.y, P_.x, P_.y) <= R && typeof revealSecret === 'function') { revealSecret(m, ob); found++; }
     for (const k in m.ev) { const e = m.ev[k]; if (e && e.type === 'trap' && !e.found && !e.done && cheb(k % m.w, (k / m.w) | 0, P_.x, P_.y) <= R) { e.found = true; found++; } }
     addRing(P_.x, P_.y, tileH(m, P_.x, P_.y), '#c8a070', 5); log(found ? 'The stone gives up its secrets: ' + found + ' hidden ' + (found === 1 ? 'thing' : 'things') + ' revealed.' : 'The shape of the place settles in your mind.', 'spell'); return true;
   },
@@ -5021,7 +5035,7 @@ function restRaid(mons) {
 function honours() {
   const out = [];
   for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== 2) continue; out.push({ k: q.main ? 0 : q.promoQ ? 1 : 3, t: q.award || (q.main ? 'Served the realm: ' : q.promoQ ? 'Proved worthy: ' : 'Kept a promise: ') + q.name }); }
-  for (const id in DUNGEONS) { const d = DUNGEONS[id]; if (d.boss && G.flags['kill_' + d.boss] && MON[d.boss]) out.push({ k: 2, t: 'Slew ' + MON[d.boss].name + ' in ' + d.name }); }
+  for (const id in DUNGEONS) { const d = DUNGEONS[id]; if (d.boss && G.flags['kill_' + d.boss] && MON[d.boss]) out.push({ k: 2, t: 'Slew ' + MON[d.boss].name + ' in ' + (d.of || d.name) }); }
   for (const ch of G.party.members) if (ch.promo > 0) out.push({ k: 1, t: ch.name + ' was raised to ' + rankName(ch) });
   let ws = 0; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) ws++; if (ws >= 9) out.push({ k: 2, t: 'Read all nine waystones' });
   return out.sort((a, b) => a.k - b.k).map(a => a.t);
@@ -5055,13 +5069,16 @@ function townWatch() {
   if (G.flags['watch_' + t.id] === dayOf() || m.mons.some(mo => mo.hp > 0 && MON[mo.id].watch)) return;
   G.flags['watch_' + t.id] = dayOf(); P_.path = null; sfx('alert');
   const price = bloodPrice(), can = P_.gold >= price;
-  chooseBox('The watch of ' + t.name, 'Armed men close the street before you. <i>"We know your faces, and what you have done. Lay down your arms and answer for it, or we will take you where you stand."</i><br><br>The party is ' + repText() + '.', [
+  let answered = 0;
+  const box = chooseBox('The watch of ' + t.name, 'Armed men close the street before you. <i>"We know your faces, and what you have done. Lay down your arms and answer for it, or we will take you where you stand."</i><br><br>The party is ' + repText() + '.', [
     [can ? 'Yield, and pay the blood-price of ' + fmt(price) + ' gold' : 'Yield. You cannot pay ' + fmt(price) + ' gold: they take what you carry and hold you a week', () => {
       if (can) P_.gold -= price; else { P_.gold = 0; advanceTime(7 * 1440); }
       const s = soc(); s.rep = Math.max(s.rep, -40); for (const k in s.fines) delete s.fines[k]; for (const k in s.bans) delete s.bans[k]; uiDirty = true; sfx('coin');
       log(can ? 'The price is paid and your fines are struck from the roll. The party is now ' + repText() + '.' : 'A week in the cells. Your fines are struck from the roll, and the party is now ' + repText() + '.', 'note'); if (typeof autosave === 'function') autosave(); }],
     ['Resist', () => { raiseWatch(t); }],
   ]);
+  const pick = box.acts.pick; box.acts.pick = v => { answered = 1; pick(v); };
+  box.o.onClose = () => { if (!answered) { answered = 1; raiseWatch(t); } };   // to turn away without an answer is to resist
 }
 function raiseWatch(t) {
   const m = G.map, P_ = G.party, id = 'watch_' + m.id; let n = 0;
@@ -5155,7 +5172,8 @@ function drawUnit(ctx, u, fx, fy) {
     const P_ = G.party, v = P_.vis[u.i], ch = P_.members[u.i]; if (!ch) return;
     const down = !canAct(ch);
     shadowAt(ctx, fx, fy, 8);
-    if (UNITS[HERO_UNIT]) { drawHeroUnit(ctx, u.i, v, ch, fx, fy, time, P_.sel === u.i && G.mode === 'play' && !down); return; }
+    if (G.buffs.fly && !down) fy -= 16 + Math.round(Math.sin(time * 3 + u.i) * 2);   // borne on the wind, a little above its own shadow
+    if (UNITS[HERO_UNIT]) { if (G.buffs.unseen) ctx.globalAlpha = 0.5; drawHeroUnit(ctx, u.i, v, ch, fx, fy, time, P_.sel === u.i && G.mode === 'play' && !down); ctx.globalAlpha = 1; return; }
     let frame = P_.mv ? ((time * 8) | 0) & 1 : ((time * 2 + u.i * 0.5) | 0) & 1;
     if (v.atk > 0) { const k = v.atk / 0.28; frame = k > 0.5 ? 2 : 3; const lunge = Math.sin((1 - k) * Math.PI) * (v.ranged ? 2 : 10); fx += Math.round(v.adx * lunge); fy += Math.round(v.ady * lunge); }
     const sheet = charSheet(ch.tint), back = v.face & 2 ? 1 : 0, flip = !!(v.face & 1), row = ch.row + back;
@@ -5164,7 +5182,7 @@ function drawUnit(ctx, u, fx, fy) {
     ctx.globalAlpha = 1;
   } else if (u.kind === 'mon') {
     const mo = u.o, md = MON[mo.id], gy = fy; if (md.fly) fy -= Math.round((1 + Math.sin(time * 4 + mo.x) * 0.25) * 8);
-    const sc = md.scale || 1, cr = md.crit ? CRIT[md.crit] : null;
+    const sc = (md.scale || 1) * (mo.shrink > 0 ? 0.7 : 1), cr = md.crit ? CRIT[md.crit] : null;
     if (!mo.fell) shadowAt(ctx, fx, gy, Math.round((cr ? 10 : 8) * sc));
     const still = mo.para > 0 || mo.sleep > 0 || mo.stone > 0;
     if (mo.atk > 0) { const k = mo.atk / 0.3, l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 2 : 8); fx += Math.round(mo.adx * l); fy += Math.round(mo.ady * l); }
@@ -5189,7 +5207,7 @@ function drawUnit(ctx, u, fx, fy) {
     ctx.globalAlpha = 1;
     if (!mo.dieT) {
       if (mo.hp < mo.mhp || hl) { const wbar = Math.round(20 * sc), k = clamp(mo.hp / mo.mhp, 0, 1), bx = fx - (wbar >> 1); ctx.fillStyle = '#302c2e'; ctx.fillRect(bx - 1, top - 2, wbar + 2, 4); ctx.fillStyle = k > 0.5 ? '#71aa34' : k > 0.25 ? '#f4b41b' : '#e6482e'; ctx.fillRect(bx, top - 1, Math.max(1, Math.round(wbar * k)), 2); }
-      const st = mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
+      const st = mo.charm > 0 ? '#f5a3ff' : mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
       if (st) { ctx.fillStyle = st; ctx.fillRect(fx - 2, top - 8 + (((time * 4) | 0) & 1) * 2, 4, 4); }
       if (mo.state === 'hunt' && mo.alertT > 0) { ctx.fillStyle = '#e6482e'; ctx.fillRect(fx - 2, top - 16, 4, 8); ctx.fillRect(fx - 2, top - 6, 4, 2); }
     }
@@ -5648,7 +5666,7 @@ function openMap() {
     if (tab === 'area') {
       const SC = m.w <= 60 ? 6 : m.w <= 100 ? 4 : 2; const c = $('bigmap'), W = m.w + m.d, H = Math.ceil((m.w + m.d) / 2) + 2; c.width = W * SC; c.height = H * SC; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
       const o = mkCanvas(W, H), ox = o.getContext('2d');
-      for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
+      for (let yy = 0; yy < m.d; yy++) for (let xx = 0; xx < m.w; xx++) { const i = yy * m.w + xx; if (!m.seen[i] || !m.t[i]) continue; let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; else if (m.lb && m.lb[i]) col = '#c08040'; const e = m.ev[i]; if (e && e.type !== 'trap') col = '#fff275'; ox.fillStyle = col; ox.fillRect(xx - yy + m.d - 1, (xx + yy) >> 1, 2, 1); }
       x.drawImage(o, 0, 0, W * SC, H * SC);
       const pt = (xx, yy) => [(xx - yy + m.d) * SC, ((xx + yy) / 2) * SC + 1];
       x.font = '400 ' + Math.max(16, SC * 5) + 'px "Jersey 15", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';

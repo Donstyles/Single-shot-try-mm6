@@ -3,7 +3,7 @@
 // lasting gain, once in each year; at any other time it gives a small blessing, once a day.
 //   month: index into MONTHS.   stat / res: what the gain is.   n: how much.
 const SHRINES = {
-  shr_thawing: { name: 'Shrine of Thawing', region: 'greenhollow', month: 1, stat: 'end', n: 3, x: 120, y: 250 },
+  shr_thawing: { name: 'Shrine of Thawing', region: 'greenhollow', month: 1, stat: 'end', n: 3, x: 243, y: 231 },
   shr_bloomtide: { name: 'Shrine of Bloomtide', region: 'whisperwood', month: 3, stat: 'spd', n: 3, x: 40, y: 70 },
   shr_highsun: { name: 'Shrine of Highsun', region: 'saltcoast', month: 4, stat: 'mig', n: 3, x: 38, y: 10 },
   shr_goldgrain: { name: 'Shrine of Goldgrain', region: 'stonereach', month: 5, stat: 'int', n: 3, x: 68, y: 44 },

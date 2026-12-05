@@ -17,10 +17,13 @@ function thrallAct(mo, md) {
 }
 // The ground a party can walk back from: every tile joined on foot to the place where the map is entered.
 function footGround(m) {
-  if (m.foot) return m.foot;
-  const w = m.w, f = m.foot = new Uint8Array(w * m.d), s = m.start || [G.party.x, G.party.y], q = [s[1] * w + s[0]], ww = G.waterWalk; G.waterWalk = false; f[q[0]] = 1;
+  const w = m.w, f = new Uint8Array(w * m.d), q = [], ww = G.waterWalk, ps = PSTEP; G.waterWalk = false; PSTEP = 0;
+  const seed = (x, y) => { if (inMap(m, x, y) && canStand(m, x, y) && !f[y * w + x]) { f[y * w + x] = 1; q.push(y * w + x); } };
+  if (m.start) seed(m.start[0], m.start[1]);
+  for (const k in m.ev) { const e = m.ev[k]; if (e && (e.type === 'exit' || e.type === 'stair' || e.type === 'pad' || e.type === 'bld')) seed(k % w, (k / w) | 0); }   // every way out of a place, and every door of a town
+  if (m.gates) for (const d in m.gates) seed(clamp(m.gates[d][0], 0, w - 1), clamp(m.gates[d][1], 0, m.d - 1));
   while (q.length) { const c = q.pop(), cx = c % w, cy = (c / w) | 0; for (let d = 0; d < 8; d++) { const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1]; if (!inMap(m, nx, ny) || f[ny * w + nx] || !stepOK(m, cx, cy, nx, ny)) continue; f[ny * w + nx] = 1; q.push(ny * w + nx); } }
-  G.waterWalk = ww; return f;
+  G.waterWalk = ww; PSTEP = ps; return f;
 }
 function placeParty(x, y) {
   const P_ = G.party, m = G.map;
@@ -31,6 +34,7 @@ function placeParty(x, y) {
 function settleParty(faded) {
   const P_ = G.party, m = G.map; if (!P_ || !m) return;
   const i = P_.y * m.w + P_.x, far = (faded === 'fly' || faded === 'feather') && !G.buffs.fly && !G.buffs.feather;
+  PSTEP = 1; try {
   if (canStand(m, P_.x, P_.y) && !(far && !footGround(m)[i])) return;
   const f = far ? footGround(m) : null; let best = null;
   for (let r = 1; r < 60 && !best; r++) for (let dy = -r; dy <= r && !best; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -38,7 +42,8 @@ function settleParty(faded) {
     if (canStand(m, nx, ny) && !m.occ[ny * m.w + nx] && !m.ev[ny * m.w + nx] && (!f || f[ny * m.w + nx])) { best = [nx, ny]; break; }
   }
   if (!best) return;
-  placeParty(best[0], best[1]); log(faded === 'fly' ? 'The wind sets you down on open ground.' : faded === 'feather' ? 'The last of the spell carries you to ground you can walk from.' : 'The spell fades, and you make for the nearest shore.', 'note');
+  PSTEP = 0; placeParty(best[0], best[1]); log(faded === 'fly' ? 'The wind sets you down on open ground.' : faded === 'feather' ? 'The last of the spell carries you to ground you can walk from.' : 'The spell fades, and you make for the nearest shore.', 'note');
+  } finally { PSTEP = 0; }
 }
 function markName(m) { const d = DUNGEONS[m.id], r = REGIONS[m.id]; let t = null; if (m.towns) for (const tw of m.towns) if (cheb(G.party.x, G.party.y, tw.x, tw.y) <= tw.r) t = tw.name; return t || (d ? d.name : r ? r.name : m.name || 'a far place'); }
 const CAST = {
@@ -63,7 +68,7 @@ const CAST = {
   delve(i, s, pw, o, mo, pay) {
     const P_ = G.party, m = G.map, R = pw.m >= 3 ? 999 : 14 + 2 * pw.p; pay(); sfx('buff'); let found = 0;
     for (let y = Math.max(0, P_.y - R); y < Math.min(m.d, P_.y + R + 1); y++) for (let x = Math.max(0, P_.x - R); x < Math.min(m.w, P_.x + R + 1); x++) if (m.t[y * m.w + x]) m.seen[y * m.w + x] = 1;
-    for (const ob of m.objs) if (ob.secret && !ob.found && !ob.gone && cheb(ob.x, ob.y, P_.x, P_.y) <= R) { ob.found = 1; found++; if (typeof revealSecret === 'function') revealSecret(m, ob); }
+    for (const ob of m.objs) if (ob.hid && !ob.gone && cheb(ob.x, ob.y, P_.x, P_.y) <= R && typeof revealSecret === 'function') { revealSecret(m, ob); found++; }
     for (const k in m.ev) { const e = m.ev[k]; if (e && e.type === 'trap' && !e.found && !e.done && cheb(k % m.w, (k / m.w) | 0, P_.x, P_.y) <= R) { e.found = true; found++; } }
     addRing(P_.x, P_.y, tileH(m, P_.x, P_.y), '#c8a070', 5); log(found ? 'The stone gives up its secrets: ' + found + ' hidden ' + (found === 1 ? 'thing' : 'things') + ' revealed.' : 'The shape of the place settles in your mind.', 'spell'); return true;
   },

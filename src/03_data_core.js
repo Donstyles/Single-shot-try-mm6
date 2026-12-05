@@ -39,8 +39,8 @@ const SKILLS = {
   merchant: { n: 'Merchant', cat: 'misc', d: 'Better prices when buying and selling.' },
   identify: { n: 'Identify Item', cat: 'misc', d: 'Recognise the properties of unknown items.' },
   repair: { n: 'Repair Item', cat: 'misc', d: 'Mend broken equipment in the field.' },
-  perception: { n: 'Perception', cat: 'misc', d: 'Spot traps before they spring and find extra loot.' },
-  disarm: { n: 'Disarm Trap', cat: 'misc', d: 'Safely open trapped chests and disarm floor traps.' },
+  perception: { n: 'Perception', cat: 'misc', d: 'Spot traps before they spring, notice hidden doors, and find extra loot.' },
+  disarm: { n: 'Disarm Trap', cat: 'misc', d: 'Safely open trapped chests, disarm floor traps, and pick the locks of doors.' },
   learning: { n: 'Learning', cat: 'misc', d: 'Earn more experience from every victory.' },
 };
 const MASTERY = ['', 'Normal', 'Expert', 'Master'];

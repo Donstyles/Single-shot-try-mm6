@@ -80,7 +80,8 @@ function drawUnit(ctx, u, fx, fy) {
     const P_ = G.party, v = P_.vis[u.i], ch = P_.members[u.i]; if (!ch) return;
     const down = !canAct(ch);
     shadowAt(ctx, fx, fy, 8);
-    if (UNITS[HERO_UNIT]) { drawHeroUnit(ctx, u.i, v, ch, fx, fy, time, P_.sel === u.i && G.mode === 'play' && !down); return; }
+    if (G.buffs.fly && !down) fy -= 16 + Math.round(Math.sin(time * 3 + u.i) * 2);   // borne on the wind, a little above its own shadow
+    if (UNITS[HERO_UNIT]) { if (G.buffs.unseen) ctx.globalAlpha = 0.5; drawHeroUnit(ctx, u.i, v, ch, fx, fy, time, P_.sel === u.i && G.mode === 'play' && !down); ctx.globalAlpha = 1; return; }
     let frame = P_.mv ? ((time * 8) | 0) & 1 : ((time * 2 + u.i * 0.5) | 0) & 1;
     if (v.atk > 0) { const k = v.atk / 0.28; frame = k > 0.5 ? 2 : 3; const lunge = Math.sin((1 - k) * Math.PI) * (v.ranged ? 2 : 10); fx += Math.round(v.adx * lunge); fy += Math.round(v.ady * lunge); }
     const sheet = charSheet(ch.tint), back = v.face & 2 ? 1 : 0, flip = !!(v.face & 1), row = ch.row + back;
@@ -89,7 +90,7 @@ function drawUnit(ctx, u, fx, fy) {
     ctx.globalAlpha = 1;
   } else if (u.kind === 'mon') {
     const mo = u.o, md = MON[mo.id], gy = fy; if (md.fly) fy -= Math.round((1 + Math.sin(time * 4 + mo.x) * 0.25) * 8);
-    const sc = md.scale || 1, cr = md.crit ? CRIT[md.crit] : null;
+    const sc = (md.scale || 1) * (mo.shrink > 0 ? 0.7 : 1), cr = md.crit ? CRIT[md.crit] : null;
     if (!mo.fell) shadowAt(ctx, fx, gy, Math.round((cr ? 10 : 8) * sc));
     const still = mo.para > 0 || mo.sleep > 0 || mo.stone > 0;
     if (mo.atk > 0) { const k = mo.atk / 0.3, l = Math.sin((1 - k) * Math.PI) * (mo.ranged ? 2 : 8); fx += Math.round(mo.adx * l); fy += Math.round(mo.ady * l); }
@@ -114,7 +115,7 @@ function drawUnit(ctx, u, fx, fy) {
     ctx.globalAlpha = 1;
     if (!mo.dieT) {
       if (mo.hp < mo.mhp || hl) { const wbar = Math.round(20 * sc), k = clamp(mo.hp / mo.mhp, 0, 1), bx = fx - (wbar >> 1); ctx.fillStyle = '#302c2e'; ctx.fillRect(bx - 1, top - 2, wbar + 2, 4); ctx.fillStyle = k > 0.5 ? '#71aa34' : k > 0.25 ? '#f4b41b' : '#e6482e'; ctx.fillRect(bx, top - 1, Math.max(1, Math.round(wbar * k)), 2); }
-      const st = mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
+      const st = mo.charm > 0 ? '#f5a3ff' : mo.para > 0 ? '#fff275' : mo.sleep > 0 ? '#71aad8' : mo.fear > 0 ? '#cd6093' : mo.slow > 0 ? '#8aebf1' : mo.stone > 0 ? '#a0938e' : mo.poison > 0 ? '#71aa34' : null;
       if (st) { ctx.fillStyle = st; ctx.fillRect(fx - 2, top - 8 + (((time * 4) | 0) & 1) * 2, 4, 4); }
       if (mo.state === 'hunt' && mo.alertT > 0) { ctx.fillStyle = '#e6482e'; ctx.fillRect(fx - 2, top - 16, 4, 8); ctx.fillRect(fx - 2, top - 6, 4, 2); }
     }
