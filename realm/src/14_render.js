@@ -8,9 +8,9 @@ const AS = 2; // actor scale
 function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
-  // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 560, ch / 330)), 1, 6);
-  z = clamp(z + RN.userZoom, 1, 8);
+  // The picture is scaled by a whole number of the screen's own pixels, so it stays crisp on a dense phone screen at one and a half.
+  const dpr0 = window.devicePixelRatio || 1; let z = IS_TOUCH ? Math.min(cw / 560, ch / 260) : Math.min(cw / 560, ch / 330);
+  z = clamp(Math.round(z * dpr0) / dpr0, 1, 6); z = clamp(z + RN.userZoom, 1, 8);
   RN.zoom = z; World.EXT.zoom = () => z; World.EXT.height = () => ch; World.fit();
   const v = World.view; RN.W = v[0]; RN.H = v[1];
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;

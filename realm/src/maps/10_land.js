@@ -63,7 +63,8 @@ function landMap(sp) {
   const def = { id: sp.id, name: sp.name, W: S, D: S, H: HH, theme: sp.theme || 0, outdoor: true, sites: [], gates: {}, spec: sp,
     lift: [0.9, 0.96, 1.02, 1.07, 1.12, 1.16, 1.2], band: z => Math.min(6, Math.max(0, Math.floor((z - 2) / 7))), level: () => sp.name,
     room: { reach: 12, cells: 420, ceiling: true, margin: 2, sliceMin: 14, enclosed: true } };
-  const HT = new Int16Array(S * S), KD = new Uint8Array(S * S), i2 = (x, y) => y * S + x, inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S;
+  const HT = new Int16Array(S * S), KD = new Uint8Array(S * S), NOP = new Uint8Array(S * S),   // NOP: ground kept clear of plants
+    i2 = (x, y) => y * S + x, inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S;
   const GRASS = 0, ROAD = 1, PAVE = 2, WATER = 3, FIELD = 4, LOT = 5, BRIDGE = 6, ROCKY = 7, YARD = 8;   // what the top of a column is
   const fn = noise2(sp.seed + 31), wood = (x, y) => fn(x / 26, y / 26) + 0.25 * fn(x / 7 + 40, y / 7) > (sp.woodAt === undefined ? 0.72 : sp.woodAt);
   const T = sp.town, GATE = { N: [S >> 1, 0], S: [S >> 1, S - 1], W: [0, S >> 1], E: [S - 1, S >> 1] };
@@ -79,6 +80,7 @@ function landMap(sp) {
       if (sp.river) { const dr = Math.abs(x - riverX(y)), rw = 3.6 + 1.2 * n2(y / 15, 3); if (dr < rw) h = sea - 1; else if (dr < rw + 16) h = Math.min(h, sea + 1 + (dr - rw) * 0.5); }
       if (sp.sea) { const e2 = sp.sea === 'E' ? S - 1 - x : sp.sea === 'W' ? x : sp.sea === 'N' ? y : S - 1 - y, shore = 34 + 10 * n2(x / 19 + 5, y / 19); if (e2 < shore + 14) h = Math.min(h, sea - 1 + Math.max(0, e2 - shore) * 0.55); }
       for (const p of sp.ponds || []) { const dp = Math.hypot(x - p[0], y - p[1]); if (dp < p[2]) h = sea - 1; else if (dp < p[2] + 8) h = Math.min(h, sea + 1 + (dp - p[2]) * 0.5); }
+      for (const f of sp.features || []) { const R = f.t === 'dungeon' ? 13 : f.t === 'farm' ? 13 : 8; if (Math.abs(x - f.x) < R && Math.abs(y - f.y) < R && Math.hypot(x - f.x, y - f.y) < R) h = Math.max(h, sea + 1.5); }   // every place stands on dry land
       const k = i2(x, y); if (h < sea + 0.4) { KD[k] = WATER; HT[k] = sea; } else HT[k] = Math.max(sea + 1, Math.min(HH - 14, Math.round(h)));
     }
     const forced = [];   // tiles whose level is fixed: streets, lots, roads. The land beside them is eased to meet them.
@@ -102,7 +104,8 @@ function landMap(sp) {
       def.start = [tx, ty + 11, TL]; def.town = { name: T.name, x: tx, y: ty, r: T.r };
     }
     // ---- features: each levels its own ground ----
-    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : f.t === 'bld' ? 6 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
+    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : f.t === 'bld' ? 6 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y)) NOP[i2(x, y)] = 1;
+      for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
     // ---- roads: the easiest way over the land from each street end to a gate or a place, then graded so every step is a walkable one ----
     const road = (a, b) => {
       const g = new Map([[i2(a[0], a[1]), 0]]), prev = new Map(), open = [[0, i2(a[0], a[1])]], goal = i2(b[0], b[1]), done = new Set(); let found = false;
@@ -169,8 +172,8 @@ function landMap(sp) {
   };
   // what may grow on grass: everything in the open country, small plants only near the town; the woods are planted tree by tree
   const nearTown = (x, y) => T && Math.hypot(x - T.x, y - T.y) < T.r + 6;
-  def.grows = (x, y) => KD[i2(x, y)] !== GRASS ? 0 : nearTown(x, y) ? 1 : 2;
-  def.props = put => { for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) { const k = i2(x, y); if (KD[k] !== GRASS || nearTown(x, y) || !wood(x, y)) continue; const r = hash(x, y, 21); if (r < 0.2) put(x, y, HT[k] - 1, 'tree'); else if (r < 0.26) put(x, y, HT[k] - 1, 'bush'); } };
+  def.grows = (x, y) => KD[i2(x, y)] !== GRASS || NOP[i2(x, y)] ? 0 : nearTown(x, y) ? 1 : 2;
+  def.props = put => { for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) { const k = i2(x, y); if (KD[k] !== GRASS || NOP[k] || nearTown(x, y) || !wood(x, y)) continue; const r = hash(x, y, 21); if (r < 0.2) put(x, y, HT[k] - 1, 'tree'); else if (r < 0.26) put(x, y, HT[k] - 1, 'bush'); } };
   def.height = (x, y) => HT[i2(x, y)]; def.kindAt = (x, y) => KD[i2(x, y)];
   return def;
 }

@@ -98,10 +98,10 @@ function blockRegion(def) {
 }
 // a dungeon's plan, raised into blocks
 function blockDungeon(def, m) {
-  const n = m.w * m.d, kind = new Uint8Array(n), top = new Int16Array(n), alt = new Uint8Array(n), th = m.theme || {}, look = DELVE_LOOK[def.theme] || { theme: 0 };
+  const n = m.w * m.d, kind = new Uint8Array(n), top = new Int16Array(n), alt = new Uint8Array(n), th = m.theme || {}, look = m.vista ? { theme: 8, mats: { floor: 'SLAB', wall: 'KEEP' } } : DELVE_LOOK[def.theme] || { theme: 0 };
   for (let i = 0; i < n; i++) { const t = m.t[i];
     if (m.s[i]) { kind[i] = 2; top[i] = m.h[i] + STRUCT[m.s[i]].n + 1 + (m.rise ? m.rise[i] : 0); }
-    else if (!t) kind[i] = 0; else if (TILEDEF[t].liq) kind[i] = t === T.LAVA ? 4 : 3; else { kind[i] = 1; alt[i] = t === th.floor2 ? 1 : 0; } }
+    else if (!t) kind[i] = 0; else if (TILEDEF[t].liq) kind[i] = t === T.LAVA ? 4 : 3; else { kind[i] = 1; alt[i] = t === T.CRAG ? 2 : m.vista && TILEDEF[t].bridge ? 3 : t === th.floor2 ? 1 : 0; } }
   const B = World.MAKE.delve({ id: def.id, name: def.name, W: m.w, D: m.d, kind, floor: m.h, top, alt, open: !!m.vista, mats: look.mats, theme: look.theme });
   for (let i = 0; i < n; i++) m.h[i] += B.base;
   m.block = B; return m;

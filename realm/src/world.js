@@ -50,7 +50,7 @@ function setRot(r) {
   ROT = r & 3;
   if (!ROT) { W = cW; D = cD; V = cV; SLIT = cSLIT; ARCH = cARCH; PROP = cPROP; PROPZ = cPROPZ; STAIR = cSTAIR; }
   else {
-    W = ROT & 1 ? cD : cW; D = ROT & 1 ? cW : cD; V = new Uint8Array(N); SLIT = new Uint8Array(N); ARCH = new Uint8Array(N); STAIR = new Uint8Array(N); PROP = new Uint8Array(W * D); PROPZ = new Int8Array(W * D);
+    W = ROT & 1 ? cD : cW; D = ROT & 1 ? cW : cD; V = new Uint8Array(N); SLIT = new Uint8Array(N); ARCH = new Uint8Array(N); STAIR = new Uint8Array(N); PROP = new Uint8Array(W * D); PROPZ = new Int16Array(W * D);
     for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { const [vx, vy] = toView(x, y), c = y * cW + x, v = vy * W + vx; PROP[v] = cPROP[c]; PROPZ[v] = cPROPZ[c];
       for (let z = 0, i = c, j = v; z < H; z++, i += cW * cD, j += W * D) { if (!cV[i] && !cARCH[i]) continue; V[j] = cV[i]; STAIR[j] = cSTAIR[i]; const sl = cSLIT[i]; if (sl) SLIT[j] = ((sl << ROT) | (sl >> (4 - ROT))) & 15; const a = cARCH[i]; if (a) ARCH[j] = ((a << 2 * ROT) | (a >> (8 - 2 * ROT))) & 255; } }
   }
@@ -303,7 +303,8 @@ const vu = u => { const [x, y] = toView(u.x, u.y), [fx, fy] = toView(u.fx, u.fy)
 const standV = (x, y, z) => { const [mx, my] = fromView(x, y); return standable(mx, my, z); };
 const stepV = (x, y, z, dx, dy) => { const [mx, my] = fromView(x, y), [mdx, mdy] = fromViewDir(dx, dy); return step4(mx, my, z, mdx, mdy); };
 let cSTAIR, STAIR;   // blocks whose top is a step: a floor with a walkable neighbour one cell up or down
-function markStairs() { cSTAIR.fill(0); for (let z = 1; z < H - 1; z++) for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { if (!cV[cI(x, y, z - 1)] || cV[cI(x, y, z)] || !standable(x, y, z)) continue; for (const d of DIR4) if (standable(x + d[0], y + d[1], z + 1) || standable(x + d[0], y + d[1], z - 1)) { cSTAIR[cI(x, y, z - 1)] = 1; break; } } }
+const TREADS = { masonry: 1, wood: 1, white: 1, plaster: 1, adobe: 1 };
+function markStairs() { cSTAIR.fill(0); for (let z = 1; z < H - 1; z++) for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { if (!cV[cI(x, y, z - 1)] || cV[cI(x, y, z)] || !standable(x, y, z)) continue; for (const d of DIR4) if (standable(x + d[0], y + d[1], z + 1) || standable(x + d[0], y + d[1], z - 1)) { if (TREADS[MAT[cV[cI(x, y, z - 1)]].cls]) cSTAIR[cI(x, y, z - 1)] = 1; break; } } }
 
 // ================= drawing =================
 const stage = $('stage'), ctx = stage.getContext('2d');
@@ -501,8 +502,8 @@ function pick(px, py) {
 const MAPS = {}, MAKE = {};
 function load(def) {
   MAP = def; cW = W = def.W; cD = D = def.D; H = def.H; N = W * D * H; ROT = 0;
-  V = cV = new Uint8Array(N); SLIT = cSLIT = new Uint8Array(N); ARCH = cARCH = new Uint8Array(N); STAIR = cSTAIR = new Uint8Array(N); PROP = cPROP = new Uint8Array(W * D); PROPZ = cPROPZ = new Int8Array(W * D);
-  LIGHT = new Uint8Array(N).fill(255); ROOFED = new Uint8Array(N).fill(255); MASK = new Uint8Array(N); FADE = new Uint8Array(N); BEHIND = new Uint8Array(N); SL = new Uint8Array(N + W * D); HID = new Uint8Array(N); colTop = new Int8Array(W * D);
+  V = cV = new Uint8Array(N); SLIT = cSLIT = new Uint8Array(N); ARCH = cARCH = new Uint8Array(N); STAIR = cSTAIR = new Uint8Array(N); PROP = cPROP = new Uint8Array(W * D); PROPZ = cPROPZ = new Int16Array(W * D);
+  LIGHT = new Uint8Array(N).fill(255); ROOFED = new Uint8Array(N).fill(255); MASK = new Uint8Array(N); FADE = new Uint8Array(N); BEHIND = new Uint8Array(N); SL = new Uint8Array(N + W * D); HID = new Uint8Array(N); colTop = new Int16Array(W * D);
   RM = def.room || { reach: 9, cells: 220 }; UNITS.length = 0; OCC.clear(); TINT.clear(); focus = null; cutReset();
   def.build(); archTwins();
   const lift = def.lift || [1], band = def.band || (() => 0), th = THEMES[def.theme || 0];
@@ -526,7 +527,7 @@ addEventListener('resize', () => { wholeDirty = true; if (MAP) fit(); });
 return { M, MAT, MAKE, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAMES, SEQS, init, load, setTheme, setRot, turnView, remake, change, toView, fromView, toViewDir, fromViewDir,
   standable, stepFrom, findPath, los, sees, floorAt, at, place, enter, leave, go, step, facing, draw, fit, pick, cam, stage, ctx, overlay, drawFrame, seqFrame, decodeSPR, paintSheet, hash, recolor, get: cget, solid: csolid, cI, edgeY,
   get W() { return cW; }, get D() { return cD; }, get H() { return H; }, get rot() { return ROT; }, get map() { return MAP; }, get spr() { return SPR; }, get theme() { return theme; }, get indoors() { return indoors; },
-  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, set stage(c) { }, 
+  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, 
   setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, probe: (x, y, z) => { const [vx, vy] = toView(x, y), i = I(vx, vy, z); return { m: V[i], fade: FADE[i], sl: SL[i], hid: HID[i], mask: MASK[i], behind: BEHIND[i] }; }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
 })();
 

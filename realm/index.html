@@ -242,7 +242,7 @@ function setRot(r) {
   ROT = r & 3;
   if (!ROT) { W = cW; D = cD; V = cV; SLIT = cSLIT; ARCH = cARCH; PROP = cPROP; PROPZ = cPROPZ; STAIR = cSTAIR; }
   else {
-    W = ROT & 1 ? cD : cW; D = ROT & 1 ? cW : cD; V = new Uint8Array(N); SLIT = new Uint8Array(N); ARCH = new Uint8Array(N); STAIR = new Uint8Array(N); PROP = new Uint8Array(W * D); PROPZ = new Int8Array(W * D);
+    W = ROT & 1 ? cD : cW; D = ROT & 1 ? cW : cD; V = new Uint8Array(N); SLIT = new Uint8Array(N); ARCH = new Uint8Array(N); STAIR = new Uint8Array(N); PROP = new Uint8Array(W * D); PROPZ = new Int16Array(W * D);
     for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { const [vx, vy] = toView(x, y), c = y * cW + x, v = vy * W + vx; PROP[v] = cPROP[c]; PROPZ[v] = cPROPZ[c];
       for (let z = 0, i = c, j = v; z < H; z++, i += cW * cD, j += W * D) { if (!cV[i] && !cARCH[i]) continue; V[j] = cV[i]; STAIR[j] = cSTAIR[i]; const sl = cSLIT[i]; if (sl) SLIT[j] = ((sl << ROT) | (sl >> (4 - ROT))) & 15; const a = cARCH[i]; if (a) ARCH[j] = ((a << 2 * ROT) | (a >> (8 - 2 * ROT))) & 255; } }
   }
@@ -495,7 +495,8 @@ const vu = u => { const [x, y] = toView(u.x, u.y), [fx, fy] = toView(u.fx, u.fy)
 const standV = (x, y, z) => { const [mx, my] = fromView(x, y); return standable(mx, my, z); };
 const stepV = (x, y, z, dx, dy) => { const [mx, my] = fromView(x, y), [mdx, mdy] = fromViewDir(dx, dy); return step4(mx, my, z, mdx, mdy); };
 let cSTAIR, STAIR;   // blocks whose top is a step: a floor with a walkable neighbour one cell up or down
-function markStairs() { cSTAIR.fill(0); for (let z = 1; z < H - 1; z++) for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { if (!cV[cI(x, y, z - 1)] || cV[cI(x, y, z)] || !standable(x, y, z)) continue; for (const d of DIR4) if (standable(x + d[0], y + d[1], z + 1) || standable(x + d[0], y + d[1], z - 1)) { cSTAIR[cI(x, y, z - 1)] = 1; break; } } }
+const TREADS = { masonry: 1, wood: 1, white: 1, plaster: 1, adobe: 1 };
+function markStairs() { cSTAIR.fill(0); for (let z = 1; z < H - 1; z++) for (let y = 0; y < cD; y++) for (let x = 0; x < cW; x++) { if (!cV[cI(x, y, z - 1)] || cV[cI(x, y, z)] || !standable(x, y, z)) continue; for (const d of DIR4) if (standable(x + d[0], y + d[1], z + 1) || standable(x + d[0], y + d[1], z - 1)) { if (TREADS[MAT[cV[cI(x, y, z - 1)]].cls]) cSTAIR[cI(x, y, z - 1)] = 1; break; } } }
 
 // ================= drawing =================
 const stage = $('stage'), ctx = stage.getContext('2d');
@@ -693,8 +694,8 @@ function pick(px, py) {
 const MAPS = {}, MAKE = {};
 function load(def) {
   MAP = def; cW = W = def.W; cD = D = def.D; H = def.H; N = W * D * H; ROT = 0;
-  V = cV = new Uint8Array(N); SLIT = cSLIT = new Uint8Array(N); ARCH = cARCH = new Uint8Array(N); STAIR = cSTAIR = new Uint8Array(N); PROP = cPROP = new Uint8Array(W * D); PROPZ = cPROPZ = new Int8Array(W * D);
-  LIGHT = new Uint8Array(N).fill(255); ROOFED = new Uint8Array(N).fill(255); MASK = new Uint8Array(N); FADE = new Uint8Array(N); BEHIND = new Uint8Array(N); SL = new Uint8Array(N + W * D); HID = new Uint8Array(N); colTop = new Int8Array(W * D);
+  V = cV = new Uint8Array(N); SLIT = cSLIT = new Uint8Array(N); ARCH = cARCH = new Uint8Array(N); STAIR = cSTAIR = new Uint8Array(N); PROP = cPROP = new Uint8Array(W * D); PROPZ = cPROPZ = new Int16Array(W * D);
+  LIGHT = new Uint8Array(N).fill(255); ROOFED = new Uint8Array(N).fill(255); MASK = new Uint8Array(N); FADE = new Uint8Array(N); BEHIND = new Uint8Array(N); SL = new Uint8Array(N + W * D); HID = new Uint8Array(N); colTop = new Int16Array(W * D);
   RM = def.room || { reach: 9, cells: 220 }; UNITS.length = 0; OCC.clear(); TINT.clear(); focus = null; cutReset();
   def.build(); archTwins();
   const lift = def.lift || [1], band = def.band || (() => 0), th = THEMES[def.theme || 0];
@@ -780,7 +781,8 @@ function landMap(sp) {
   const def = { id: sp.id, name: sp.name, W: S, D: S, H: HH, theme: sp.theme || 0, outdoor: true, sites: [], gates: {}, spec: sp,
     lift: [0.9, 0.96, 1.02, 1.07, 1.12, 1.16, 1.2], band: z => Math.min(6, Math.max(0, Math.floor((z - 2) / 7))), level: () => sp.name,
     room: { reach: 12, cells: 420, ceiling: true, margin: 2, sliceMin: 14, enclosed: true } };
-  const HT = new Int16Array(S * S), KD = new Uint8Array(S * S), i2 = (x, y) => y * S + x, inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S;
+  const HT = new Int16Array(S * S), KD = new Uint8Array(S * S), NOP = new Uint8Array(S * S),   // NOP: ground kept clear of plants
+    i2 = (x, y) => y * S + x, inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S;
   const GRASS = 0, ROAD = 1, PAVE = 2, WATER = 3, FIELD = 4, LOT = 5, BRIDGE = 6, ROCKY = 7, YARD = 8;   // what the top of a column is
   const fn = noise2(sp.seed + 31), wood = (x, y) => fn(x / 26, y / 26) + 0.25 * fn(x / 7 + 40, y / 7) > (sp.woodAt === undefined ? 0.72 : sp.woodAt);
   const T = sp.town, GATE = { N: [S >> 1, 0], S: [S >> 1, S - 1], W: [0, S >> 1], E: [S - 1, S >> 1] };
@@ -796,6 +798,7 @@ function landMap(sp) {
       if (sp.river) { const dr = Math.abs(x - riverX(y)), rw = 3.6 + 1.2 * n2(y / 15, 3); if (dr < rw) h = sea - 1; else if (dr < rw + 16) h = Math.min(h, sea + 1 + (dr - rw) * 0.5); }
       if (sp.sea) { const e2 = sp.sea === 'E' ? S - 1 - x : sp.sea === 'W' ? x : sp.sea === 'N' ? y : S - 1 - y, shore = 34 + 10 * n2(x / 19 + 5, y / 19); if (e2 < shore + 14) h = Math.min(h, sea - 1 + Math.max(0, e2 - shore) * 0.55); }
       for (const p of sp.ponds || []) { const dp = Math.hypot(x - p[0], y - p[1]); if (dp < p[2]) h = sea - 1; else if (dp < p[2] + 8) h = Math.min(h, sea + 1 + (dp - p[2]) * 0.5); }
+      for (const f of sp.features || []) { const R = f.t === 'dungeon' ? 13 : f.t === 'farm' ? 13 : 8; if (Math.abs(x - f.x) < R && Math.abs(y - f.y) < R && Math.hypot(x - f.x, y - f.y) < R) h = Math.max(h, sea + 1.5); }   // every place stands on dry land
       const k = i2(x, y); if (h < sea + 0.4) { KD[k] = WATER; HT[k] = sea; } else HT[k] = Math.max(sea + 1, Math.min(HH - 14, Math.round(h)));
     }
     const forced = [];   // tiles whose level is fixed: streets, lots, roads. The land beside them is eased to meet them.
@@ -819,7 +822,8 @@ function landMap(sp) {
       def.start = [tx, ty + 11, TL]; def.town = { name: T.name, x: tx, y: ty, r: T.r };
     }
     // ---- features: each levels its own ground ----
-    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : f.t === 'bld' ? 6 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
+    for (const f of sp.features || []) { const k = i2(f.x, f.y); f.z = Math.max(sea + 1, HT[k]); const r = f.t === 'dungeon' ? 7 : f.t === 'farm' ? 9 : f.t === 'bld' ? 6 : 4; for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y)) NOP[i2(x, y)] = 1;
+      for (let y = f.y - r; y <= f.y + r; y++) for (let x = f.x - r; x <= f.x + r; x++) if (inside(x, y) && KD[i2(x, y)] === GRASS) fix(x, y, f.z, f.t === 'farm' ? FIELD : f.t === 'camp' ? YARD : GRASS); }
     // ---- roads: the easiest way over the land from each street end to a gate or a place, then graded so every step is a walkable one ----
     const road = (a, b) => {
       const g = new Map([[i2(a[0], a[1]), 0]]), prev = new Map(), open = [[0, i2(a[0], a[1])]], goal = i2(b[0], b[1]), done = new Set(); let found = false;
@@ -886,8 +890,8 @@ function landMap(sp) {
   };
   // what may grow on grass: everything in the open country, small plants only near the town; the woods are planted tree by tree
   const nearTown = (x, y) => T && Math.hypot(x - T.x, y - T.y) < T.r + 6;
-  def.grows = (x, y) => KD[i2(x, y)] !== GRASS ? 0 : nearTown(x, y) ? 1 : 2;
-  def.props = put => { for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) { const k = i2(x, y); if (KD[k] !== GRASS || nearTown(x, y) || !wood(x, y)) continue; const r = hash(x, y, 21); if (r < 0.2) put(x, y, HT[k] - 1, 'tree'); else if (r < 0.26) put(x, y, HT[k] - 1, 'bush'); } };
+  def.grows = (x, y) => KD[i2(x, y)] !== GRASS || NOP[i2(x, y)] ? 0 : nearTown(x, y) ? 1 : 2;
+  def.props = put => { for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) { const k = i2(x, y); if (KD[k] !== GRASS || NOP[k] || nearTown(x, y) || !wood(x, y)) continue; const r = hash(x, y, 21); if (r < 0.2) put(x, y, HT[k] - 1, 'tree'); else if (r < 0.26) put(x, y, HT[k] - 1, 'bush'); } };
   def.height = (x, y) => HT[i2(x, y)]; def.kindAt = (x, y) => KD[i2(x, y)];
   return def;
 }
@@ -898,20 +902,21 @@ MAKE.land = landMap;
 // the level of the floor); MAKE.delve raises that plan into blocks. Closed, every room is a hollow under a ceiling in solid rock,
 // so the view opens only the room the party stands in. Open (`open`), the plan stands free in the air, as a stair up a crag does.
 //   kind: 0 nothing, 1 floor, 2 wall, 3 water, 4 fire.   floor: the level of each tile.   top: for an open plan, how high each wall stands.
+//   alt: what a floor tile is made of: 0 the floor, 1 the second floor, 2 living rock, 3 a plank span over open air.
 MAKE.delve = sp => {
   const w = sp.W, d = sp.D, CH = sp.clear || 6, open = !!sp.open; let lo = 1e9, hi = -1e9;
   for (let i = 0; i < w * d; i++) if (sp.kind[i]) { lo = Math.min(lo, sp.floor[i]); hi = Math.max(hi, sp.floor[i], open && sp.kind[i] === 2 ? sp.top[i] : -1e9); }
-  const base = 2 - lo, TOP = hi + base + CH + 2, HH = Math.min(126, open ? hi + base + 12 : TOP + 2), mats = sp.mats || {};
-  const def = { id: sp.id, name: sp.name, W: w, D: d, H: HH, theme: sp.theme === undefined ? 6 : sp.theme, base, lift: [1], band: () => 0, level: () => sp.name, grows: () => 0,
+  const base = 2 - lo, TOP = hi + base + CH + 2, HH = open ? hi + base + 12 : TOP + 2, mats = sp.mats || {};
+  const def = { id: sp.id, name: sp.name, W: w, D: d, H: HH, theme: sp.theme === undefined ? 6 : sp.theme, base, lift: [1, 1], band: () => 0, level: () => sp.name, grows: () => 0,
     room: open ? { reach: 9, cells: 220 } : { reach: 14, cells: 700, ceiling: true, margin: 2, sliceMin: 1 } };
   def.build = () => {
     const FL = M[mats.floor] || M.SLAB, F2 = M[mats.floor2] || FL, WL = M[mats.wall] || M.STONE, FILL = M[mats.fill] || M.DARK;
     for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x, k = sp.kind[i], h = sp.floor[i] + base;
       if (!k) { if (!open) box(x, y, 0, x, y, TOP, FILL); continue; }
-      if (k === 2) { if (open) box(x, y, 0, x, y, Math.min(HH - 2, sp.top[i] + base), WL); else { box(x, y, 0, x, y, TOP - 1, WL); set(x, y, TOP, FILL); } continue; }
+      if (k === 2) { if (open) box(x, y, 0, x, y, sp.top[i] + base, WL); else { box(x, y, 0, x, y, TOP - 1, WL); set(x, y, TOP, FILL); } continue; }
       if (k === 3 || k === 4) { box(x, y, 0, x, y, h - 1, FILL); set(x, y, h, k === 3 ? M.WATER : M.FIRE); }
-      else { box(x, y, 0, x, y, h - 1, open ? WL : FILL); set(x, y, h, sp.alt && sp.alt[i] ? F2 : FL); }
+      else { const a = sp.alt ? sp.alt[i] : 0, top = a === 1 ? F2 : a === 2 ? M.ASH : a === 3 ? M.PLANK : FL; box(x, y, 0, x, y, h - 1, open ? (a === 2 ? M.ASH : a === 3 ? 0 : WL) : FILL); set(x, y, h, top); if (a === 3) set(x, y, h - 1, M.BEAM); }
       if (!open) box(x, y, h + CH + 1, x, y, TOP, FILL);
     }
   };
@@ -921,7 +926,7 @@ MAKE.delve = sp => {
 return { M, MAT, MAKE, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAMES, SEQS, init, load, setTheme, setRot, turnView, remake, change, toView, fromView, toViewDir, fromViewDir,
   standable, stepFrom, findPath, los, sees, floorAt, at, place, enter, leave, go, step, facing, draw, fit, pick, cam, stage, ctx, overlay, drawFrame, seqFrame, decodeSPR, paintSheet, hash, recolor, get: cget, solid: csolid, cI, edgeY,
   get W() { return cW; }, get D() { return cD; }, get H() { return H; }, get rot() { return ROT; }, get map() { return MAP; }, get spr() { return SPR; }, get theme() { return theme; }, get indoors() { return indoors; },
-  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, set stage(c) { }, 
+  get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT, plantAt: (x, y) => cPROP[y * cW + x] ? [cPROP[y * cW + x], cPROPZ[y * cW + x]] : null, 
   setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, probe: (x, y, z) => { const [vx, vy] = toView(x, y), i = I(vx, vy, z); return { m: V[i], fade: FADE[i], sl: SL[i], hid: HID[i], mask: MASK[i], behind: BEHIND[i] }; }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
 })();
 
@@ -3074,10 +3079,10 @@ function blockRegion(def) {
 }
 // a dungeon's plan, raised into blocks
 function blockDungeon(def, m) {
-  const n = m.w * m.d, kind = new Uint8Array(n), top = new Int16Array(n), alt = new Uint8Array(n), th = m.theme || {}, look = DELVE_LOOK[def.theme] || { theme: 0 };
+  const n = m.w * m.d, kind = new Uint8Array(n), top = new Int16Array(n), alt = new Uint8Array(n), th = m.theme || {}, look = m.vista ? { theme: 8, mats: { floor: 'SLAB', wall: 'KEEP' } } : DELVE_LOOK[def.theme] || { theme: 0 };
   for (let i = 0; i < n; i++) { const t = m.t[i];
     if (m.s[i]) { kind[i] = 2; top[i] = m.h[i] + STRUCT[m.s[i]].n + 1 + (m.rise ? m.rise[i] : 0); }
-    else if (!t) kind[i] = 0; else if (TILEDEF[t].liq) kind[i] = t === T.LAVA ? 4 : 3; else { kind[i] = 1; alt[i] = t === th.floor2 ? 1 : 0; } }
+    else if (!t) kind[i] = 0; else if (TILEDEF[t].liq) kind[i] = t === T.LAVA ? 4 : 3; else { kind[i] = 1; alt[i] = t === T.CRAG ? 2 : m.vista && TILEDEF[t].bridge ? 3 : t === th.floor2 ? 1 : 0; } }
   const B = World.MAKE.delve({ id: def.id, name: def.name, W: m.w, D: m.d, kind, floor: m.h, top, alt, open: !!m.vista, mats: look.mats, theme: look.theme });
   for (let i = 0; i < n; i++) m.h[i] += B.base;
   m.block = B; return m;
@@ -4099,9 +4104,9 @@ const AS = 2; // actor scale
 function resizeView() {
   applyOrientation();
   const wrap = $('view'), cw = wrap.clientWidth, ch = wrap.clientHeight;
-  // fingers need bigger tiles than a mouse does
-  let z = clamp(Math.round(IS_TOUCH ? Math.min(cw / 380, ch / 175) : Math.min(cw / 560, ch / 330)), 1, 6);
-  z = clamp(z + RN.userZoom, 1, 8);
+  // The picture is scaled by a whole number of the screen's own pixels, so it stays crisp on a dense phone screen at one and a half.
+  const dpr0 = window.devicePixelRatio || 1; let z = IS_TOUCH ? Math.min(cw / 560, ch / 260) : Math.min(cw / 560, ch / 330);
+  z = clamp(Math.round(z * dpr0) / dpr0, 1, 6); z = clamp(z + RN.userZoom, 1, 8);
   RN.zoom = z; World.EXT.zoom = () => z; World.EXT.height = () => ch; World.fit();
   const v = World.view; RN.W = v[0]; RN.H = v[1];
   const dpr = window.devicePixelRatio || 1; RN.dpr = dpr;
@@ -4892,7 +4897,7 @@ function openChest(o) {
   render();
 }
 
-// ---- 18_ui_create.js
+// ---- 18_ui_create.js (realm)
 // ===== Title screen, party creation, intro and ending =====
 let titleAnim = 0;
 function showTitle() {
@@ -4962,7 +4967,7 @@ function newGame(defs, expedition) {
   startPlay(); updateSky();
   if (expedition) return;
   const tw = REGIONS.greenhollow.towns[0]; enterMap('greenhollow', tw.x, tw.y + 2, { noSave: 1 });
-  msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and a shared resolve to help where you can. You have come to the village of <b>Millhaven</b>, where the <b>Reeve</b> is asking for aid. His hall is the nearest door, marked with a crown.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the ground to walk, or use the stick. Tap a door to go in. The Menu button has a guide to the controls.' : 'Click to walk. Step onto a doormat to enter. Press <kbd>Esc</kbd> for the menu and a guide to the controls.') + '</p>', () => { autosave(); });
+  msgBox('Millhaven', '<p>The king is dead, and the Ember Crown lies broken. Without it the old dead walk, goblins raid the roads, and fire stirs under the eastern hills.</p><p>You are four wanderers with a little gold and a shared resolve to help where you can. You have come to the village of <b>Millhaven</b>, where the <b>Reeve</b> is asking for aid. His hall stands just west of the square, under the sign of the crown.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the ground to walk, or use the stick. Walk in through a door and up to the counter to speak with whoever keeps the house. The Menu button has a guide to the controls.' : 'Click to walk. Walk in through a door and up to the counter to speak with whoever keeps the house. Press <kbd>Esc</kbd> for the menu and a guide to the controls.') + '</p>', () => { autosave(); });
 }
 // A seasoned company set down at the foot of the Bell Stair, for those who wish to make the climb at once.
 function startExpedition() {
@@ -4981,7 +4986,7 @@ function startExpedition() {
   for (const id of ['pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_red', 'pot_blue', 'pot_blue', 'pot_blue', 'pot_blue']) giveItem(mkItem(id));
   getMap('stonereach'); const out = DUNGEONS.bellstair.out; enterMap('stonereach', out.x, out.y, { noSave: 1 });
   startQuest('sq_bell'); uiDirty = true;
-  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the doorway to go in.' : 'Step onto the doormat to go in.') + '</p>', () => { autosave(); });
+  msgBox('The Bell Stair', '<p>You have walked many roads together, and they have brought you here, to the foot of the mountain north-east of Highspire.</p><p>In the city, the old Bellwarden asked one thing of you: climb the stair, and bring his teacher peace. The door stands before you. Above it the mountain rises until the eye loses it, and from somewhere in that height a bell is tolling.</p><p class="small muted">' + (IS_TOUCH ? 'Tap the way in under the crag to enter.' : 'Walk in under the crag to enter.') + '</p>', () => { autosave(); });
 }
 function startPlay() { G.mode = 'play'; $('title').hidden = true; $('title').innerHTML = ''; $('hud').hidden = false; $('log').innerHTML = ''; resizeView(); uiDirty = true; }
 function showEnding() {
