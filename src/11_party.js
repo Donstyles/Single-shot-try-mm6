@@ -1,6 +1,7 @@
 // ===== Characters & party rules =====
-const EQ_SLOTS = ['main', 'off', 'bow', 'body', 'helm', 'cloak', 'gloves', 'boots', 'amulet', 'ring1', 'ring2'];
-const EQ_NAME = { main: 'Weapon', off: 'Shield', bow: 'Bow', body: 'Armor', helm: 'Helm', cloak: 'Cloak', gloves: 'Gauntlets', boots: 'Boots', amulet: 'Amulet', ring1: 'Ring', ring2: 'Ring' };
+const EQ_SLOTS = ['main', 'off', 'bow', 'body', 'helm', 'cloak', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6'];
+const EQ_NAME = { main: 'Weapon', off: 'Shield', bow: 'Bow', body: 'Armor', helm: 'Helm', cloak: 'Cloak', gloves: 'Gauntlets', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring1: 'Ring', ring2: 'Ring', ring3: 'Ring', ring4: 'Ring', ring5: 'Ring', ring6: 'Ring' };
+const RING_SLOTS = ['ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6'];
 const INV_SIZE = 30;
 function newChar(cls, name) {
   const C = CLASSES[cls];
@@ -40,9 +41,12 @@ function skm(ch, id) { const s = ch.skills[id]; return s ? s.m : 0; }
 function effStat(ch, s) {
   let v = ch.stats[s] + (itemMods(ch)[s] || 0);
   const b = G.buffs.dawn; if (b) v += 10 + b.pow;
+  const bf = s === 'lck' ? G.buffs.fortune : s === 'mig' || s === 'end' ? G.buffs.vigor : s === 'spd' || s === 'acc' ? G.buffs.fleet : null; if (bf) v += 10 + bf.pow;
   if (G.buffs.feast) v += 3;
   if (ch.cond.disease) v = Math.floor(v * 0.75);
   if (ch.cond.weak && s === 'mig') v = Math.floor(v * 0.75);
+  if (ch.cond.drunk && (s === 'acc' || s === 'spd' || s === 'int' || s === 'per')) v = Math.floor(v * 0.8);
+  if (ch.cond.insane) { if (s === 'mig') v = Math.floor(v * 1.2); else if (s === 'int' || s === 'per') v = Math.floor(v * 0.5); }
   return Math.max(1, v);
 }
 function maxHP(ch) {
@@ -109,10 +113,11 @@ function recoveryTime(ch, ranged) {
 function canAct(ch) { const c = ch.cond; return ch.hp > 0 && !c.sleep && !c.para && !c.stone && !c.dead && !c.uncon; }
 function isDown(ch) { return ch.hp <= 0 || ch.cond.dead || ch.cond.uncon || ch.cond.stone; }
 function condList(ch) { return Object.keys(ch.cond).filter(k => ch.cond[k]); }
-function condWorst(ch) { const order = ['dead', 'stone', 'uncon', 'para', 'sleep', 'fear', 'curse', 'disease', 'poison', 'weak']; for (const k of order) if (ch.cond[k]) return k; return null; }
+function condWorst(ch) { const order = ['erad', 'dead', 'stone', 'uncon', 'para', 'sleep', 'insane', 'fear', 'curse', 'disease', 'poison', 'drunk', 'weak']; for (const k of order) if (ch.cond[k]) return k; return null; }
 function setCond(ch, c, dur) {
+  if (c === 'erad') { ch.hp = Math.min(ch.hp, 0); ch.cond = { dead: 1e9, erad: 1e9 }; dirty(ch); return true; }   // a body destroyed is also dead; the mark stays until the body is remade
   if (ch.cond.dead && c !== 'dead') return false;
-  ch.cond[c] = dur || 1e9; if (c === 'dead') { ch.hp = Math.min(ch.hp, 0); ch.cond = { dead: 1e9 }; }
+  ch.cond[c] = dur || 1e9; if (c === 'dead') { ch.hp = Math.min(ch.hp, 0); ch.cond = ch.cond.erad ? { dead: 1e9, erad: 1e9 } : { dead: 1e9 }; }
   dirty(ch); return true;
 }
 function cure(ch, list) { let any = false; for (const c of list) if (ch.cond[c]) { delete ch.cond[c]; any = true; } dirty(ch); return any; }
@@ -153,7 +158,7 @@ function countItem(id) { let n = 0; for (const ch of G.party.members) { for (con
 function takeItems(id, n) { n = n || 1; for (const ch of G.party.members) for (let i = 0; i < ch.inv.length && n > 0; i++) if (ch.inv[i] && ch.inv[i].id === id) { ch.inv[i] = null; n--; } return n === 0; }
 function slotFor(ch, it) {
   const d = ITEMS[it.id]; if (!d.slot) return null;
-  if (d.slot === 'ring') return !ch.eq.ring1 ? 'ring1' : !ch.eq.ring2 ? 'ring2' : 'ring1';
+  if (d.slot === 'ring') return RING_SLOTS.find(s => !ch.eq[s]) || 'ring1';
   return d.slot;
 }
 function canEquip(ch, it) {
@@ -174,7 +179,7 @@ function trainCost(ch) { return Math.round(25 * ch.level + 4 * ch.level * ch.lev
 function levelUp(ch) { ch.level++; ch.skp += 5 + Math.floor(ch.level / 10); dirty(ch); ch.hp = maxHP(ch); ch.sp = maxSP(ch); }
 function bestSkill(id) { let b = 0, who = null; const bonus = (id === 'merchant' && hired('factor')) || (id === 'perception' && hired('scout')) ? 4 : 0; if (bonus) { const r = bestSkillRaw(id); return { v: r.v + bonus, who: r.who }; } return bestSkillRaw(id); }
 function bestSkillRaw(id) { let b = 0, who = null; for (const ch of G.party.members) { if (!canAct(ch)) continue; const s = ch.skills[id]; const v = s ? s.l * s.m : 0; if (v > b) { b = v; who = ch; } } return { v: b, who }; }
-function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return selling ? 0.35 + k * 0.6 : 1.6 - k; }
+function priceMult(selling) { const b = bestSkill('merchant').v; const k = clamp(b * 0.025, 0, 0.6); return (selling ? 0.35 + k * 0.6 : 1.6 - k) * repPriceK(selling); }   // the Merchant skill, then the party's standing
 function buyPrice(it) { return Math.max(1, Math.round(itemValue(it) * priceMult(false))); }
 function sellPrice(it) { let v = itemValue(it) * priceMult(true); if (!it.idf) v *= 0.4; if (it.brk) v *= 0.3; if (ITEMS[it.id].kind === 'quest') return 0; return Math.max(1, Math.round(v)); }
 function rankName(ch) { return CLASSES[ch.cls].ranks[ch.promo]; }
@@ -190,12 +195,12 @@ function canLearnSkill(ch, id) {
   if ((id === 'light' || id === 'dark') && ch.promo < 1) return 'Requires a promotion first.';
   return null;
 }
-function canRankUp(ch, id, rank) {
+function canRankUp(ch, id, rank, guild) {   // guild: the id of the guild the teacher belongs to, if any
   const s = ch.skills[id]; if (!s) return 'Skill not known.'; if (s.m >= rank) return 'Already ' + MASTERY[s.m] + '.';
   if (s.m < rank - 1) return 'Must be ' + MASTERY[rank - 1] + ' first.';
   if (skillCap(ch.cls, id) < rank) return rankName(ch) + 's cannot become ' + MASTERY[rank] + '.';
-  if (rank === 2 && s.l < 4) return 'Needs skill 4 (has ' + s.l + ').'; if (rank === 3 && s.l < 8) return 'Needs skill 8 (has ' + s.l + ').';
-  if (rank === 3 && ch.promo < 1) return 'Needs a promotion first.';
+  const lack = teachNeeds(ch, id, rank, guild).filter(n => !n.ok);
+  if (lack.length) return 'Needs ' + lack.map(n => n.t).join(', and ') + '.';
   return null;
 }
 function hired(id) { const h = G.party && G.party.hires; return !!h && h.includes(id); }

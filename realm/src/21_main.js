@@ -22,7 +22,7 @@ function updateHover() {
   }
   if (best) { RN.hoverMon = best; return; }
   for (const o of m.objs) {
-    if (o.gone || o.k === 'stairs') continue; if (!m.seen[o.y * m.w + o.x]) continue;
+    if (o.gone || o.k === 'stairs' || o.hid || (o.k === 'door' && o.open)) continue; if (!m.seen[o.y * m.w + o.x]) continue;
     const z = tileH(m, o.x, o.y), sx = wpx(o.x, o.y) - camX, sy = wpy(o.x, o.y, z) - camY;
     if (px >= sx - 13 && px <= sx + 13 && py >= sy - 26 && py <= sy + 6) { RN.hoverObj = o; return; }
   }
@@ -46,7 +46,7 @@ function worldClick(right) {
   if (RN.hoverObj) { interact(RN.hoverObj); return; }
   const t = RN.hover; if (!t) return; const i = t.y * m.w + t.x, p = m.p[i];
   if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { if (cheb(t.x, t.y, P_.x, P_.y) <= 1) useProp(t.x, t.y); else walkTo(t.x, t.y, { prop: [t.x, t.y] }); return; }
-  if (t.x === P_.x && t.y === P_.y) { const ev = m.ev[i]; if (ev && ev.type === 'bld') openBuilding(ev.id); else if (ev && ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev && ev.type === 'exit') afterStep(); return; }
+  if (t.x === P_.x && t.y === P_.y) { const ev = m.ev[i]; if (ev && ev.type === 'bld') openBuilding(ev.id); else if (ev && ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev && ev.type === 'exit') afterStep(); else stepEvent(ev); return; }
   if (walkTo(t.x, t.y)) { addRing(t.x, t.y, m.h[i], '#b6d53c', 0.6); }
 }
 function inspectMonster(mo) {
@@ -55,9 +55,9 @@ function inspectMonster(mo) {
 }
 function interactNearby() {
   const m = G.map, P_ = G.party;
-  const o = m.objs.find(o => !o.gone && o.k !== 'loot' && o.k !== 'stairs' && cheb(o.x, o.y, P_.x, P_.y) <= 1); if (o) { interact(o); return; }
+  const o = m.objs.find(o => !o.gone && !o.hid && !o.idle && o.k !== 'loot' && o.k !== 'stairs' && cheb(o.x, o.y, P_.x, P_.y) <= 1); if (o) { interact(o); return; }
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = P_.x + dx, y = P_.y + dy; if (!inMap(m, x, y)) continue; const p = m.p[y * m.w + x]; if (p && (PROPDEF[p].harvest || p === P.FOUNTAIN || p === P.WELL)) { useProp(x, y); return; } }
-  const ev = m.ev[P_.y * m.w + P_.x]; if (ev) { if (ev.type === 'bld') openBuilding(ev.id); else if (ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev.type === 'exit') afterStep(); return; }
+  const ev = m.ev[P_.y * m.w + P_.x]; if (ev) { if (ev.type === 'bld') openBuilding(ev.id); else if (ev.type === 'enter') tryEnterDungeon(ev.id); else if (ev.type === 'exit') afterStep(); else stepEvent(ev); return; }
   log('Nothing here to use.', 'dim');
 }
 function cycleTarget() { const list = G.map.mons.filter(monVisible).sort((a, b) => dist(a.x, a.y, G.party.x, G.party.y) - dist(b.x, b.y, G.party.x, G.party.y)); if (!list.length) return; const i = G.target ? list.indexOf(G.target) : -1; G.target = list[(i + 1) % list.length]; log('Target: ' + MON[G.target.id].name + '.', 'dim'); }

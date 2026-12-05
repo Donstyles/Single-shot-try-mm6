@@ -42,7 +42,7 @@ function buildActions() {
       '<button class="btn" data-hud="quick">' + iconHTML('bolt:fire', 22) + '<span>Quick</span></button>' +
       '<button class="btn gold" data-hud="attack" id="atkbtn">' + iconHTML('sheet:2:0', 26) + '<span>Attack</span></button>';
   } else {
-    A.innerHTML = '<div id="tbflag"></div><button class="btn" data-hud="attack" id="atkbtn" data-tip="Attack with whoever is ready <kbd>Space</kbd> / <kbd>F</kbd>">' + iconHTML('sheet:2:0', 20) + 'Attack</button><button class="btn" data-hud="quick" data-tip="Cast a quick spell <kbd>Q</kbd>">' + iconHTML('bolt:fire', 20) + 'Quick</button><button class="btn" data-hud="cast" data-tip="Open the spellbook <kbd>C</kbd>">' + iconHTML('book:blue', 20) + 'Cast</button><button class="btn" data-hud="tb" id="tbbtn" data-tip="Toggle turn-based combat <kbd>Enter</kbd>">Turns</button>';
+    A.innerHTML = '<div id="tbflag"></div><button class="btn" data-hud="attack" id="atkbtn" data-tip="Attack with whoever is ready <kbd>Space</kbd> / <kbd>F</kbd>">' + iconHTML('sheet:2:0', 20) + 'Attack</button><button class="btn" data-hud="quick" data-tip="Cast a quick spell, or loose a quick-slot wand <kbd>Q</kbd>">' + iconHTML('bolt:fire', 20) + 'Quick</button><button class="btn" data-hud="cast" data-tip="Open the spellbook <kbd>C</kbd>">' + iconHTML('book:blue', 20) + 'Cast</button><button class="btn" data-hud="tb" id="tbbtn" data-tip="Toggle turn-based combat <kbd>Enter</kbd>">Turns</button>';
   }
   // holding the attack button keeps swinging, like holding Space
   const b = $('atkbtn');

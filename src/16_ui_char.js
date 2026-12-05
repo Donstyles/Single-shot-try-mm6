@@ -5,7 +5,7 @@ function usePotion(ch, it) {
     case 'pot_red': healChar(ch, p * 3); break; case 'pot_blue': ch.sp = Math.min(maxSP(ch), ch.sp + p * 2); break;
     case 'pot_yellow': cure(ch, ['weak', 'fear', 'sleep']); addBuff('quick', 240, 1); break; case 'pot_orange': cure(ch, ['poison', 'disease']); break;
     case 'pot_green': addBuff('rall', 360, p); break; case 'pot_purple': healChar(ch, p * 2); ch.sp = Math.min(maxSP(ch), ch.sp + Math.round(p * 1.5)); break;
-    case 'pot_white': cure(ch, ['weak', 'poison', 'disease', 'curse', 'sleep', 'fear', 'para', 'stone']); if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } break;
+    case 'pot_white': cure(ch, ['weak', 'poison', 'disease', 'curse', 'sleep', 'fear', 'para', 'stone', 'drunk', 'insane']); if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } break;
     default: if (d.stat) { ch.stats[d.stat] += 5; dirty(ch); log(ch.name + ' gains +5 ' + STAT_NAME[d.stat] + ' forever.', 'good'); sfx('levelup'); return true; }
   }
   log(ch.name + ' drinks the ' + d.name + '.', 'good'); sfx('drink'); return true;
@@ -36,7 +36,7 @@ function openChar(i, tab) {
     for (const s of EQ_SLOTS) h += slotHTML(c.eq[s], 'eq', s, sel && sel.src === 'eq' && sel.k === s, EQ_NAME[s]);
     h += '</div><h4>In brief</h4>' + briefHTML(c) + '</div><div><h4>Pack' + (G.pick && G.pick.type === 'item' ? ': <span class="q">' + esc(G.pick.label) + '</span>' : mix ? ': <span class="q">choose a second potion to mix</span>' : '') + '</h4><div class="slots">';
     c.inv.forEach((it, k) => { h += slotHTML(it, 'inv', k, sel && sel.src === 'inv' && sel.k === k); });
-    h += '</div><div class="detail" style="margin-top:8px">';
+    h += '</div><div class="detail fit" style="margin-top:8px">';
     const it = selItem();
     if (it) {
       const d = ITEMS[it.id]; h += '<h5>' + iconHTML(itemIcon(it), 24) + ' ' + esc(itemName(it)) + '</h5>' + itemLines(it).map(l => '<p>' + l + '</p>').join('') + '<p class="muted">Value ' + fmt(itemValue(it)) + ' gold</p><div class="row" style="margin-top:4px">';
@@ -48,6 +48,7 @@ function openChar(i, tab) {
         if (d.kind === 'scroll') h += '<button class="btn sm gold" data-a="use">Read</button>';
         if (d.kind === 'book') { const why = canLearnSpell(c, SPELLS[d.spell]); h += '<button class="btn sm gold" data-a="use"' + (why ? ' disabled data-tip="' + esc(why) + '"' : '') + '>Learn</button>'; }
         if (d.kind === 'herb') h += '<button class="btn sm gold" data-a="use">Brew</button>';
+        if (d.kind === 'wand') h += '<button class="btn sm gold" data-a="use"' + (canAct(c) && it.c > 0 ? '' : ' disabled') + ' data-tip="Loose it at the nearest foe, or at the one you have marked.">Use on a foe</button><button class="btn sm' + (c.qwand === it.id ? ' on' : '') + '" data-a="qwand" data-tip="Put this wand in ' + esc(c.name) + '’s quick slot. The Quick button (Q) then looses it instead of casting a quick spell.">' + (c.qwand === it.id ? 'In quick slot' : 'Quick slot') + '</button>';
         h += '<span class="muted small">Give:</span>' + P_.members.map((o, k) => k === who ? '' : '<button class="btn sm" data-a="give" data-v="' + k + '">' + esc(o.name) + '</button>').join('');
         if (d.kind !== 'quest') h += '<button class="btn sm" data-a="drop">Drop</button>';
       }
@@ -72,9 +73,9 @@ function openChar(i, tab) {
     return '<div class="two"><div>' + a + '</div><div>' + b + '</div></div>';
   }
   function skillsHTML(c) {
-    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. Expert needs skill 4, Master skill 8 and a promotion. Point at a skill to see who teaches its next rank; new skills are sold by shops and guilds.</p><div class="two">';
+    let h = '<p class="small muted" style="margin:0 0 6px">Skill points: <b>' + c.skp + '</b>. Raising a skill to level N costs N points. A teacher makes an Expert at skill 4, and a Master at skill 8 with a promotion and, for most crafts, 15 in the attribute the craft leans on. Teachers of a guild teach its members only. Point at a skill to see who teaches its next rank and what they ask; new skills are sold by shops and guilds.</p><div class="two">';
     const cats = Object.keys(SKILL_CATS); const half = [[cats[0], cats[1]], [cats[2], cats[3]]];
-    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; const cap = skillCap(c.cls, id); const tw = s.m < cap ? teachWhere(id, s.m + 1) : null; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[cap] + '</p>' + (tw ? '<p><b>' + MASTERY[s.m + 1] + ' is taught by ' + esc(tw) + '.</b></p>' : '') + '"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
+    for (const col of half) { h += '<div>'; for (const cat of col) { h += '<h4>' + SKILL_CATS[cat] + '</h4>'; for (const id in SKILLS) { const S = SKILLS[id]; if (S.cat !== cat) continue; const s = c.skills[id]; if (!s) continue; const cost = s.l + 1; const cap = skillCap(c.cls, id); const tw = s.m < cap ? teachWhere(id, s.m + 1) : null; h += '<div class="stat" data-tip="<h5>' + esc(S.n) + '</h5><p>' + esc(S.d) + '</p><p>Class limit: ' + MASTERY[cap] + '</p>' + (tw ? '<p><b>' + MASTERY[s.m + 1] + ' is taught by ' + esc(tw) + '.</b></p><p>They ask: ' + esc(teachNeeds(c, id, s.m + 1).map(n => n.t).join('; ')) + '; and gold.</p>' : '') + '"><span>' + S.n + ' <span class="small ' + (s.m >= 3 ? 'q' : s.m >= 2 ? 'ok' : 'muted') + '">' + MASTERY[s.m] + '</span></span><b>' + s.l + ' <button class="btn sm" data-a="skup" data-v="' + id + '"' + (c.skp < cost ? ' disabled' : '') + ' data-tip="Costs ' + cost + ' points">+</button></b></div>'; } } h += '</div>'; }
     return h + '</div>';
   }
   Object.assign(w.acts, {
@@ -82,7 +83,7 @@ function openChar(i, tab) {
     tab: v => { cur = v; render(); },
     inv: v => {
       const k = +v, it = ch().inv[k]; const now = performance.now(); const dbl = lastClick.k === 'i' + k && now - lastClick.t < 450; lastClick = { k: 'i' + k, t: now };
-      if (dbl && it && !(G.pick && G.pick.type === 'item') && mix == null) { sel = { src: 'inv', k }; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb'].includes(d.kind)) w.acts.use(); return; }
+      if (dbl && it && !(G.pick && G.pick.type === 'item') && mix == null) { sel = { src: 'inv', k }; const d = ITEMS[it.id]; if (d.slot) w.acts.equip(); else if (['potion', 'scroll', 'book', 'herb', 'wand'].includes(d.kind)) w.acts.use(); return; }
       if (G.pick && G.pick.type === 'item' && it) { const p = G.pick; G.pick = null; w.close(); p.cb(it); return; }
       if (mix != null && it && k !== mix) { const a = ch().inv[mix]; const key = [a.id, it.id].sort().join('+'); const res = POT_MIX[key]; if (!res) { log('Those do not mix into anything useful.', 'bad'); } else { ch().inv[mix] = null; ch().inv[k] = mkItem(res, { p: Math.round(((a.p || 10) + (it.p || 10)) / 2) + 4 }); ch().inv[Math.max(0, ch().inv.indexOf(null))] = mkItem('bottle'); log('Mixed a ' + ITEMS[res].name + '.', 'good'); sfx('drink'); } mix = null; sel = { src: 'inv', k }; render(); return; }
       if (!it && sel && sel.src === 'inv' && ch().inv[sel.k] && now - selT > 500) { ch().inv[k] = ch().inv[sel.k]; ch().inv[sel.k] = null; sel = { src: 'inv', k }; render(); return; }
@@ -98,6 +99,7 @@ function openChar(i, tab) {
       if (d.kind === 'potion') { if (usePotion(c, it)) { c.inv[k] = mkItem('bottle'); if (d.stat) c.inv[k] = null; sel = null; } }
       else if (d.kind === 'herb') { const p = brewHerb(c, it); if (p) { c.inv[k] = p; sel = { src: 'inv', k }; } }
       else if (d.kind === 'book') { const why = canLearnSpell(c, SPELLS[d.spell]); if (why) { log(why, 'bad'); return; } c.spells[d.spell] = 1; c.inv[k] = null; sel = null; log(c.name + ' learns ' + SPELLS[d.spell].name + '!', 'good'); sfx('levelup'); if (!c.quick && SPELLS[d.spell].tgt === 'enemy') c.quick = d.spell; }
+      else if (d.kind === 'wand') { if (!canAct(c)) { log(c.name + ' cannot act.', 'bad'); return; } closeAllWins(); c.rec = Math.min(c.rec, 0); useWand(who, it); return; }
       else if (d.kind === 'scroll') { if (!canAct(c)) { log(c.name + ' cannot act.', 'bad'); return; } closeAllWins(); c.rec = Math.min(c.rec, 0); castSpell(who, d.spell, { scroll: 1, power: it.p || 5, onCast: () => { const kk = c.inv.indexOf(it); if (kk >= 0) c.inv[kk] = null; } }); return; }
       render();
     },
@@ -108,7 +110,8 @@ function openChar(i, tab) {
     skup: v => { const c = ch(), s = c.skills[v]; if (s && c.skp >= s.l + 1) { c.skp -= s.l + 1; s.l++; dirty(c); sfx('click'); render(); } },
     school: v => { school = v; render(); },
     cast: v => { w.close(); closeAllWins(); castSpell(who, v); },
-    quick: v => { ch().quick = v; sfx('click'); render(); },
+    quick: v => { ch().quick = v; delete ch().qwand; sfx('click'); render(); },
+    qwand: () => { const c = ch(), it = selItem(); if (!it || ITEMS[it.id].kind !== 'wand') return; if (c.qwand === it.id) delete c.qwand; else c.qwand = it.id; sfx('click'); render(); },
   });
   w.o.onShow = render; render(); return w;
 }
@@ -117,9 +120,9 @@ function spellsHTML(who, school, setSchool) {
   if (!known.length) return '<p class="muted">' + esc(c.name) + ' knows no magic.</p>';
   if (!school || !c.skills[school]) { school = known[0]; if (c.quick && c.skills[SPELLS[c.quick].school]) school = SPELLS[c.quick].school; setSchool(school); }
   let h = '<div class="tabs">' + known.map(s => '<button class="btn sm' + (s === school ? ' on' : '') + '" data-a="school" data-v="' + s + '">' + iconHTML('book:' + s, 18) + SCHOOL_NAME[s] + '</button>').join('') + '</div>';
-  const sk_ = c.skills[school]; h += '<p class="small muted" style="margin:0 0 6px">' + SKILLS[school].n + ' ' + sk_.l + ' (' + MASTERY[sk_.m] + ') · Spell points ' + c.sp + ' / ' + maxSP(c) + ' · Quick spell: <b>' + (c.quick ? SPELLS[c.quick].name : 'none') + '</b></p><div class="list">';
-  for (const s of SPELL_LIST) { if (s.school !== school) continue; const k = c.spells[s.id]; const afford = c.sp >= s.cost;
-    h += '<div class="li' + (k ? '' : ' dis') + '" ' + (k ? 'data-d="cast" data-v="' + s.id + '"' : '') + ' data-tip="<h5>' + esc(s.name) + '</h5><p>' + esc(s.d) + '</p><p><i>' + MASTERY[spellRank(s)] + ' spell · ' + s.cost + ' spell points</i></p>">' + iconHTML('book:' + school, 22) + '<div class="grow"><b>' + s.name + '</b> <span class="small muted">' + (k ? s.d : 'Not learned: needs ' + MASTERY[spellRank(s)]) + '</span></div><span class="r ' + (afford ? '' : 'no') + '">' + s.cost + ' sp</span>' +
+  const sk_ = c.skills[school]; h += '<p class="small muted" style="margin:0 0 6px">' + SKILLS[school].n + ' ' + sk_.l + ' (' + MASTERY[sk_.m] + ') · Spell points ' + c.sp + ' / ' + maxSP(c) + ' · Quick ' + (c.qwand && findWand(c, c.qwand) ? 'slot: <b>' + ITEMS[c.qwand].name : 'spell: <b>' + (c.quick ? SPELLS[c.quick].name : 'none')) + '</b></p><div class="list">';
+  for (const s of SPELL_LIST) { if (s.school !== school) continue; const k = c.spells[s.id]; const cost = spellCost(c, s), afford = c.sp >= cost;
+    h += '<div class="li' + (k ? '' : ' dis') + '" ' + (k ? 'data-d="cast" data-v="' + s.id + '"' : '') + ' data-tip="<h5>' + esc(s.name) + '</h5><p>' + esc(s.d) + '</p><p><i>' + MASTERY[spellRank(s)] + ' spell · ' + cost + ' spell points' + (cost < s.cost ? ' (' + s.cost + ' for one who has not passed its rank)' : '') + '</i></p>">' + iconHTML('book:' + school, 22) + '<div class="grow"><b>' + s.name + '</b> <span class="small muted">' + (k ? s.d : 'Not learned: needs ' + MASTERY[spellRank(s)]) + '</span></div><span class="r ' + (afford ? '' : 'no') + '">' + cost + ' sp</span>' +
       (k ? '<button class="btn sm gold" data-a="cast" data-v="' + s.id + '"' + (afford && canAct(c) ? '' : ' disabled') + '>Cast</button><button class="btn sm' + (c.quick === s.id ? ' on' : '') + '" data-a="quick" data-v="' + s.id + '" data-tip="Make this the quick spell (Q)">Q</button>' : '') + '</div>'; }
   return h + '</div>';
 }
@@ -129,23 +132,24 @@ function openJournal() {
   let tab = 'active';
   const w = openWin({ title: 'Journal', cls: 'mid', key: 'j', acts: { tab: v => { tab = v; render(); } } });
   function render() {
-    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    let h = '<div class="tabs">' + [['active', 'Quests'], ['done', 'Completed'], ['standing', 'Standing'], ['notes', 'Notes'], ['beasts', 'Bestiary'], ['log', 'Messages']].map(t => '<button class="btn sm' + (tab === t[0] ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'active' || tab === 'done') {
       const want = tab === 'active' ? 1 : 2; let n = 0; h += '<div class="list">';
       for (const main of [1, 0]) for (const id in QUESTS) { const q = QUESTS[id]; if (questState(id) !== want || !!q.main !== !!main) continue; n++; const pr = want === 1 ? questProgress(id) : ''; const rdy = want === 1 && questReady(id);
         h += '<div class="li" style="cursor:default;align-items:flex-start"><div class="grow"><b class="' + (q.main ? 'q' : '') + '">' + q.name + '</b>' + (q.main ? ' <span class="small q">main quest</span>' : q.promoQ ? ' <span class="small ok">promotion</span>' : '') + '<br><span class="small">' + q.log + '</span>' + (rdy && !q.deliver ? '<br><span class="small ok">Done. Return to ' + NPCS[q.turnin || q.giver].name + '.</span>' : '') + '</div>' + (pr ? '<span class="r">' + pr + '</span>' : '') + '</div>'; }
       if (!n) h += '<p class="muted">' + (want === 1 ? 'No quests yet. Talk to people in town, and look for a gold mark over their heads.' : 'Nothing completed yet.') + '</p>'; h += '</div>';
+    } else if (tab === 'standing') { h += standingHTML();   // reputation, guild rolls, fines and bans, hirelings and their share, the bank
     } else if (tab === 'notes') {
       h += '<h4>Waystones</h4>'; let any = false; for (let i = 1; i <= 9; i++) if (G.flags['ws_ws' + i]) { any = true; h += '<p class="verse" style="font-size:15px;margin:2px">' + WAYSTONE_LINES[i - 1] + '</p>'; } if (!any) h += '<p class="muted">None read yet.</p>';
       h += '<h4>Deeds</h4><div class="stat"><span>Foes slain</span><b>' + fmt(G.stats.kills) + '</b></div><div class="stat"><span>Steps walked</span><b>' + fmt(G.stats.steps) + '</b></div><div class="stat"><span>Days abroad</span><b>' + dayOf() + '</b></div><div class="stat"><span>Gold in the bank</span><b>' + fmt(G.party.bank) + '</b></div>';
-      if (G.party.hires && G.party.hires.length) h += '<h4>Hirelings</h4>' + G.party.hires.map(id => '<div class="stat"><span>' + HIRELINGS[id].n + '</span><span class="small muted">' + HIRELINGS[id].d + '</span></div>').join('');
+      { const hs = honours(); h += '<h4>Honours</h4>' + (hs.length ? hs.map(t => '<p style="margin:2px 0">' + esc(t) + '</p>').join('') : '<p class="muted">None yet. Honours are earned by quests kept, great foes slain and ranks won.</p>') + '<div class="stat"><span>Score</span><b>' + fmt(partyScore()) + '</b></div><p class="small muted">The score counts experience earned, quests kept and great foes slain, less ten for every day abroad.</p>'; }
       h += '<h4>Towns visited</h4><p>' + (Object.keys(G.visited).map(t => TOWN_INFO[t].name).join(', ') || 'None') + '</p>';
       if (G.bounty) h += '<h4>Bounty</h4><p>' + MON[G.bounty.mon].name + ': ' + (G.bounty.done ? 'slain; claim ' + G.bounty.gold + ' gold at ' + TOWN_INFO[G.bounty.town].name : 'still at large') + '</p>';
     } else if (tab === 'beasts') {
       const ids = Object.keys(MON).filter(id => G.kills[id]).sort((a, b) => MON[a].lvl - MON[b].lvl);
       if (!ids.length) h += '<p class="muted">Nothing slain yet. Right-click a creature in the field to study it.</p>';
       h += '<div class="list">' + ids.map(id => { const d = MON[id]; const res = Object.keys(d.res).filter(k => d.res[k]).map(k => RES_NAME[k] + (d.res[k] >= 200 ? ' immune' : d.res[k] > 0 ? ' ' + d.res[k] + '%' : ' weak')).join(', ');
-        return '<div class="li" style="cursor:default"><img class="icon" src="' + monURL(d) + '" style="width:32px;height:34px"><div class="grow"><b>' + d.name + '</b> <span class="small muted">level ' + d.lvl + ' \u00b7 ' + d.hp + ' hp \u00b7 armor ' + d.ac + ' \u00b7 ' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</span>' + (res || d.fx ? '<br><span class="small">' + (res ? 'Resists: ' + res + '. ' : '') + (d.fx ? 'Touch: ' + ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[d.fx.eff] || CONDS[d.fx.eff].n.toLowerCase()) + '.' : '') + '</span>' : '') + '</div><span class="r">\u00d7' + G.kills[id] + '</span></div>'; }).join('') + '</div>';
+        return '<div class="li" style="cursor:default"><img class="icon" src="' + monURL(d) + '" style="width:32px;height:34px"><div class="grow"><b>' + d.name + '</b> <span class="small muted">level ' + d.lvl + ' \u00b7 ' + d.hp + ' hp \u00b7 armor ' + d.ac + ' \u00b7 ' + diceStr(d.dmg) + ' ' + RES_NAME[d.dtype] + (d.ranged ? ', ranged' : '') + (d.cast ? ', casts ' + RES_NAME[d.cast.elem] : '') + '</span>' + (res || d.fx ? '<br><span class="small">' + (res ? 'Resists: ' + res + '. ' : '') + (d.fx ? 'Touch: ' + [d.fx, d.fx2].filter(Boolean).map(f => ({ steal: 'steals gold', drain: 'drains magic', break: 'corrodes gear' }[f.eff] || CONDS[f.eff].n.toLowerCase())).join(', ') + '.' : '') + '</span>' : '') + '</div><span class="r">\u00d7' + G.kills[id] + '</span></div>'; }).join('') + '</div>';
     } else { h += '<div class="list small">' + (G.logHist || []).slice().reverse().map(l => '<div class="stat"><span>' + l[0] + '</span></div>').join('') + '</div>'; }
     w.set(h);
   }
@@ -154,10 +158,11 @@ function openJournal() {
 // ---- map ----
 function openMap() {
   let tab = 'area';
-  const w = openWin({ title: 'Map', cls: 'mid', key: 'm', acts: { tab: v => { tab = v; render(); } } });
+  const w = openWin({ title: 'Map', cls: 'mid', key: 'm', acts: { tab: v => { tab = v; render(); },
+    note: () => { const f = $('mapnote'); if (f && addMapNote(f.value)) { sfx('click'); render(); } }, delnote: v => { mapNotes(G.map.id).splice(+v, 1); render(); } } });
   function render() {
     const m = G.map; let h = '<div class="tabs"><button class="btn sm' + (tab === 'area' ? ' on' : '') + '" data-a="tab" data-v="area">' + esc(m.name) + '</button><button class="btn sm' + (tab === 'world' ? ' on' : '') + '" data-a="tab" data-v="world">The Realm</button></div>';
-    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up.</p>';
+    if (tab === 'area') h += '<canvas id="bigmap" style="width:100%;image-rendering:pixelated;background:#18141c;border:2px solid var(--ink)"></canvas><p class="small muted">Unexplored ground stays dark. Yellow marks are doors; cyan are people; white is your party. North is up.</p>' + notesHTML(m);
     else {
       h += '<div style="position:relative;height:340px;background:#18141c;border:2px solid var(--ink);overflow:hidden;font-size:15px;line-height:1">';
       const cur = m.outdoor ? m.id : DUNGEONS[m.id].out.map;
@@ -175,10 +180,11 @@ function openMap() {
       x.font = '400 ' + Math.max(16, SC * 5) + 'px "Jersey 15", monospace'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#18141c';
       const lab = (t, xx, yy, col) => { const p = pt(xx, yy); x.strokeText(t, p[0], p[1] - 6); x.fillStyle = col; x.fillText(t, p[0], p[1] - 6); };
       for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; const p = pt(ob.x, ob.y); x.fillStyle = ob.npc ? '#8aebf1' : ob.k === 'chest' && !ob.open ? '#f4b41b' : ob.k === 'obelisk' ? '#ffffff' : null; if (x.fillStyle && (ob.npc || ob.k === 'chest' || ob.k === 'obelisk')) x.fillRect(p[0] - 2, p[1] - 2, 4, 4); }
-      for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; if (ob.k === 'obelisk') lab('Waystone', ob.x, ob.y, '#ffffff'); else if (ob.k === 'altar') lab('Altar', ob.x, ob.y, '#fff275'); else if (ob.k === 'stairs') lab('Way out', ob.x, ob.y, '#ffffff'); else if (ob.k === 'font' && !ob.used) lab('Font', ob.x, ob.y, '#8aebf1'); }
+      for (const ob of m.objs) { if (ob.gone || !m.seen[ob.y * m.w + ob.x]) continue; if (ob.k === 'obelisk') lab('Waystone', ob.x, ob.y, '#ffffff'); else if (ob.k === 'altar') lab('Altar', ob.x, ob.y, '#fff275'); else if (ob.k === 'stairs') lab('Way out', ob.x, ob.y, '#ffffff'); else if (ob.k === 'font' && !ob.used) lab('Font', ob.x, ob.y, '#8aebf1'); else if (ob.mapLab) lab(ob.mapLab, ob.x, ob.y, ob.dot || '#ffffff'); }
       for (const t of m.towns || []) if (m.seen[t.y * m.w + t.x]) lab(t.name, t.x, t.y - 8, '#ffd776');
       if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && m.seen[m.gates[d][1] * m.w + m.gates[d][0]]) lab('to ' + regionNeighbor(REGIONS[m.id], d).name, clamp(m.gates[d][0], 6, m.w - 7), clamp(m.gates[d][1], 6, m.d - 7), '#b9c8ff');
       for (const k in m.ev) { const e = m.ev[k]; if (e.type === 'enter' && m.seen[k]) lab(DUNGEONS[e.id].name, k % m.w, (k / m.w) | 0, '#ff9a8a'); }
+      mapNotes(m.id).forEach((n, k) => { const q = pt(n.x, n.y); x.fillStyle = '#18141c'; x.fillRect(q[0] - 4, q[1] - 4, 8, 8); x.fillStyle = '#e9a6f0'; x.fillRect(q[0] - 3, q[1] - 3, 6, 6); lab(String(k + 1), n.x, n.y, '#e9a6f0'); });
       const p = pt(G.party.x, G.party.y); x.fillStyle = '#18141c'; x.fillRect(p[0] - 4, p[1] - 4, 8, 8); x.fillStyle = '#fff'; x.fillRect(p[0] - 3, p[1] - 3, 6, 6);
     }
   }
@@ -212,5 +218,5 @@ function openMenu() {
   render();
 }
 function helpHTML() {
-  return '<div class="small" style="line-height:1.45">' + (IS_TOUCH ? '<p><b>Touch.</b> Tap the ground to walk there, or steer with the stick. Tap a door, person, chest or bush to use it. Tap a monster to attack it; hold <b>Attack</b> to keep fighting. <b>Quick</b> casts a quick spell, <b>Cast</b> opens the spellbook, <b>Target</b> picks the next foe, <b>Use</b> works whatever is beside you, <b>Turns</b> stops the clock. Long-press a monster to study it, long-press anything else for its description.</p>' : '') + '<p><b>Move.</b> Click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight.</b> <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based.</b> <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party.</b> <kbd>1</kbd>–<kbd>4</kbd> select a hero (click the portrait again for the sheet). <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you.</p><p><b>Grow.</b> Earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive.</b> Temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p></div>';
+  return '<div class="small" style="line-height:1.45">' + (IS_TOUCH ? '<p><b>Touch.</b> Tap the ground to walk there, or steer with the stick. Tap a door, person, chest or bush to use it. Tap a monster to attack it; hold <b>Attack</b> to keep fighting. <b>Quick</b> casts a quick spell, <b>Cast</b> opens the spellbook, <b>Target</b> picks the next foe, <b>Use</b> works whatever is beside you, <b>Turns</b> stops the clock. Long-press a monster to study it, long-press anything else for its description.</p>' : '') + '<p><b>Move.</b> Click the ground, or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows. Walk into doors, people and chests to use them.</p><p><b>Fight.</b> <kbd>Space</kbd> or <kbd>F</kbd> attacks with whoever is ready (hold it down). Click a monster to target it. Heroes next to a foe swing; others shoot if they carry a bow. <kbd>Q</kbd> casts the quick spell, <kbd>C</kbd> opens the spellbook, <kbd>Tab</kbd> changes target.</p><p><b>Turn-based.</b> <kbd>Enter</kbd> stops the clock. Time only moves when you act or step. <kbd>Space</kbd> with no target passes the turn.</p><p><b>Party.</b> <kbd>1</kbd>–<kbd>4</kbd> select a hero (click the portrait again for the sheet). <kbd>I</kbd> inventory, <kbd>B</kbd> spells, <kbd>J</kbd> journal, <kbd>M</kbd> map, <kbd>R</kbd> rest, <kbd>E</kbd> use what is next to you.</p><p><b>Grow.</b> Earn experience, then pay a training yard to gain the level. Spend skill points on the Skills tab. Teachers in towns grant Expert and Master rank. Promotion quests unlock the best of each class.</p><p><b>Survive.</b> Temples heal and raise the dead, taverns sell food and beds, banks keep gold safe if the whole party falls.</p><p><b>Towns.</b> Shops, guilds, banks and halls keep hours and close at night; temples never close, and a tavern always has a bed. A guild of magic sells its books to members only. Coaches and ships leave on set days of the week. Your standing with people (Journal, Standing) moves prices up or down.</p></div>';
 }

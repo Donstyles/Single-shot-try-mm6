@@ -60,7 +60,7 @@ function syncUnits() {
     u.fz = m.h[u.fy * w + u.fx] + 1; u.z = m.h[u.y * w + u.x] + 1; U.push(u);
   }
   for (const o of m.objs) {
-    if (o.gone || o.built) continue; if (Math.abs(o.x - lx) + Math.abs(o.y - ly) > far * 2) continue; if (indoor && !m.vista && !m.seen[o.y * w + o.x]) continue;
+    if (o.gone || o.built || o.nodraw) continue; if (Math.abs(o.x - lx) + Math.abs(o.y - ly) > far * 2) continue; if (indoor && !m.vista && !m.seen[o.y * w + o.x]) continue;
     const u = o._u || (o._u = { kind: 'obj', o, t: 0, k: 1 }); u.x = u.fx = o.x; u.y = u.fy = o.y; u.z = u.fz = m.h[o.y * w + o.x] + 1; U.push(u);
   }
   for (const u of RN.props) { if (Math.abs(u.x - lx) + Math.abs(u.y - ly) > far * 2) continue; if (!m.p[u.i]) continue; if (indoor && !m.vista && !m.seen[u.i]) continue; U.push(u); }
@@ -130,6 +130,7 @@ function drawUnit(ctx, u, fx, fy) {
       let spr = WSPR[o.spr]; if (o.k === 'chest' && o.open) spr = WSPR.chestopen;
       if (o.k === 'gate') return;   // the bars are blocks of the map
       if (o.k === 'loot') { ctx.drawImage(iconCanvas(o.icon || 'gem:brown'), 0, 0, 8, 8, fx - 8, fy - 12 + Math.round(Math.sin(time * 3 + o.x) * 2), 16, 16); return; }
+      if (drawThing(ctx, o, fx, fy, time)) return;   // stairs between levels, teleporters, pedestals, levers
       if (!spr) return;
       if (RN.hoverObj === o) { ctx.globalAlpha = 0.6; ctx.drawImage(IMG.marks, 16, 0, 16, 7, fx - 16, fy - 8, 32, 14); ctx.globalAlpha = 1; }
       if (o.k === 'bell') { const sw = G.flags['kill_' + DUNGEONS[m.id].boss] ? 0 : Math.round(Math.sin(time * 1.3) * 3); ctx.drawImage(spr, 0, 0, 16, 17, fx - 32 + sw, fy - 58, 64, 68); return; }
@@ -238,7 +239,7 @@ function drawOverlay(dt, camX, camY) {
   };
   const m = G.map;
   if (RN.hoverMon && RN.hoverMon.hp > 0) { const mo = RN.hoverMon, md = MON[mo.id], sc = md.scale || 1; label(md.name + ' · lvl ' + md.lvl, mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + (md.fly ? 1 : 0), '#ffb4a0', md.crit ? CRIT[md.crit].fy * sc * 0.85 + 12 : 26 * sc + 12); }
-  if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', ob.built ? 96 : 46); }
+  if (RN.hoverObj) { const ob = RN.hoverObj; const nm = objName(ob); if (nm) label(nm, ob.x, ob.y, tileH(m, ob.x, ob.y), '#fff275', ob.lh || (ob.built ? 96 : 46)); }
   if (RN.hoverLabel) { const hl = RN.hoverLabel; label(hl.t, hl.x, hl.y, hl.z, '#fff275', 40); }
 }
 function updateFX(dt) {
@@ -255,11 +256,11 @@ function drawMinimap() {
   for (let y = py - R; y <= py + R; y++) for (let x = px - R; x <= px + R; x++) {
     if (!inMap(m, x, y)) continue; const i = y * m.w + x; if (!m.seen[i] || !m.t[i]) continue;
     const u = (x - px) - (y - py), v = (x - px) + (y - py); const sx = W / 2 + u * 2, sy = H / 2 + v; if (sx < -4 || sy < -2 || sx >= W || sy >= H) continue;
-    let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; else if (m.ev[i] && (m.ev[i].type === 'bld' || m.ev[i].type === 'enter' || m.ev[i].type === 'exit')) col = '#fff275';
+    let col = TILEDEF[m.t[i]].col; if (m.s[i]) col = m.outdoor ? '#d8c8a0' : '#3c3848'; else if (m.lb && m.lb[i]) col = '#c08040'; else if (m.ev[i] && (m.ev[i].type === 'bld' || m.ev[i].type === 'enter' || m.ev[i].type === 'exit')) col = '#fff275';
     ctx.fillStyle = col; ctx.fillRect(sx, sy, 4, 2);
   }
   const dot = (x, y, col, s) => { const u = (x - px) - (y - py), v = (x - px) + (y - py); ctx.fillStyle = col; ctx.fillRect(Math.round(W / 2 + u * 2 + 2) - (s >> 1), Math.round(H / 2 + v + 1) - (s >> 1), s, s); };
-  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.k === 'keeper') continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); else if (o.k === 'font' && !o.used) dot(o.x, o.y, '#8aebf1', 3); }
+  for (const o of m.objs) { if (o.gone || !m.seen[o.y * m.w + o.x]) continue; if (o.k === 'keeper') continue; if (o.row != null) dot(o.x, o.y, '#8aebf1', 3); else if (o.k === 'chest' && !o.open) dot(o.x, o.y, '#f4b41b', 3); else if (o.k === 'stairs' || o.k === 'obelisk') dot(o.x, o.y, '#ffffff', 4); else if (o.k === 'font' && !o.used) dot(o.x, o.y, '#8aebf1', 3); else if (o.dot) dot(o.x, o.y, o.dot, o.k === 'stair' ? 4 : 3); }
   const eye = partyBuff('eye');
   for (const mo of m.mons) { if (mo.hp <= 0) continue; const d = cheb(mo.x, mo.y, px, py); if (d > (eye ? 20 : 11)) continue; if (!m.outdoor && !eye && !m.vis[mo.y * m.w + mo.x]) continue; dot(mo.x, mo.y, mo.state === 'hunt' ? '#ff3a2a' : '#f08a7a', 3); }
   dot(px, py, '#18141c', 6); dot(px, py, '#ffffff', 4);

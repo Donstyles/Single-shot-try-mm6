@@ -85,7 +85,7 @@ function doRanged(i, mo) {
 }
 // ---- projectiles ----
 function launch(p) {
-  const m = G.map; p.sx = p.x; p.sy = p.y; p.z0 = tileH(m, p.x, p.y) + 1; p.t = -(p.delay || 0);
+  const m = G.map; p.sx = p.x; p.sy = p.y; p.z0 = tileH(m, p.x, p.y) + 1 + (p.high || 0); p.t = -(p.delay || 0);
   const hv = p.hero != null ? G.party.vis[p.hero] : null;
   const tx = p.mon ? p.mon.vx : hv ? hv.x : p.tx, ty = p.mon ? p.mon.vy : hv ? hv.y : p.ty; const dd = dist(p.x, p.y, tx, ty); p.dur = Math.max(0.08, (isFinite(dd) ? dd : 1) / (p.speed || 12)); p.k = 0; p.z = p.z0; p.dx = 0; p.dy = 0;
   FX.projs.push(p);
@@ -112,7 +112,7 @@ function damageMonster(mo, dmg, el, crit) {
   dmg = dmg * (1 - res / 100); if (mo.hex > 0) dmg *= 1.5;
   if (G.opts.diff === 0) dmg *= 1.25;
   dmg = Math.max(1, Math.round(dmg));
-  mo.hp -= dmg; mo.flash = 0.12; mo.sleep = 0;
+  mo.hp -= dmg; mo.flash = 0.12; mo.sleep = 0; if (G.buffs.unseen && !THRALL.on) endUnseen();
   if (mo.state !== 'hunt') { mo.state = 'hunt'; mo.alertT = 0.8; }
   addFloat(mo.vx, mo.vy, z, (crit ? '★' : '') + dmg, ELEM_COL[el] || '#fff', crit);
   addParts(mo.vx, mo.vy, z - 1, 4 + Math.min(8, dmg >> 2), el === 'phys' ? ['#e6482e', '#a93b3b'] : ELEM_COL[el], { sp: 26 });
@@ -132,14 +132,15 @@ function killMonster(mo) {
   const md = MON[mo.id], m = G.map, P_ = G.party;
   mo.hp = 0; mo.dieT = 0.4; if (m.occ[mo.y * m.w + mo.x] > 0) m.occ[mo.y * m.w + mo.x] = 0;
   if (G.target === mo) G.target = null;
+  if (md.watch) watchFell(mo);
   giveXP(md.xp);
   let gold = md.gold[1] ? rndr(md.gold[0], md.gold[1]) : 0; if (md.boss) gold *= 8;
   const items = [];
   const per = bestSkill('perception').v;
   if (chance(md.drop + per)) items.push(genItem(md.tl));
   if (md.boss) { items.push(genItem(md.tl + 1)); const dd = DUNGEONS[m.id]; if (dd && dd.boss === mo.id) for (const id of dd.bossDrop || []) items.push(mkItem(id)); }
-  if (gold) { P_.gold += gold; }
-  log(md.name + ' dies.' + (gold ? ' +' + gold + ' gold' : '') + ' +' + md.xp + ' xp', md.boss ? 'quest' : 'kill');
+  const cut = gold ? findGold(gold) : 0;
+  log(md.name + ' dies.' + (gold ? ' +' + gold + ' gold' + cutNote(cut) : '') + ' +' + md.xp + ' xp', md.boss ? 'quest' : 'kill');
   if (items.length) dropLoot(mo.x, mo.y, items, 0);
   addParts(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy), md.boss ? 40 : 12, ['#cfc6b8', '#7d7071', '#e6482e'], { sp: 35, life: 0.7 });
   sfx(md.boss ? 'bossdie' : 'die'); if (md.boss) { RN.shake = 5; RN.flash = 0.5; RN.flashCol = '#fff'; }
@@ -152,25 +153,27 @@ function monStep(mo, nx, ny) {
   const m = G.map; m.occ[mo.y * m.w + mo.x] = 0; mo.mv = { fx: mo.x, fy: mo.y, t: 0 }; mo.face = facingFrom(nx - mo.x, ny - mo.y, mo.face);
   mo.x = nx; mo.y = ny; m.occ[ny * m.w + nx] = m.mons.indexOf(mo) + 1;
 }
-function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && !(m.safe && m.safe[ny * m.w + nx]) && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
+function monFreeStep(m, mo, nx, ny, fly) { return inMap(m, nx, ny) && !m.occ[ny * m.w + nx] && !(m.safe && m.safe[ny * m.w + nx] && !MON[mo.id].watch) && (fly ? (m.t[ny * m.w + nx] && !m.s[ny * m.w + nx] && !(m.p[ny * m.w + nx] && PROPDEF[m.p[ny * m.w + nx]].tall)) : stepOK(m, mo.x, mo.y, nx, ny)); }
 function updateMonsters(dt) {
   const m = G.map, P_ = G.party, w = m.w;
   for (let idx = 0; idx < m.mons.length; idx++) {
     const mo = m.mons[idx]; const md = MON[mo.id];
     if (mo.dieT || mo.gone || mo.hp <= 0) continue;
     if (mo.hex > 0) mo.hex -= dt; if (mo.fear > 0) mo.fear -= dt;
-    if (mo.poison > 0) { mo.poison -= dt; mo.pt = (mo.pt || 0) + dt; if (mo.pt >= 1) { mo.pt = 0; damageMonster(mo, mo.poisonP || 1, 'poison'); if (mo.hp <= 0) continue; } }
+    if (mo.poison > 0) { mo.poison -= dt; mo.pt = (mo.pt || 0) + dt; if (mo.pt >= 1) { mo.pt = 0; damageMonster(mo, mo.poisonP || 1, mo.dotEl || 'poison'); if (mo.hp <= 0) continue; } }
+    if (mo.shrink > 0) mo.shrink -= dt;
     if (mo.stone > 0) { mo.stone -= dt; continue; } if (mo.para > 0) { mo.para -= dt; continue; } if (mo.sleep > 0) { mo.sleep -= dt; continue; }
     let sdt = dt; if (mo.slow > 0) { mo.slow -= dt; sdt *= 0.5; }
     if (mo.rec > 0) mo.rec -= sdt;
     if (mo.mv) { mo.mv.t += sdt * md.spd; const k = Math.min(1, mo.mv.t); mo.vx = lerp(mo.mv.fx, mo.x, k); mo.vy = lerp(mo.mv.fy, mo.y, k); if (k >= 1) mo.mv = null; else continue; }
+    if (mo.charm > 0) { mo.charm -= dt; if (mo.charm <= 0) { mo.state = 'hunt'; mo.alertT = 0.8; } else { thrallAct(mo, md); continue; } }
     const dP = cheb(mo.x, mo.y, P_.x, P_.y);
     if (dP > 30) continue;
-    if (m.safe && m.safe[P_.y * w + P_.x]) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
+    if (m.safe && m.safe[P_.y * w + P_.x] && !md.watch) { if (mo.state === 'hunt' && !inMelee(mo)) { mo.state = 'idle'; mo.home = [mo.x, mo.y]; } if (mo.state === 'idle') { continue; } }
     // on the stair, foes that must walk to reach you only stir once there is a way to you; archers and the winged need none
     const afar = m.tall && !md.ranged && !md.cast && !md.fly && !md.boss && FLOW[mo.y * w + mo.x] < 0;
     if (mo.state === 'idle') {
-      if (!afar && dP <= md.sight && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
+      if (!afar && dP <= md.sight && !(G.buffs.unseen && dP > 1) && (m.outdoor ? los(m, mo.x, mo.y, P_.x, P_.y) || dP <= 4 : (m.vis[mo.y * w + mo.x] && los(m, mo.x, mo.y, P_.x, P_.y)))) {
         mo.state = 'hunt'; mo.alertT = 0.8; if (dP <= 9) sfx('alert');
         if (md.boss && !mo.intro) { mo.intro = 1; banner(md.name, 'Level ' + md.lvl + ' \u00b7 ' + (md.undead ? 'undead lord' : 'great foe')); sfx('bossdie'); RN.shake = 2; }
         hint('fight', IS_TOUCH ? 'Enemies! Hold <b>Attack</b> to fight with whoever is ready, tap <b>Quick</b> for a quick spell. <b>Turns</b> stops the clock for turn-based fighting.' : 'Enemies! Hold <kbd>Space</kbd> (or <kbd>F</kbd>) to attack with whoever is ready, <kbd>Q</kbd> for a quick spell. <kbd>Enter</kbd> stops the clock for turn-based fighting.');
@@ -223,9 +226,12 @@ function updateMonsters(dt) {
 }
 function pickVictim() { const c = []; G.party.members.forEach((ch, i) => { if (ch.hp > 0 && !ch.cond.dead && !ch.cond.stone) { c.push(i); const b = ch.eq.body && ITEMS[ch.eq.body.id]; if (ch.eq.off || (b && b.skill !== 'leather')) c.push(i); } }); return c.length ? pick(c) : -1; }
 function monHitChance(md, ch) { return (5 + 2 * md.lvl) / (10 + 2 * md.lvl + armorClass(ch)); }
-function applyFx(md, ch, idx) {
-  const fx = md.fx; if (!fx || !chance(fx.ch - statBonus(effStat(ch, 'lck')) * 3)) return;
+function applyFx(md, ch, idx) { applyFx1(md, md.fx, ch, idx); if (md.fx2 && ch.hp > 0 && !ch.cond.dead) applyFx1(md, md.fx2, ch, idx); }
+function applyFx1(md, fx, ch, idx) {
+  if (!fx || !chance(fx.ch - statBonus(effStat(ch, 'lck')) * 3)) return;
   const e = fx.eff, P_ = G.party;
+  if (e === 'fear' && ch.cond.drunk) return;   // drink makes a poor judge of danger
+  if (e === 'erad') { if (resistOf(ch, 'magic') > rnd(80) + 20) return; setCond(ch, 'erad'); log(ch.name + ' is eradicated! Nothing is left but ash.', 'bad'); sfx('death'); addFloat(P_.vis[idx].x, P_.vis[idx].y, heroZ(P_.vis[idx]) + 2, CONDS.erad.n, '#ff6a5a', 1); hint('erad', 'An eradicated hero has no body to raise. Only the greatest rite of a temple restores them, or the spells Call Back the Soul and Intercession.'); return; }
   if (e === 'steal') { const g = Math.min(P_.gold, Math.round(P_.gold * 0.06) + md.lvl * 3); if (g > 0) { P_.gold -= g; log(md.name + ' steals ' + g + ' gold!', 'bad'); } return; }
   if (e === 'drain') { if (ch.sp > 0) { ch.sp = Math.floor(ch.sp * 0.6); log(ch.name + '’s magic is drained!', 'bad'); } return; }
   if (e === 'break') { const sl = EQ_SLOTS.filter(s => ch.eq[s] && !ch.eq[s].brk && !ITEMS[ch.eq[s].id].art); if (sl.length) { const it = ch.eq[pick(sl)]; it.brk = 1; dirty(ch); log(ch.name + '’s ' + itemName(it, true) + ' is corroded and breaks!', 'bad'); } return; }
@@ -246,7 +252,7 @@ function monResolve(mo, md, i, dmgDice, el, melee, mult) {
   const P_ = G.party, ch = P_.members[i], v = P_.vis[i];
   if (ch.cond.dead) return;
   if (melee || el === 'phys') { if (Math.random() > monHitChance(md, ch) && canAct(ch)) { addFloat(v.x, v.y, heroZ(v) + 1, 'miss', '#a0938e'); sfx('miss'); return; } }
-  const dealt = damageChar(ch, Math.max(1, Math.round(dice(dmgDice) * (mult || 1))), el);
+  const dealt = damageChar(ch, Math.max(1, Math.round(dice(dmgDice) * (mult || 1) * (mo.shrink > 0 ? 0.5 : 1))), el);
   v.flash = 0.14; addFloat(v.x, v.y, heroZ(v) + 1, '-' + dealt, '#ff6a5a'); sfx('hurt'); log(md.name + (melee ? ' hits ' : el === 'phys' ? ' shoots ' : ' blasts ') + ch.name + ' for ' + dealt + '.', 'hurt'); if (dealt > maxHP(ch) * 0.25) RN.shake = Math.max(RN.shake, 2);
   if (melee && G.buffs.thorns && mo.hp > 0) damageMonster(mo, Math.max(1, Math.round(G.buffs.thorns.pow)), 'dark');
   if (ch.hp > 0) applyFx(md, ch, i);
@@ -274,12 +280,13 @@ function monsInRadius(x, y, r) { return G.map.mons.filter(mo => mo.hp > 0 && dis
 function applyRider(mo, r, pw) {
   if (!r || mo.hp <= 0) return; const md = MON[mo.id];
   let ch = r.ch == null ? clamp(65 + pw.p * 4 - md.lvl * 2, 15, 95) : r.ch; if (md.boss) ch *= 0.5;
-  if ((r.eff === 'sleep' || r.eff === 'fear') && md.undead && !r.undead) return false;
+  if ((r.eff === 'sleep' || r.eff === 'fear' || r.eff === 'charm') && md.undead && !r.undead) return false;
+  if (r.eff === 'charm' && md.boss) { addFloat(mo.vx, mo.vy, tileH(G.map, mo.vx, mo.vy) + 2, 'unmoved', '#a0938e'); return false; }
   if (!chance(ch)) { addFloat(mo.vx, mo.vy, tileH(G.map, mo.vx, mo.vy) + 2, 'resists', '#a0938e'); return false; }
   let dur = r.dur * (1 + pw.p / 10) * (md.boss ? 0.35 : 1);
-  if (r.eff === 'poison') { mo.poison = dur; mo.poisonP = 1 + Math.floor(pw.p / 2); } else mo[r.eff] = Math.max(mo[r.eff] || 0, dur);
-  if (mo.state !== 'hunt' && r.eff !== 'sleep') mo.state = 'hunt';
-  addFloat(mo.vx, mo.vy, tileH(G.map, mo.vx, mo.vy) + 2, { slow: 'slowed', para: 'held', sleep: 'asleep', fear: 'flees', hex: 'hexed', poison: 'poisoned' }[r.eff] || r.eff, '#fff275');
+  if (r.eff === 'poison' || r.eff === 'burn') { mo.poison = dur; mo.poisonP = 1 + Math.floor(pw.p / 2); mo.dotEl = r.eff === 'burn' ? 'fire' : 'poison'; } else mo[r.eff] = Math.max(mo[r.eff] || 0, dur);
+  if (mo.state !== 'hunt' && r.eff !== 'sleep' && r.eff !== 'charm') mo.state = 'hunt';
+  addFloat(mo.vx, mo.vy, tileH(G.map, mo.vx, mo.vy) + 2, { slow: 'slowed', para: 'held', sleep: 'asleep', fear: 'flees', hex: 'hexed', poison: 'poisoned', burn: 'burning', stone: 'stone', shrink: 'diminished', charm: 'beguiled' }[r.eff] || r.eff, '#fff275');
   return true;
 }
 function castFail(msg) { log(msg, 'dim'); sfx('locked'); return false; }
@@ -288,16 +295,18 @@ function castSpell(i, id, o) {
   if (!s) return false;
   if (!canAct(ch)) return castFail(ch.name + ' cannot act.');
   if (ch.rec > 0) return castFail(ch.name + ' is not ready yet.');
-  if (!o.scroll) { if (!ch.spells[id]) return castFail(ch.name + ' does not know ' + s.name + '.'); if (ch.sp < s.cost) return castFail('Not enough spell points for ' + s.name + '.'); }
+  if (!o.scroll) { if (!ch.spells[id]) return castFail(ch.name + ' does not know ' + s.name + '.'); if (ch.sp < spellCost(ch, s)) return castFail('Not enough spell points for ' + s.name + '.'); }
   if (s.outdoor && !m.outdoor) return castFail(s.name + ' needs open sky.');
+  if (s.day && (hourOf() < 6 || hourOf() >= 20)) return castFail(s.name + ' needs the sun in the sky.');
   const pw = spellPower(ch, s, o); const col = ELEM_COL[s.elem] || ELEM_COL[{ fire: 'fire', air: 'shock', water: 'cold', earth: 'poison', spirit: 'light', mind: 'magic', body: 'heal', light: 'light', dark: 'dark' }[s.school]];
   let mo = null;
   if (s.tgt === 'enemy') { mo = o.target && o.target.hp > 0 ? o.target : nearestTarget(); if (!mo || !monVisible(mo)) return castFail('No enemy in sight.'); G.target = mo; if (s.undeadOnly && !MON[mo.id].undead) return castFail(s.name + ' only affects the undead.'); }
   if (s.tgt === 'ally' && o.ally == null) { startPick({ type: 'ally', label: s.name + ': choose a companion (1–4 or click a portrait)', cb: a => castSpell(i, id, Object.assign({}, o, { ally: a })) }); return 'pick'; }
   if (s.tgt === 'tile' && !o.tile) { startPick({ type: 'tile', label: s.name + ': choose a spot', cb: t => castSpell(i, id, Object.assign({}, o, { tile: t })) }); return 'pick'; }
   if (s.tgt === 'item' && !o.item) { startPick({ type: 'item', label: s.name + ': choose an item in ' + ch.name + '’s pack', who: i, cb: it => castSpell(i, id, Object.assign({}, o, { item: it })) }); return 'pick'; }
-  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= s.cost; ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; heroAct(v, 'release'); addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
+  const pay = () => { P_.lastCaster = i; if (!o.scroll) ch.sp -= spellCost(ch, s); ch.rec = 1.7 * (pw.m >= 3 ? 0.75 : pw.m >= 2 ? 0.9 : 1) * (G.buffs.haste ? 0.67 : 1); v.atk = 0.28; v.adx = 0; v.ady = -0.4; v.ranged = true; heroAct(v, 'release'); addParts(v.x, v.y, heroZ(v) + 1, 8, col, { rise: 25, g: -15, sp: 12 }); uiDirty = true; selectNextReady(); if (o.onCast) o.onCast(); };
   if (ch.cond.curse && chance(35)) { pay(); log(ch.name + '’s spell fails under the curse!', 'bad'); sfx('fizzle'); return true; }
+  if (ch.cond.insane && !o.scroll && chance(33)) { pay(); log(ch.name + '’s spell goes astray. Their mind will not hold it.', 'bad'); sfx('fizzle'); return true; }
   const hz = heroZ(v);
   const K = s.kind;
   if (K === 'bolt') {
@@ -312,13 +321,17 @@ function castSpell(i, id, o) {
     pay(); sfx('cast_' + s.elem);
     launch({ x: v.x, y: v.y, mon: mo, col, col2: '#fff', trail: col, glow: 1, size: 3, speed: 12, onHit: (tx, ty) => { burst(tx, ty, s.rad, s, pw, col); } });
   } else if (K === 'nova') { pay(); burst(P_.x, P_.y, s.rad, s, pw, col); }
+  else if (K === 'rain') {
+    pay(); sfx('cast_' + s.elem); const cx = mo.x, cy = mo.y;
+    for (let k = 0; k < s.n; k++) { const a = Math.random() * 6.283, r = k ? Math.random() * s.spread : 0, tx = cx + Math.cos(a) * r, ty = cy + Math.sin(a) * r; launch({ x: tx - 1.5, y: ty - 1.5, high: 24, tx, ty, col, col2: '#fff', trail: col, glow: 1, size: 4, speed: 3.2, delay: k * 0.22, onHit: () => burst(tx, ty, s.rad, s, pw, col) }); }
+  }
   else if (K === 'all') {
     const tg = G.map.mons.filter(monVisible); if (!tg.length) return castFail('No enemy in sight.');
     pay(); sfx('boom'); RN.flash = 0.4; RN.flashCol = col; RN.shake = 3;
     for (const t of tg) { addParts(t.vx, t.vy, tileH(m, t.vx, t.vy) + 1, 10, col, { sp: 30 }); damageMonster(t, spellDmg(s, pw), s.elem); }
     if (s.selfDmg) for (const c of P_.members) if (c.hp > 0) damageChar(c, Math.ceil(maxHP(c) * s.selfDmg), 'dark');
   } else if (K === 'buff') {
-    pay(); sfx('buff'); const mins = (s.buff === 'aegis' ? 30 : 180) + 3 * s.dur * pw.p * pw.m;
+    pay(); sfx('buff'); const mins = (s.base0 || (s.buff === 'aegis' ? 30 : 180)) + 3 * s.dur * pw.p * pw.m;
     addBuff(s.buff, mins, s.pow ? s.pow * pw.p : pw.p); for (const hv of P_.vis) addParts(hv.x, hv.y, heroZ(hv) + 1, 6, col, { rise: 22, g: -12, sp: 10 });
     log(ch.name + ' casts ' + s.name + '.', 'spell');
   } else if (K === 'heal') {
@@ -329,6 +342,7 @@ function castSpell(i, id, o) {
     const c = P_.members[o.ally]; pay(); sfx('heal'); const hv = P_.vis[o.ally];
     if (cure(c, s.cures)) { log(c.name + ' is cured.', 'good'); addParts(hv.x, hv.y, heroZ(hv) + 1, 12, '#fff275', { rise: 25, g: -15 }); } else log('Nothing to cure.', 'dim');
   } else if (K === 'debuff') {
+    if (s.mindOnly && MON[mo.id].undead) return castFail('The dead have no mind to turn.');
     pay(); sfx('cast_magic'); addParts(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + 1, 10, col, { sp: 20 }); applyRider(mo, { eff: s.eff, dur: s.dur }, pw);
   } else if (K === 'massdebuff') {
     const tg = monsInRadius(P_.x, P_.y, s.rad).filter(t => monVisible(t) && (!s.undeadOnly || MON[t.id].undead)); if (!tg.length) return castFail('Nothing here to affect.');
@@ -346,6 +360,7 @@ function burst(x, y, rad, s, pw, col) {
 }
 function castSpecial(i, s, pw, o, mo, pay) {
   const P_ = G.party, ch = P_.members[i], m = G.map;
+  if (CAST[s.sp]) return CAST[s.sp](i, s, pw, o, mo, pay);
   switch (s.sp) {
     case 'blink': {
       const t = o.tile, maxd = 4 + Math.floor(pw.p / 2);
@@ -363,12 +378,12 @@ function castSpecial(i, s, pw, o, mo, pay) {
     case 'waygate': {
       if (anyHostileNear(10)) return castFail('Not with enemies so near.');
       const towns = Object.keys(G.visited).filter(t => TOWN_INFO[t]); if (!towns.length) return castFail('You have no town to return to.');
-      chooseBox('Waygate', 'Where will you go?', towns.map(t => [TOWN_INFO[t].name, () => { if (ch.sp < s.cost && !o.scroll) return; pay(); const reg = TOWN_INFO[t].region, tw = REGIONS[reg].towns[0]; sfx('blink'); enterMap(reg, tw.x, tw.y + 2); log('The gate closes behind you.', 'spell'); }]));
+      chooseBox('Waygate', 'Where will you go?', towns.map(t => [TOWN_INFO[t].name, () => { if (ch.sp < spellCost(ch, s) && !o.scroll) return; pay(); const reg = TOWN_INFO[t].region, tw = REGIONS[reg].towns[0]; sfx('blink'); enterMap(reg, tw.x, tw.y + 2); log('The gate closes behind you.', 'spell'); }]));
       return 'pick';
     }
     case 'crush': { pay(); sfx('boom'); const md = MON[mo.id]; let k = (25 + 2 * pw.p) / 100; if (md.boss) k /= 2; damageMonster(mo, Math.max(1, Math.round(mo.hp * k / Math.max(0.1, 1 - (md.res.phys || 0) / 100))), 'phys'); return true; }
     case 'deathcall': { pay(); sfx('cast_dark'); const md = MON[mo.id]; if (!md.boss && !md.undead && chance(20 + 2 * pw.p - md.lvl / 2)) { addFloat(mo.vx, mo.vy, tileH(m, mo.vx, mo.vy) + 2, 'SLAIN', '#8e478c', true); mo.hp = 0; killMonster(mo); } else damageMonster(mo, 20 + roll(pw.p, 5), 'dark'); return true; }
-    case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is still living.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
+    case 'raise': { const c = P_.members[o.ally]; if (!c.cond.dead) return castFail(c.name + ' is still living.'); if (c.cond.erad) return castFail('Nothing is left of ' + c.name + ' to call back. The eradicated need a temple’s greatest rite, Call Back the Soul, or Intercession.'); pay(); c.cond = { weak: 1e9 }; c.hp = 1; dirty(c); sfx('levelup'); log(c.name + ' draws breath again!', 'good'); return true; }
     case 'miracle': { pay(); sfx('levelup'); for (const c of P_.members) if (!c.cond.dead) { c.cond = {}; dirty(c); c.hp = maxHP(c); } RN.flash = 0.4; RN.flashCol = '#fff275'; return true; }
     case 'intercede': { if (G.flags.intercedeDay === dayOf()) return castFail('Intercession may be asked only once a day.'); pay(); G.flags.intercedeDay = dayOf(); for (const c of P_.members) { const sp0 = c === ch ? c.sp : null; fullRestore(c); if (sp0 != null) c.sp = sp0; } sfx('levelup'); RN.flash = 0.6; RN.flashCol = '#ffffff'; log('Light pours down. The party is made whole.', 'good'); return true; }
     case 'valor': { pay(); sfx('buff'); const mins = 180 + 60 * pw.p * pw.m; addBuff('bless', mins, pw.p); addBuff('heroism', mins, pw.p * 0.5); addBuff('bark', mins, pw.p); addBuff('haste', mins / 2, pw.p); return true; }
@@ -376,8 +391,10 @@ function castSpecial(i, s, pw, o, mo, pay) {
   return castFail('Nothing happens.');
 }
 function quickCast(i) {
-  const P_ = G.party; const ok = k => { const c = P_.members[k]; return c && canAct(c) && c.rec <= 0 && c.quick && c.spells[c.quick] && c.sp >= SPELLS[c.quick].cost; };
-  if (!ok(i)) { for (let k = 0; k < 4; k++) if (ok(k)) { i = k; P_.sel = k; break; } }
-  const ch = P_.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { if (P_.members.some(c => c.quick)) { log('No caster is ready.', 'dim'); return false; } log(ch.name + ' has no quick spell set (pick one in the spellbook).', 'dim'); return false; }
+  const P_ = G.party; const ok = k => { const c = P_.members[k]; return c && canAct(c) && c.rec <= 0 && c.quick && c.spells[c.quick] && c.sp >= spellCost(c, SPELLS[c.quick]); };
+  const wand = k => { const c = P_.members[k]; return c && canAct(c) && c.rec <= 0 && c.qwand ? findWand(c, c.qwand) : null; };   // a wand set in the quick slot is used before a quick spell
+  if (!ok(i) && !wand(i)) { for (let k = 0; k < 4; k++) if (ok(k) || wand(k)) { i = k; P_.sel = k; break; } }
+  if (wand(i)) return useWand(i, wand(i));
+  const ch = P_.members[i]; if (!ch.quick || !ch.spells[ch.quick]) { if (P_.members.some(c => c.quick)) { log('No caster is ready.', 'dim'); return false; } log(ch.name + ' has no quick spell set (pick one in the spellbook, or put a wand in the quick slot from the inventory).', 'dim'); return false; }
   return castSpell(i, ch.quick);
 }

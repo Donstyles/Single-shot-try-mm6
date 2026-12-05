@@ -107,3 +107,8 @@ defBoss('boss_malgrim', 'Malgrim the Hollow King', 18, 45, { scale: 3, tint: tH(
 MON.bat2.tint = tH(-25, 1.6, 0.85);
 MON.bat3.tint = tH(-60, 0.9, 1.5);
 MON.gob3.name = 'Rime Goblin';
+// afflictions that the lists above leave out. fx is the first touch a creature carries, fx2 a second.
+MON.ghost1.fx = { eff: 'sleep', ch: 12 }; MON.mourner.fx = { eff: 'sleep', ch: 15 };          // the cold light of a wisp and the keening of a mourner lull the living to sleep
+MON.mage2.fx = { eff: 'stone', ch: 8 }; MON.boss_sentinel.fx = { eff: 'stone', ch: 12 }; MON.skel3.fx2 = { eff: 'stone', ch: 6 };   // turned to stone
+MON.shade1.fx = { eff: 'insane', ch: 8 }; MON.ghost3.fx2 = { eff: 'insane', ch: 12 }; MON.mage3.fx2 = { eff: 'insane', ch: 10 };    // driven out of their wits
+MON.imp3.fx = { eff: 'erad', ch: 3 }; MON.boss_tyrant.fx = { eff: 'erad', ch: 6 }; MON.boss_malgrim.fx2 = { eff: 'erad', ch: 5 };   // a body burned away entirely

@@ -31,6 +31,7 @@ mat('ADOBE', 'adobe', [63], { h: 34, sa: 0.42, l: 1.34 }); mat('WHITE', 'white',
 mat('FIRE', 'fire', [104], { h: 24, sa: 1, l: 1.04 }); mat('LINEN', 'cloth2', [25], { h: 215, sa: 0.42, l: 1.0 }); mat('GOLD', 'gold', [63], { h: 46, sa: 0.72, l: 1.22 }); mat('HAY', 'hay', [40], { h: 47, sa: 0.62, l: 1.22 });
 mat('IRON', 'iron', [63], { sa: 0.05, l: 0.46 }); mat('TILLED', 'soil', [26]); mat('WHITEWASH', 'plaster', [63], { h: 40, sa: 0.14, l: 1.62 });
 mat('DARK', 'rock', [11, 12, 13, 14, 15, 16], { sa: 0.25, l: 0.2 }, 2); mat('SAND', 'path', [0, 1, 2, 4, 5, 6, 8, 9, 10], { h: 44, sa: 0.5, l: 1.5 }); mat('SNOW', 'white', [40], { h: 210, sa: 0.08, l: 2.2 }); mat('MOSS', 'masonry', [61], { h: 110, sa: 0.3, l: 0.8 }, 1); mat('BONE', 'white', [63], { h: 48, sa: 0.2, l: 1.5 }); mat('ASH', 'rock', [11, 12, 13, 14, 15, 16], { h: 12, sa: 0.3, l: 0.5 }, 2);
+mat('DOOR', 'door', [25], { h: 30, sa: 0.62, l: 1.9 }); mat('BAND', 'door', [63], { h: 215, sa: 0.12, l: 1.5 });   // a door's planks and its iron bands: of no class a colour set repaints, so they read alike in every dungeon
 const G = 2; // the first cell above the ground
 
 // every arch gets its twin on the far face of the same opening (left and right swap when seen from behind)
@@ -344,7 +345,9 @@ function openRoom(hero) { // the room: roofed floor she could walk to, near her 
   const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };
   const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
     for (let n = 0; n < q.length && q.length < RM.cells; n++) { const [x, y, z] = q[n]; let top = z; while (top < z + 7 && top < H - 1 && !solid(x, y, top + 1)) top++; add(x, y, z + 1, top);
-      for (const d of DIR4) { const nz = stepV(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > RM.reach || Math.abs(ny - hero.y) > RM.reach || Math.abs(nz - hero.z) > 2 || !enclosed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
+      for (const d of DIR4) { const nz = stepV(x, y, z, d[0], d[1]);
+        if (nz === null) { const b = get(x + d[0], y + d[1], z); if (b === M.DOOR || b === M.BAND || b === M.IRON) add(x + d[0], y + d[1], z, z + HEAD - 1); continue; }   // a shut door or a gate in the room's wall: shown whole, as an open doorway is
+        const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > RM.reach || Math.abs(ny - hero.y) > RM.reach || Math.abs(nz - hero.z) > 2 || !enclosed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
         if (solid(nx + d[1], ny + d[0], nz + 1) && solid(nx - d[1], ny - d[0], nz + 1)) { add(nx, ny, nz + 1, nz + HEAD - 1); continue; }   // a doorway: shown, but the room ends here
         q.push([nx, ny, nz]); } }
     // A real room, not just an arch or an eave: take the storeys above her off the whole building, so its plan shows.

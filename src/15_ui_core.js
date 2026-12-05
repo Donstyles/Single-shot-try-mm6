@@ -6,7 +6,7 @@ function initUI() {
   rs.setProperty('--img-parch', 'url(' + uiSliceURL(0, 32, 16, 16) + ')'); rs.setProperty('--img-silver', 'url(' + uiSliceURL(0, 0, 16, 16) + ')');
   rs.setProperty('--img-gold', 'url(' + uiSliceURL(0, 16, 16, 16) + ')'); rs.setProperty('--img-goldframe', 'url(' + uiSliceURL(32, 16, 16, 16) + ')');
   $('menubar').innerHTML = [['journal', 'Quests', 'J'], ['map', 'Map', 'M'], ['book', 'Spells', 'B'], ['rest', 'Rest', 'R'], ['menu', 'Menu', 'Esc']].map(b => '<button class="btn sm" data-hud="' + b[0] + '" data-tip="' + b[1] + ' <kbd>' + b[2] + '</kbd>">' + b[1] + '</button>').join('');
-  $('actions').innerHTML = '<div id="tbflag"></div><button class="btn" data-hud="attack" data-tip="Attack with whoever is ready <kbd>Space</kbd> / <kbd>F</kbd>">' + iconHTML('sheet:2:0', 20) + 'Attack</button><button class="btn" data-hud="quick" data-tip="Cast the selected hero’s quick spell <kbd>Q</kbd>">' + iconHTML('bolt:fire', 20) + 'Quick</button><button class="btn" data-hud="cast" data-tip="Open the spellbook <kbd>C</kbd>">' + iconHTML('book:blue', 20) + 'Cast</button><button class="btn" data-hud="tb" id="tbbtn" data-tip="Toggle turn-based combat <kbd>Enter</kbd>">Turns</button>';
+  $('actions').innerHTML = '<div id="tbflag"></div><button class="btn" data-hud="attack" data-tip="Attack with whoever is ready <kbd>Space</kbd> / <kbd>F</kbd>">' + iconHTML('sheet:2:0', 20) + 'Attack</button><button class="btn" data-hud="quick" data-tip="Cast the selected hero’s quick spell, or loose the wand in their quick slot <kbd>Q</kbd>">' + iconHTML('bolt:fire', 20) + 'Quick</button><button class="btn" data-hud="cast" data-tip="Open the spellbook <kbd>C</kbd>">' + iconHTML('book:blue', 20) + 'Cast</button><button class="btn" data-hud="tb" id="tbbtn" data-tip="Toggle turn-based combat <kbd>Enter</kbd>">Turns</button>';
   $('hud').addEventListener('click', e => {
     const b = e.target.closest('[data-hud]'); if (b) { hudAction(b.dataset.hud); e.stopPropagation(); return; }
     const pc = e.target.closest('.pc'); if (pc) { clickPortrait(+pc.dataset.i); e.stopPropagation(); }
@@ -44,7 +44,7 @@ function uiLog(text, cls) {
 function uiHint(text) { const L = $('log'); const d = el('div', 'hint', '\u2726 ' + text); L.appendChild(d); while (L.children.length > 8) L.removeChild(L.firstChild); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 1100); }, 16000); (G.logHist || (G.logHist = [])).push(['\u2726 ' + text, 'hint']); }
 let bannerT = null;
 function banner(t, sub) { const b = $('banner'); b.querySelector('h2').textContent = t; b.querySelector('p').textContent = sub || ''; b.style.opacity = '1'; clearTimeout(bannerT); bannerT = setTimeout(() => { b.style.opacity = '0'; }, 2600); }
-function heroPortrait(ch) { const c = condWorst(ch); return portraitURL(ch.row, ch.tint, c === 'dead' || c === 'stone' || c === 'uncon' ? 'dead' : (c === 'poison' || c === 'disease') ? 'bad' : ''); }
+function heroPortrait(ch) { const c = condWorst(ch); return portraitURL(ch.row, ch.tint, c === 'dead' || c === 'erad' || c === 'stone' || c === 'uncon' ? 'dead' : (c === 'poison' || c === 'disease') ? 'bad' : ''); }
 function updateHUD(force) {
   if (G.mode !== 'play' && G.mode !== 'defeat') return;
   const P_ = G.party; if (!P_ || !G.map) return;
@@ -66,11 +66,11 @@ function updateHUD(force) {
       (c ? '<span class="cnd" style="background:' + CONDS[c].col + '">' + CONDS[c].n + '</span>' : '') + (canTrain(ch) ? '<span class="lvup" data-tip="Ready to train at a training yard">TRAIN</span>' : ch.skp > 0 ? '<span class="lvup" data-tip="Unspent skill points">+' + ch.skp + '</span>' : '') + '</div>';
   });
   if ($('party')._h !== h) { $('party')._h = h; $('party').innerHTML = h; }
-  $('tbbtn').classList.toggle('on', G.tb); $('tbflag').textContent = G.tb ? (tbWaiting() ? 'YOUR TURN: time is stopped' : 'TURN-BASED') : '';
+  $('tbbtn').classList.toggle('on', G.tb); $('tbflag').textContent = G.tb ? (tbWaiting() ? 'YOUR TURN: time is stopped' : 'TURN-BASED') : ''; drawTurnBar();
   const ph = $('pickhint'); if (G.pick) { ph.hidden = false; ph.textContent = G.pick.label + '  (Esc cancels)'; } else ph.hidden = true;
   drawMinimap();
 }
-function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'ui:64:0', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'ui:64:8', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan' })[k] || 'orb:white'; }
+function buffIcon(k) { return ({ torch: 'orb:fire', eye: 'ui:64:0', rfire: 'ring:5', rcold: 'ring:2', rshock: 'ring:1', rpoison: 'ring:4', rmagic: 'ring:3', rall: 'amulet:4', kindle: 'sheet:2:5', haste: 'boots:2', tidewalk: 'boots:blue', bark: 'ui:64:8', bless: 'relic:yellow', heroism: 'sheet:2:1', guardian: 'relic:white', regen: 'potion:red', dawn: 'crown', aegis: 'sheet:0:1', thorns: 'shard:dark', quick: 'potion:yellow', feast: 'food', shrine: 'relic:cyan', ember: 'boots:2', feather: 'boots:blue', fly: 'relic:cyan', unseen: 'relic:white', fortune: 'relic:yellow', vigor: 'potion:red', fleet: 'potion:yellow' })[k] || 'orb:white'; }
 // ---- modal windows ----
 function uiBusy() { return WINS.length > 0 || G.mode !== 'play'; }
 function openWin(o) {

@@ -13,7 +13,7 @@ bld('mh_general', "Pennywort's Sundries", 'general', 'Pip Pennywort', { lvl: 1 }
 bld('mh_guild_el', 'Initiate Hall of Elements', 'guild', 'Adept Corin', { schools: EL, max: 3 });
 bld('mh_guild_cl', 'Initiate Hall of the Self', 'guild', 'Brother Anselm', { schools: SELF, max: 3 });
 bld('mh_magic', 'The Bubbling Flask', 'magic', 'Old Mirren', { lvl: 1, npcs: ['mirren'] });
-bld('mh_stable', 'Millhaven Stables', 'stable', 'Jory', { routes: [['thornwick', 60, 2], ['highspire', 80, 2], ['portbrine', 80, 2], ['amberwell', 120, 3]] });
+bld('mh_stable', 'Millhaven Stables', 'stable', 'Jory', { routes: [['thornwick', 60, 2, [0, 3]], ['highspire', 80, 2, [1, 4]], ['portbrine', 80, 2, [2, 5]], ['amberwell', 120, 3, [6]]] });   // a route: town, fare, days on the road, the weekdays it leaves (0 = Moonday)
 bld('mh_bank', 'Granary Counting-House', 'bank', 'Clerk Finch', {});
 bld('mh_house1', "Tobin's Farmhouse", 'house', 'Farmer Tobin', { npcs: ['tobin'] });
 // --- Thornwick (Whisperwood) ---
@@ -25,14 +25,14 @@ bld('tw_temple', 'Shrine of the Green Mother', 'temple', 'Keeper Lys', {});
 bld('tw_general', 'The Pack Mule', 'general', 'Dunstan', { lvl: 2 });
 bld('tw_training', 'Rangers’ Proving Ground', 'training', 'Drillmaster Kell', { cap: 20 });
 bld('tw_guild_el', 'Whisperwood Circle of Elements', 'guild', 'Adept Liriel', { schools: EL, max: 5 });
-bld('tw_stable', 'Thornwick Stables', 'stable', 'Hob', { routes: [['millhaven', 60, 2], ['bogwater', 120, 3], ['rimehold', 200, 4]] });
+bld('tw_stable', 'Thornwick Stables', 'stable', 'Hob', { routes: [['millhaven', 60, 2, [1, 4]], ['bogwater', 120, 3, [2, 5]], ['rimehold', 200, 4, [0]]] });
 bld('tw_house1', "Ranger-Captain's Cabin", 'house', 'Captain Fenn', { npcs: ['fenn'] });
 bld('tw_house2', "Hermit's Hollow", 'house', 'Old Bracken', { npcs: ['bracken'], struct: 10 });
 bld('tw_house3', "Tinker's Cottage", 'house', 'Nimble Sorrel', { npcs: ['sorrel'] });
 // --- Port Brine (Saltcoast) ---
 bld('pb_hall', "Harbormaster's Office", 'townhall', 'Admiral Corvane', { npcs: ['corvane'], town: 'portbrine' });
 bld('pb_tavern', 'The Mariner’s Rest', 'tavern', 'One-Eyed Sal', { town: 'portbrine', npcs: ['sal'], rumors: ['r_grotto', 'r_sunken', 'r_armor', 'r_enchant', 'r_bank'] });
-bld('pb_dock', 'Brine Docks', 'dock', 'Ferryman Tolly', { routes: [['bogwater', 150, 3], ['rimehold', 220, 5], ['amberwell', 150, 3], ['cinderwatch', 300, 5]] });
+bld('pb_dock', 'Brine Docks', 'dock', 'Ferryman Tolly', { routes: [['bogwater', 150, 3, [0, 3]], ['rimehold', 220, 5, [5]], ['amberwell', 150, 3, [1, 4]], ['cinderwatch', 300, 5, [2]]] });
 bld('pb_weapon', "The Cutlass Rack", 'weapon', 'Harl Brannoc', { lvl: 3 });
 bld('pb_armor', "Anchor & Mail", 'armor', 'Greta Stormhand', { lvl: 3, teach: { skills: ['shield', 'leather', 'chain', 'plate'], rank: 2, cost: 800 } });
 bld('pb_magic', "Tidewife's Remedies", 'magic', 'Tidewife Una', { lvl: 3 });
@@ -55,7 +55,7 @@ bld('hs_guild_el', 'Collegium of Elements', 'guild', 'Archivist Thane', { school
 bld('hs_guild_cl', 'Collegium of the Self', 'guild', 'Mother Superior Ost', { schools: SELF, max: 8 });
 bld('hs_guild_light', 'Sanctum of Light', 'guild', 'Lightbringer Sol', { schools: ['light'], max: 8, teach: { skills: ['light'], rank: 3, cost: 4000 }, teach2: { skills: ['light'], rank: 2, cost: 1500 } });
 bld('hs_general', 'Market Hall', 'general', 'Tam Buttonwood', { lvl: 4 });
-bld('hs_stable', 'Royal Post', 'stable', 'Postmaster Wick', { routes: [['millhaven', 80, 2], ['rimehold', 200, 4], ['cinderwatch', 260, 4], ['amberwell', 180, 4]] });
+bld('hs_stable', 'Royal Post', 'stable', 'Postmaster Wick', { routes: [['millhaven', 80, 2, [0, 3]], ['rimehold', 200, 4, [1, 5]], ['cinderwatch', 260, 4, [2]], ['amberwell', 180, 4, [4, 6]]] });
 bld('hs_house1', "Champion's Hall", 'house', 'Ser Brannoch', { npcs: ['brannoch'], struct: 5 });
 bld('hs_house2', "Sage's Tower", 'house', 'Sage Orlan', { npcs: ['orlan'], struct: 11 });
 bld('hs_house3', "Crownwright's Forge", 'house', 'Crownwright Dorn', { npcs: ['dorn'], struct: 14 });
@@ -69,7 +69,7 @@ bld('aw_magic', 'The Brass Alembic', 'magic', 'Zafir', { lvl: 4 });
 bld('aw_temple', 'House of the Noon Sun', 'temple', 'Imam Reshef', {});
 bld('aw_general', 'Caravan Supply', 'general', 'Old Dalia', { lvl: 4, struct: 9 });
 bld('aw_training', 'Sand Pits', 'training', 'Blademaster Idris', { cap: 36 });
-bld('aw_stable', 'Camel Lines', 'stable', 'Hakim', { routes: [['millhaven', 120, 3], ['highspire', 180, 4], ['bogwater', 160, 3], ['lastlantern', 320, 4]] });
+bld('aw_stable', 'Camel Lines', 'stable', 'Hakim', { routes: [['millhaven', 120, 3, [1, 5]], ['highspire', 180, 4, [0, 3]], ['bogwater', 160, 3, [2, 6]], ['lastlantern', 320, 4, [4]]] });
 bld('aw_guild_cl', 'Oasis Lodge of the Self', 'guild', 'Seer Amunet', { schools: SELF, max: 6 });
 bld('aw_house1', "Farouk's Den", 'house', 'Farouk the Deft', { npcs: ['farouk'], struct: 9 });
 bld('aw_house2', "Explorer's Tent", 'house', 'Professor Ignatius Peck', { npcs: ['peck'], struct: 10 });
@@ -83,7 +83,7 @@ bld('bw_general', 'Reed & Rope', 'general', 'Fenwick', { lvl: 3, struct: 10 });
 bld('bw_weapon', 'The Iron Gaff', 'weapon', 'Ulf', { lvl: 3, struct: 10 });
 bld('bw_guild_cl', 'Fen Circle of the Self', 'guild', 'Witch-Sister Maeve', { schools: SELF, max: 8, struct: 10 });
 bld('bw_training', 'Fenguard Ring', 'training', 'Hilde', { cap: 32, struct: 10 });
-bld('bw_dock', 'Punt Landing', 'dock', 'Poleman Gil', { routes: [['portbrine', 150, 3], ['thornwick', 120, 3]] });
+bld('bw_dock', 'Punt Landing', 'dock', 'Poleman Gil', { routes: [['portbrine', 150, 3, [1, 4]], ['thornwick', 120, 3, [0, 3, 5]]] });
 // --- Rimehold (Frostmarch) ---
 bld('rh_hall', "Hold-Warden's Hall", 'townhall', 'Hold-Warden Sigrun', { npcs: ['sigrun'], town: 'rimehold' });
 bld('rh_tavern', 'The Longfire', 'tavern', 'Torvald', { town: 'rimehold', npcs: ['torvald'], rumors: ['r_glacier', 'r_keep', 'r_bjorn', 'r_ysra', 'r_cold'] });
@@ -93,7 +93,7 @@ bld('rh_temple', 'Hearth of the Ancestors', 'temple', 'Speaker Asa', {});
 bld('rh_training', 'Shieldwall Yard', 'training', 'Elder Ysra', { cap: 48, teach: { skills: ['bodybuilding', 'meditation', 'learning'], rank: 3, cost: 3000 } });
 bld('rh_general', 'Sledge & Supply', 'general', 'Knut', { lvl: 5 });
 bld('rh_guild_el', 'Frost Lodge of Elements', 'guild', 'Rimecaller Edda', { schools: EL, max: 8 });
-bld('rh_stable', 'Sled Kennels', 'stable', 'Dag', { routes: [['thornwick', 200, 4], ['highspire', 200, 4], ['portbrine', 220, 5]] });
+bld('rh_stable', 'Sled Kennels', 'stable', 'Dag', { routes: [['thornwick', 200, 4, [2, 6]], ['highspire', 200, 4, [0, 4]], ['portbrine', 220, 5, [3]]] });
 bld('rh_magic', 'Snowmelt Apothecary', 'magic', 'Inga', { lvl: 5 });
 // --- Cinder Watch (Ashen Wastes) ---
 bld('cw_hall', 'Watch-Captain’s Post', 'townhall', 'Captain Ashara', { npcs: ['ashara'], town: 'cinderwatch' });
@@ -132,13 +132,13 @@ dng('bellstair', 'The Bell Stair', 'spire', 13, { gen: 'spire', seed: 4127, mons
 dng('grotto', "Smugglers' Grotto", 'grotto', 10, { rooms: 11, mons: [['bandit2', 5], ['slime2', 3], ['thug1', 2], ['mage1', 2]], boss: 'boss_brack', guard: 'bandit2', chests: 4, bossChest: ['q_tome'], locked: 1 });
 dng('sunken', 'The Sunken Temple', 'temple', 13, { rooms: 12, w: 50, h: 50, mons: [['ghost1', 3], ['slime2', 4], ['skel1', 3], ['ghost2', 2], ['cult1', 2]], boss: 'boss_tide', guard: 'ghost2', guards: 2, chests: 4, bossChest: ['q_pearl'], density: 0.75 });
 dng('sewers', 'Highspire Sewers', 'sewer', 11, { rooms: 12, w: 50, h: 50, mons: [['slime2', 3], ['spider2', 3], ['bat2', 3], ['bandit2', 3], ['mage1', 1]], boss: 'boss_gutter', guard: 'bandit2', chests: 4, bossChest: ['q_chalice'], wide: 1 });
-dng('catacombs', 'Mire Catacombs', 'crypt', 15, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['skel1', 3], ['ghost2', 3], ['shade1', 2]], boss: 'boss_morwen', guard: 'skel2', guards: 2, chests: 4, locked: 1, density: 0.8 });
-dng('den', 'Witchlight Den', 'bog', 14, { rooms: 10, mons: [['slime3', 5], ['spider2', 4], ['gsh2', 2]], boss: 'boss_maw', guards: 3, guard: 'slime3', chests: 3 });
-dng('sandtomb', 'Tomb of the Sand King', 'tomb', 17, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['spider3', 3], ['cult1', 3], ['imp1', 2]], boss: 'boss_khepra', guard: 'skel2', chests: 5, bossChest: ['q_scepter'], locked: 1, traps: 6 });
+dng('catacombs', 'Mire Catacombs', 'crypt', 15, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['skel1', 3], ['ghost2', 3], ['shade1', 2]], boss: 'boss_morwen', guard: 'skel2', guards: 2, chests: 4, bossChest: ['art_circlet'], locked: 1, density: 0.8 });
+dng('den', 'Witchlight Den', 'bog', 14, { rooms: 10, mons: [['slime3', 5], ['spider2', 4], ['gsh2', 2]], boss: 'boss_maw', guards: 3, guard: 'slime3', chests: 3, bossChest: ['art_worldroot'] });
+dng('sandtomb', 'Tomb of the Sand King', 'tomb', 17, { rooms: 12, w: 50, h: 50, mons: [['skel2', 4], ['spider3', 3], ['cult1', 3], ['imp1', 2]], boss: 'boss_khepra', guard: 'skel2', chests: 5, bossChest: ['q_scepter', 'art_serpent'], locked: 1, traps: 6 });
 dng('sanctum', 'Cinder Sanctum', 'tomb', 19, { rooms: 11, mons: [['cult2', 5], ['cult1', 3], ['imp1', 4]], boss: 'boss_prophet', guard: 'cult2', chests: 4, bossChest: ['art_phoenix'] });
-dng('vault', 'The Royal Vault', 'keep', 21, { rooms: 10, mons: [['knight2', 4], ['mage2', 2], ['shade1', 3]], boss: 'boss_sentinel', guard: 'knight2', guards: 2, chests: 5, bossChest: ['q_codex', 'art_aegis'], req: { item: 'key_vault', msg: 'A great bronze door, sealed with four locks. Only the Regent holds the key.' }, traps: 5 });
-dng('glacier', 'Glacier Caverns', 'ice', 22, { rooms: 12, w: 50, h: 50, mons: [['gob3', 4], ['gsp3', 3], ['gar3', 3], ['bat3', 3], ['ghost4', 2]], boss: 'boss_jarl', guard: 'gax3', chests: 4, bossChest: ['q_heartseed'] });
-dng('frozenkeep', 'The Frozen Keep', 'keep', 25, { rooms: 12, w: 50, h: 50, mons: [['knight2', 4], ['mage2', 3], ['ghost4', 3], ['shade2', 2]], boss: 'boss_rimelich', guard: 'knight2', chests: 5, bossChest: ['q_shard1', 'q_prism'], locked: 1 });
+dng('vault', 'The Royal Vault', 'keep', 21, { rooms: 10, mons: [['knight2', 4], ['mage2', 2], ['shade1', 3]], boss: 'boss_sentinel', guard: 'knight2', guards: 2, chests: 5, bossChest: ['q_codex', 'art_aegis', 'art_longwatch'], req: { item: 'key_vault', msg: 'A great bronze door, sealed with four locks. Only the Regent holds the key.' }, traps: 5 });
+dng('glacier', 'Glacier Caverns', 'ice', 22, { rooms: 12, w: 50, h: 50, mons: [['gob3', 4], ['gsp3', 3], ['gar3', 3], ['bat3', 3], ['ghost4', 2]], boss: 'boss_jarl', guard: 'gax3', chests: 4, bossChest: ['q_heartseed', 'art_mountain'] });
+dng('frozenkeep', 'The Frozen Keep', 'keep', 25, { rooms: 12, w: 50, h: 50, mons: [['knight2', 4], ['mage2', 3], ['ghost4', 3], ['shade2', 2]], boss: 'boss_rimelich', guard: 'knight2', chests: 5, bossChest: ['q_shard1', 'q_prism', 'art_archmage'], locked: 1 });
 dng('emberforge', 'The Emberforge', 'lava', 29, { rooms: 12, w: 50, h: 50, mons: [['imp2', 4], ['slime4', 4], ['cult3', 3], ['spider4', 2]], boss: 'boss_tyrant', guard: 'imp2', chests: 5, bossChest: ['q_shard2', 'art_gorefang'], locked: 1 });
 dng('demongate', 'The Demon Gate', 'citadel', 32, { rooms: 11, mons: [['imp2', 4], ['imp3', 3], ['cult3', 3], ['knight3', 2]], boss: 'boss_gate', guard: 'imp3', guards: 3, chests: 4, bossChest: ['q_reliquary', 'art_ogrefists'] });
 dng('shadebarrow', 'Barrow of the Pale Regent', 'crypt', 34, { rooms: 12, w: 50, h: 50, mons: [['shade2', 4], ['shade3', 3], ['skel3', 3], ['ghost3', 3]], boss: 'boss_pale', guard: 'shade3', chests: 5, bossChest: ['q_shard3', 'art_shadowcloak'], locked: 1 });

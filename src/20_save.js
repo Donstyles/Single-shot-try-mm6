@@ -6,7 +6,7 @@ function serialize() {
   saveMapState();
   const P_ = G.party;
   const members = P_.members.map(c => { const o = Object.assign({}, c); delete o._mods; return o; });
-  return { v: 2, party: { members, gold: P_.gold, food: P_.food, bank: P_.bank, x: P_.x, y: P_.y, sel: P_.sel, map: P_.map, lastTown: P_.lastTown, hires: P_.hires || [], wageWeek: P_.wageWeek }, time: G.time, flags: G.flags, quests: G.quests, kills: G.kills, mapState: G.mapState, buffs: G.buffs, visited: G.visited, shops: G.shops, bounty: G.bounty, stats: G.stats, tb: G.tb,
+  return { v: 2, party: { members, gold: P_.gold, food: P_.food, bank: P_.bank, x: P_.x, y: P_.y, sel: P_.sel, map: P_.map, lastTown: P_.lastTown, hires: P_.hires || [], wageWeek: P_.wageWeek, soc: P_.soc || null }, time: G.time, flags: G.flags, quests: G.quests, kills: G.kills, mapState: G.mapState, buffs: G.buffs, visited: G.visited, shops: G.shops, bounty: G.bounty, stats: G.stats, tb: G.tb,
     info: P_.members.map(c => c.name + ' ' + c.level).join(', ') + ' · ' + G.map.name + ', day ' + (dayOf() + 1), stamp: Date.now() };
 }
 function saveGame(slot, quiet) {
@@ -24,7 +24,7 @@ function loadData(d) {
   closeAllWins(); G.map = null; G.pick = null; G.target = null;
   G.time = d.time; G.flags = d.flags || {}; G.quests = d.quests || {}; G.kills = d.kills || {}; G.mapState = d.mapState || {}; G.buffs = d.buffs || {}; G.visited = d.visited || {}; G.shops = d.shops || {}; G.bounty = d.bounty || null; G.stats = d.stats || { kills: 0, steps: 0 }; G.tb = !!d.tb; G.logHist = [];
   const p = d.party; for (const c of p.members) { c._mods = null; if (!c.inv) c.inv = new Array(INV_SIZE).fill(null); while (c.inv.length < INV_SIZE) c.inv.push(null); c.inv = c.inv.map(it => it && ITEMS[it.id] ? it : null); for (const s in c.eq) if (!c.eq[s] || !ITEMS[c.eq[s].id]) delete c.eq[s]; }
-  G.party = { members: p.members, gold: p.gold, food: p.food, bank: p.bank || 0, x: p.x, y: p.y, sel: p.sel || 0, map: p.map, trail: [], vis: null, mv: null, path: null, lastTown: p.lastTown || 'millhaven', hires: p.hires || [], wageWeek: p.wageWeek };
+  G.party = { members: p.members, gold: p.gold, food: p.food, bank: p.bank || 0, x: p.x, y: p.y, sel: p.sel || 0, map: p.map, trail: [], vis: null, mv: null, path: null, lastTown: p.lastTown || 'millhaven', hires: p.hires || [], wageWeek: p.wageWeek, soc: p.soc && typeof p.soc === 'object' ? p.soc : {} };   // soc: standing, guild rolls, fines and bans (see 11b_society.js); a save from before them starts with a clean record
   // saves from before Greenhollow was rebuilt: forget its old layout, and set the company down in Millhaven if they were there
   if ((d.v || 1) < 2) { delete G.mapState.greenhollow; if (p.map === 'greenhollow') { const tw = REGIONS.greenhollow.towns[0]; G.party.x = p.x = tw.x; G.party.y = p.y = tw.y + 2; } }
   G.waterWalk = !!G.buffs.tidewalk;

@@ -81,6 +81,9 @@ const CONDS = {
   sleep: { n: 'Asleep', d: 'Cannot act until struck or woken.', col: '#71aad8' }, fear: { n: 'Afraid', d: 'Cannot make melee attacks.', col: '#cd6093' },
   para: { n: 'Paralysed', d: 'Cannot act at all.', col: '#fff275' }, stone: { n: 'Petrified', d: 'Turned to stone. Needs a temple or Unpetrify.', col: '#7d7071' },
   uncon: { n: 'Unconscious', d: 'Out of the fight until healed.', col: '#e6482e' }, dead: { n: 'Dead', d: 'Needs Raise Dead or a temple.', col: '#5a5353' },
+  drunk: { n: 'Drunk', d: 'Accuracy, Speed, Intellect and Spirit fall by a fifth, but fear cannot take hold. Wears off in a few hours, or with sleep.', col: '#b68f2e' },
+  insane: { n: 'Insane', d: 'Might rises by a fifth; Intellect and Spirit are halved, and one spell in three goes astray. Needs a temple, a White Potion, or the spells Restore Reason or Purify.', col: '#f47e1b' },
+  erad: { n: 'Eradicated', d: 'The body is destroyed. Raise Dead cannot help: only a temple’s greatest rite, or the spells Call Back the Soul or Intercession, restore it.', col: '#302c2e' },
 };
 const xpForLevel = L => 500 * L * (L - 1); // total xp needed to BE level L
 const MONTHS = ['Frostwane', 'Thawing', 'Seedfall', 'Bloomtide', 'Highsun', 'Goldgrain', 'Emberfall', 'Leafturn', 'Harvestide', 'Duskwane', 'Rimefall', 'Deepnight'];

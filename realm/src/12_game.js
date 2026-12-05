@@ -22,7 +22,8 @@ function isMapOutdoor(id) { return !!REGIONS[id]; }
 function getMap(id) {
   if (MAPS[id]) return MAPS[id];
   // a region is built in blocks and its plan read back; a dungeon is planned and then raised into blocks
-  const m = REGIONS[id] ? blockRegion(REGIONS[id]) : blockDungeon(DUNGEONS[id], DUNGEONS[id].gen === 'spire' ? genSpire(DUNGEONS[id]) : genDungeon(DUNGEONS[id]));
+  // (a level below a dungeon's first is a map of its own, 'catacombs:2', with its own entry in DUNGEONS: see 10c_depths.js)
+  const m = REGIONS[id] ? blockRegion(REGIONS[id]) : blockDungeon(DUNGEONS[id], DUNGEONS[id].gen === 'spire' ? genSpire(DUNGEONS[id]) : furnishDelve(DUNGEONS[id], genDungeon(DUNGEONS[id])));
   m.p0 = m.p.slice(); MAPS[id] = m; return m;
 }
 function saveMapState() {
@@ -70,9 +71,9 @@ function mkObj(m, s, st) {
   else if (s.k === 'stele') { o.spr = 'tomb'; o.n = s.n; }
   else if (s.k === 'bell') { o.spr = 'bell'; }
   else if (s.k === 'font') { o.spr = 'fountain'; o.glow = '#8aebf1'; o.used = !!st.gone[s.id]; }
-  else if (s.k === 'gate') { o.key = s.key; if (st.gone[s.id]) return null; }
+  else if (s.k === 'gate') { o.key = s.key; o.lever = s.lever; o.nodraw = 1; o.lh = 58; if (st.gone[s.id]) return null; }
   else if (s.k === 'prisoner') { if (G.flags['freed_' + s.id]) return null; const n = NPCS[s.id]; o.row = n.row; o.tint = n.tint; o.face = 0; o.npc = s.id; o.prisoner = 1; }
-  else return null;
+  else return mkThing(m, s, st, o);   // doors, levers, teleporters, stairs between levels, pedestals, shrines, wells
   return o;
 }
 function enterMap(id, x, y, opt) {
@@ -80,7 +81,9 @@ function enterMap(id, x, y, opt) {
   saveMapState();
   const m = getMap(id);
   m.p.set(m.p0);
-  const st = G.mapState[id] || (G.mapState[id] = { open: {}, gone: {}, pick: [], epoch: 0, traps: {} });
+  const known = !!G.mapState[id], st = G.mapState[id] || (G.mapState[id] = { open: {}, gone: {}, pick: [], epoch: 0, traps: {}, doors: {} });
+  // what a save remembers of a dungeon as it was laid out before: forgotten, and the party set down at the way in
+  if (!m.outdoor && !m.vista && st.dv !== DELVE_V) { if (known) { st.mons = null; st.seen = null; st.pick = []; st.traps = {}; st.loot = (st.loot || []).filter(l => (l.items || []).some(it => ITEMS[it.id] && ITEMS[it.id].kind === 'quest')).map(l => Object.assign(l, { x: m.start[0], y: m.start[1] })); x = m.start[0]; y = m.start[1]; } st.dv = DELVE_V; }
   if (st.mons && st.respawnAt && G.time > st.respawnAt) { st.mons = null; st.pick = []; st.epoch++; st.loot = (st.loot || []).filter(l => (l.items || []).some(it => ITEMS[it.id] && ITEMS[it.id].kind === 'quest')); }
   for (const idx of st.pick) m.p[idx] = m.p0[idx] === P.GOLD ? 0 : P.PICKED;
   if (st.seen) unpackBits(st.seen, m.seen); else m.seen.fill(0);
@@ -99,7 +102,7 @@ function enterMap(id, x, y, opt) {
   RN.camSnap = true; FX.parts = []; FX.projs = []; FX.floats = []; RN.marks = null;
   if (m.towns) for (const t of m.towns) if (cheb(x, y, t.x, t.y) <= t.r) G.visited[t.id] = 1;
   if (!opt.quiet && !m.outdoor && DUNGEONS[id].intro && !G.flags['intro_' + id]) { G.flags['intro_' + id] = 1; log(DUNGEONS[id].intro, 'quest'); }
-  if (!opt.quiet) { banner(m.name, m.outdoor ? (REGIONS[id].lvl ? 'Danger: level ' + REGIONS[id].lvl + '+' : '') : 'Dungeon · level ' + DUNGEONS[id].lvl); }
+  if (!opt.quiet) { const d = DUNGEONS[id]; banner(m.name, m.outdoor ? (REGIONS[id].lvl ? 'Danger: level ' + REGIONS[id].lvl + '+' : '') : d.depth > 1 ? d.of + ' · ' + ORDINAL[d.depth] + ' level of ' + d.floors : 'Dungeon · level ' + d.lvl + (d.floors > 1 ? ' · first level of ' + d.floors : '')); }
   if (typeof musicFor === 'function') musicFor(m);
   if (typeof updateHUD === 'function') updateHUD(true);
   if (!opt.noSave && typeof autosave === 'function') autosave();
@@ -110,6 +113,7 @@ function advanceTime(minutes) {
   for (const k in G.buffs) if (G.buffs[k].until <= G.time) { delete G.buffs[k]; if (BUFFS[k]) log(BUFFS[k] + ' fades.', 'dim'); }
   G.waterWalk = !!G.buffs.tidewalk;
   updateSky();
+  societyTick();   // drink wears off; each new week the bank adds its interest and unpaid fines grow
   const P_ = G.party; if (P_ && P_.hires && P_.hires.length) { const wk = Math.floor(dayOf() / 7); if (P_.wageWeek == null) P_.wageWeek = wk; while (P_.wageWeek < wk && P_.hires.length) { P_.wageWeek++; for (const h of P_.hires.slice()) { const w = Math.round(HIRELINGS[h].fee / 5); if (P_.gold >= w) { P_.gold -= w; } else { P_.hires.splice(P_.hires.indexOf(h), 1); log('Unpaid, your ' + HIRELINGS[h].n + ' leaves the party.', 'bad'); } } if (P_.hires.length) log('You pay your hirelings their weekly wage.', 'dim'); } }
 }
 let condTick = 0;
@@ -197,12 +201,13 @@ function afterStep() {
   computeFOV(m, P_.x, P_.y, m.outdoor ? 16 : 9);
   if (m.towns) for (const t of m.towns) if (!G.visited[t.id] && cheb(P_.x, P_.y, t.x, t.y) <= t.r) { G.visited[t.id] = 1; banner(t.name, 'Town'); }
   if (m.outdoor && m.open) for (const d of ['N', 'S', 'W', 'E']) if (m.open[d] && cheb(P_.x, P_.y, m.gates[d][0], m.gates[d][1]) <= 3 && m.gateNote !== d + G.mapState[m.id].epoch + dayOf()) { m.gateNote = d + G.mapState[m.id].epoch + dayOf(); const nb = regionNeighbor(REGIONS[m.id], d); log('The road runs ' + DIR_NAME[d] + ' into ' + nb.name + ' (danger level ' + nb.lvl + '+). Walk off the edge to travel.', 'note'); }
-  if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); P_.gold += g; log('You gather ' + g + ' gold.', 'gold'); sfx('coin'); }
+  if (m.p[i] === P.GOLD) { const g = 10 + rnd(20) * (1 + ((DUNGEONS[m.id] || {}).lvl || 1)); m.p[i] = 0; G.mapState[m.id].pick.push(i); const cut = findGold(g); log('You gather ' + g + ' gold' + cutNote(cut) + '.', 'gold'); sfx('coin'); }
   for (const o of m.objs) if (!o.gone && o.k === 'loot' && o.x === P_.x && o.y === P_.y) pickLoot(o);
   // spot traps
   if (!m.outdoor) {
     const per = bestSkill('perception').v;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const e = m.ev[(P_.y + dy) * m.w + P_.x + dx]; if (e && e.type === 'trap' && !e.found && !e.done && (dx || dy)) { if (rnd(20) + per * 2 >= 12 + e.lvl) { e.found = true; log('You spot a trap!', 'note'); sfx('spot'); P_.path = null; } else if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) e.tried = 1; } }
+    searchSecrets();   // and secret doors, the same way
   }
   const ev = m.ev[i];
   if (ev) {
@@ -211,6 +216,7 @@ function afterStep() {
     else if (ev.type === 'enter') tryEnterDungeon(ev.id);
     else if (ev.type === 'exit') { const d = DUNGEONS[m.id]; confirmBox('Leave ' + m.name + '?', () => { enterMap(d.out.map, d.out.x, d.out.y); }); }
     else if (ev.type === 'trap' && !ev.done) springTrap(ev, i);
+    else stepEvent(ev);   // a stair between levels, a teleporter
   }
   if (m.outdoor && P_.path && !P_.path.length && !P_.goal && !WINS.length) { const d = P_.y === 0 ? 'N' : P_.y === m.d - 1 ? 'S' : P_.x === 0 ? 'W' : P_.x === m.w - 1 ? 'E' : null; const nb = d && regionNeighbor(REGIONS[m.id], d); if (nb) confirmBox('Travel on into <b>' + nb.name + '</b>?<br><small>Danger level ' + nb.lvl + '+</small>', () => edgeTravel(d === 'W' ? -1 : d === 'E' ? m.w : P_.x, d === 'N' ? -1 : d === 'S' ? m.d : P_.y)); }
   if (P_.goal && P_.path && !P_.path.length) { const g = P_.goal; P_.goal = null; P_.path = null; if (g.o) interact(g.o); else if (g.prop) useProp(g.prop[0], g.prop[1]); else if (g.mon) partyAttack(g.mon); }
@@ -231,7 +237,7 @@ function tryEnterDungeon(id) {
 }
 function pickLoot(o) {
   const P_ = G.party; let msg = [];
-  if (o.gold) { P_.gold += o.gold; msg.push(o.gold + ' gold'); o.gold = 0; sfx('coin'); }
+  if (o.gold) { const cut = findGold(o.gold); msg.push(o.gold + ' gold' + cutNote(cut)); o.gold = 0; sfx('coin'); }
   const left = [];
   for (const it of o.items || []) { if (giveItem(it)) { msg.push(itemName(it)); if (!it.idf) hint('unid', 'Unidentified items hide their powers. Try Identify in the inventory (needs the skill) or pay any shopkeeper.'); if (ITEMS[it.id].kind === 'herb') hint('herb', 'Herbs brew into potions: carry an Empty Bottle and use the herb from the inventory.'); } else left.push(it); }
   o.items = left; if (!left.length) o.gone = true; else log('Your packs are full.', 'bad');
@@ -260,7 +266,7 @@ function useProp(x, y) {
 }
 function objName(o) {
   if (o.npc) return NPCS[o.npc].name; if (o.k === 'keeper') return BUILDINGS[o.bld].keeper || BUILDINGS[o.bld].name; if (o.k === 'chest') return o.open ? 'Opened chest' : (o.big ? 'Great chest' : 'Chest'); if (o.k === 'obelisk') return 'Waystone';
-  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'stele') return 'Pilgrim’s stone'; if (o.k === 'bell') return 'The Last Bell'; if (o.k === 'loot') return 'Loot'; return '';
+  if (o.k === 'altar') return 'Altar'; if (o.k === 'font') return o.used ? 'Dry font' : 'Healing font'; if (o.k === 'gate') return 'Barred gate'; if (o.k === 'stairs') return 'Way out'; if (o.k === 'stele') return 'Pilgrim’s stone'; if (o.k === 'bell') return 'The Last Bell'; if (o.k === 'loot') return 'Loot'; return thingName(o);
 }
 function npcMark(o) {
   if (!o.npc) return null; if (o.prisoner) return '!';
@@ -282,6 +288,7 @@ function interact(o) {
     if (o.prisoner) { openDialog(o.npc, { onClose: () => { G.flags['freed_' + o.id] = 1; o.gone = true; rebuildOcc(m); log(NPCS[o.npc].name + ' has been freed!', 'good'); giveXP(300, true); } }); return; }
     openDialog(o.npc); return;
   }
+  if (useThing(o)) return;   // a door, a lever, a teleporter, a stair, a pedestal, a shrine, a well
   if (o.k === 'chest') { openChest(o); return; }
   if (o.k === 'obelisk') { readWaystone(o); return; }
   if (o.k === 'stele') { const d = DUNGEONS[m.id]; sfx('talk'); msgBox('Pilgrim’s stone', '<p class="verse">' + ((d.steles || [])[o.n] || '') + '</p>'); return; }
@@ -292,11 +299,7 @@ function interact(o) {
     log('Cold, clean water. The party is restored, and the font runs dry.', 'good'); sfx('heal'); addParts(o.x, o.y, tileH(m, o.x, o.y), 20, '#8aebf1', { rise: 26, g: -12, life: 0.9 }); uiDirty = true; return;
   }
   if (o.k === 'altar') { prayAltar(o); return; }
-  if (o.k === 'gate') {
-    if (countItem(o.key)) { o.gone = true; G.mapState[m.id].gone[o.id] = 1; openGate(m, o); rebuildOcc(m); computeFlow(m); log('The key turns. The gate grinds open.', 'good'); sfx('door'); computeFOV(m, P_.x, P_.y, 9); }
-    else { log('The gate is barred. It needs the ' + ITEMS[o.key].name + '.', 'note'); sfx('locked'); }
-    return;
-  }
+  if (o.k === 'gate') { useGate(o); return; }   // a key opens it, or a lever somewhere else
   if (o.k === 'loot') pickLoot(o);
 }
 function readWaystone(o) {
@@ -329,6 +332,7 @@ function followPath() {
   const [nx, ny] = P_.path[0];
   if (cheb(nx, ny, P_.x, P_.y) !== 1) { P_.path = null; return; }
   if (G.map.occ[ny * G.map.w + nx] > 0) { P_.path = null; return; } // don't auto-attack
+  if (G.map.lb && G.map.lb[ny * G.map.w + nx] === 2) { const d = G.map.objs.find(o => o.k === 'door' && o.x === nx && o.y === ny && !o.open); if (d) { useDoor(d); return; } }   // a shut door on the way is opened, and the walk goes on
   if (partyStep(nx - P_.x, ny - P_.y)) P_.path.shift(); else { P_.path = null; P_.goal = null; }
 }
 // ---- rest / defeat ----
@@ -337,11 +341,12 @@ function restParty(hours, free) {
   if (anyHostileNear(12)) { log('You cannot rest with enemies near.', 'bad'); return false; }
   let fed = true;
   const need = hired('cook') ? 1 : 2;
-  if (!free) { if (P_.food >= need) P_.food -= need; else fed = false; }
+  const meal = !free && soc().fedDay === dayOf(); if (meal) delete soc().fedDay;   // a hot meal at a tavern today stands in for the rations of the next rest
+  if (!free && !meal) { if (P_.food >= need) P_.food -= need; else fed = false; }
   advanceTime(hours * 60);
   for (const ch of P_.members) {
     if (ch.cond.dead || ch.cond.stone) continue;
-    cure(ch, ['weak', 'sleep', 'fear', 'para']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
+    cure(ch, ['weak', 'sleep', 'fear', 'para', 'drunk']); ch.rec = 0; if (hired('surgeon')) cure(ch, ['poison', 'disease']);
     delete ch.cond.poison;
     if (ch.cond.disease) { if (ch.hp < 1) { ch.hp = 1; delete ch.cond.uncon; } continue; }
     const k = fed ? 1 : 0.4; if (ch.hp < maxHP(ch) * k) ch.hp = Math.round(maxHP(ch) * k); if (ch.sp < maxSP(ch) * k) ch.sp = Math.round(maxSP(ch) * k); delete ch.cond.uncon;
@@ -386,7 +391,8 @@ function completeQuest(id) {
   if (n && n.take) { if (n.item) takeItems(n.item, n.n || 1); if (n.items) for (const i of n.items) takeItems(i, 1); }
   G.quests[id].s = 2; G.quests[id].d = G.time;
   if (r.xp) { giveXP(r.xp); out.push(fmt(r.xp) + ' experience'); }
-  if (r.gold) { G.party.gold += r.gold; out.push(fmt(r.gold) + ' gold'); }
+  if (r.gold) { const cut = findGold(r.gold); out.push(fmt(r.gold) + ' gold' + cutNote(cut)); }
+  { const rp = q.main ? 4 : q.promoQ ? 3 : 2; repAdd(rp, 'a task finished'); out.push('standing ' + signed(rp)); }
   for (const iid of r.items || []) { const it = mkItem(iid, ITEMS[iid].kind === 'potion' ? { p: 20 } : null); if (!giveItem(it)) dropLoot(G.party.x, G.party.y, [it]); out.push(itemName(it)); }
   if (r.gen) { const it = genItem(r.gen[1], r.gen[0]); it.idf = 1; if (!it.e) addEnchant(it, r.gen[1]); if (!giveItem(it)) dropLoot(G.party.x, G.party.y, [it]); out.push(itemName(it)); }
   if (r.flag) G.flags[r.flag] = 1;

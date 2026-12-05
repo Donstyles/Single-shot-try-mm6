@@ -13,6 +13,7 @@ const ATYPES = {
   shield: { n: 'Shield', icon: 'sheet:0', ac: [3, 3], slot: 'off', skill: 'shield', val: 50, pen: 0.05 },
   helm: { n: 'Helm', icon: 'helm', ac: [2, 2], slot: 'helm', val: 40 }, boots: { n: 'Boots', icon: 'boots', ac: [2, 2], slot: 'boots', val: 35 },
   gloves: { n: 'Gauntlets', icon: 'gloves', ac: [1, 2], slot: 'gloves', val: 35 }, cloak: { n: 'Cloak', icon: 'cloak', ac: [1, 2], slot: 'cloak', val: 40 },
+  belt: { n: 'Belt', icon: 'belt', ac: [1, 1], slot: 'belt', val: 30 },
 };
 const TIER_VAL = [1, 4, 12, 32, 75, 160];
 for (const k in WTYPES) for (let t = 0; t < 6; t++) {
@@ -21,7 +22,7 @@ for (const k in WTYPES) for (let t = 0; t < 6; t++) {
 }
 for (const k in ATYPES) for (let t = 0; t < 6; t++) {
   const a = ATYPES[k];
-  const soft = k === 'leather' || k === 'cloak' || k === 'boots';
+  const soft = k === 'leather' || k === 'cloak' || k === 'boots' || k === 'belt';
   ITEMS[k + t] = { name: (soft ? ['Plain', 'Fine', 'Frostweave', 'Duskweave', 'Wyrmhide', 'Emberthread'][t] : TIER_NAMES[t]) + ' ' + a.n, kind: 'armor', slot: a.slot, skill: a.skill, tier: t, ac: a.ac[0] + a.ac[1] * t, val: a.val * TIER_VAL[t], icon: a.icon + ':' + t, pen: a.pen || 0 };
 }
 const RING_GEMS = ['Copper', 'Garnet', 'Moonstone', 'Amethyst', 'Emerald', 'Ruby'];
@@ -37,7 +38,7 @@ Object.assign(ITEMS, {
   pot_orange: { name: 'Orange Potion', kind: 'potion', val: 120, icon: 'potion:orange', d: 'Cures poison and disease.' },
   pot_green: { name: 'Green Potion', kind: 'potion', val: 140, icon: 'potion:green', d: 'Wards the whole party against the elements for a time.' },
   pot_purple: { name: 'Purple Potion', kind: 'potion', val: 150, icon: 'potion:purple', d: 'Restores both hit points and spell points.' },
-  pot_white: { name: 'White Potion', kind: 'potion', val: 600, icon: 'potion:white', d: 'Cures every affliction short of death, even petrification.' },
+  pot_white: { name: 'White Potion', kind: 'potion', val: 600, icon: 'potion:white', d: 'Cures every affliction short of death, even petrification and madness.' },
   bottle: { name: 'Empty Bottle', kind: 'bottle', val: 8, icon: 'potion:empty', d: 'Use a herb while carrying a bottle to brew a potion.' },
   herb_red: { name: 'Redcap Berries', kind: 'herb', val: 6, icon: 'herb:red', mk: 'pot_red', d: 'Brews a Red Potion. Use with an Empty Bottle.' },
   herb_blue: { name: 'Frostbloom', kind: 'herb', val: 10, icon: 'herb:cyan', mk: 'pot_blue', d: 'Brews a Blue Potion. Use with an Empty Bottle.' },
@@ -93,6 +94,7 @@ function itemValue(it) {
   const d = ITEMS[it.id]; let v = d.val || 0;
   if (it.e) v += ENCH[it.e].v * (it.p || 1) * (1 + (d.tier || 0) * 0.5);
   if (d.kind === 'potion' && it.p) v = Math.round(v * (0.6 + it.p / 25));
+  if (d.kind === 'wand') v = Math.round(v * (0.25 + 0.75 * (it.c || 0) / d.wand.max));
   return Math.max(1, Math.round(v));
 }
 function itemLevel(it) { const d = ITEMS[it.id]; return (d.tier || 0) * 2 + (it.e ? 2 : 0) + (d.art ? 4 : 0); }
@@ -114,7 +116,8 @@ function genItem(tl, kind) {
   else if (want('potion') || (r >= 57 && r < 72)) { it = mkItem(pick(tl >= 3 ? ['pot_red', 'pot_blue', 'pot_yellow', 'pot_orange', 'pot_green', 'pot_purple', 'pot_red', 'pot_blue'] : ['pot_red', 'pot_red', 'pot_blue', 'pot_yellow']), { p: 6 + tl * 5 + rnd(8) }); if (tl >= 5 && chance(6)) it = mkItem('ess_' + pick(STATS)); else if (tl >= 4 && chance(8)) it = mkItem('pot_white', { p: 20 }); }
   else if (want('scroll') || (r >= 72 && r < 81)) { const sp = pick(SPELL_LIST.filter(s => s.lv <= Math.min(8, tl + 3) && !s.noScroll)); it = mkItem('scroll_' + sp.id, { p: 3 + tl * 2 }); }
   else if (want('book') || (r >= 81 && r < 86)) { const sp = pick(SPELL_LIST.filter(s => s.lv <= Math.min(8, tl + 2) && s.lv >= Math.max(1, tl - 2) && (tl >= 4 || (s.school !== 'light' && s.school !== 'dark')))); it = mkItem('book_' + sp.id); }
-  else if (want('gem') || (r >= 86 && r < 94)) it = mkItem('gem' + tier);
+  else if (want('gem') || (r >= 86 && r < 93)) it = mkItem('gem' + tier);
+  else if (want('wand') || (r >= 93 && r < 96)) it = genWand(tl);
   else it = mkItem(pick(['bottle', 'herb_red', 'herb_blue', 'herb_yellow', 'bottle', 'herb_purple']));
   const d = ITEMS[it.id];
   if (it.e || ((d.kind === 'weapon' || d.kind === 'bow' || d.kind === 'armor') && tier >= 2)) it.idf = 0;
@@ -130,6 +133,7 @@ function itemLines(it) { // description lines for tooltips
   if (d.mods) for (const k in d.mods) L.push('<b>' + modText(k, d.mods[k]) + '</b>');
   if (d.wspec) { const en = ENCH[d.wspec]; L.push('<b>' + (en.elem ? '+1d' + (3 + (d.wp >> 1)) + ' ' + RES_NAME[en.elem] + ' damage' : en.dmgp ? '+' + d.wp + ' damage' : en.d) + '</b>'); }
   if (d.kind === 'potion' && it.p) L.push('Potency ' + it.p);
+  if (d.kind === 'wand') for (const l of wandLines(it)) L.push(l);
   if (d.d) L.push('<i>' + d.d + '</i>');
   return L;
 }

@@ -75,31 +75,36 @@ function newMap(id, w, h) {
     seen: new Uint8Array(n), vis: new Uint8Array(n), lb: new Uint8Array(n), ev: {}, decals: {}, objs: [], mons: [], spawn: [], name: id, outdoor: true, occ: new Int16Array(n) };
 }
 const inMap = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.d;
+// Spells that carry the party (over fire, down a cliff, through the air) carry the party alone: PSTEP is set while a step is judged for it.
+let PSTEP = 0;
+const pbuff = k => PSTEP && G.buffs && G.buffs[k];
 function canStand(m, x, y) {
   if (x < 0 || y < 0 || x >= m.w || y >= m.d) return false;
   const i = y * m.w + x, td = TILEDEF[m.t[i]];
-  if (!td.walk && !(td.liq && G.waterWalk && m.t[i] !== T.LAVA)) return false;
+  if (!td.walk && !(td.liq && (pbuff('fly') || (m.t[i] === T.LAVA ? pbuff('ember') : G.waterWalk)))) return false;
   if (m.s[i]) return false;
   const p = m.p[i]; if (p && PROPDEF[p].block) return false;
   return true;
 }
 function stepOK(m, x0, y0, x1, y1, fly) {
   if (!canStand(m, x1, y1)) return false;
-  if (!fly && Math.abs(m.h[y1 * m.w + x1] - m.h[y0 * m.w + x0]) > 1) return false;
+  const air = fly || pbuff('fly'), dh = m.h[y1 * m.w + x1] - m.h[y0 * m.w + x0];
+  if (!air && (dh > 1 || (dh < -1 && !pbuff('feather')))) return false;
   if (x0 !== x1 && y0 !== y1) { // diagonal: no corner cutting through walls
-    const a = canStand(m, x1, y0) && Math.abs(m.h[y0 * m.w + x1] - m.h[y0 * m.w + x0]) <= 1;
-    const b = canStand(m, x0, y1) && Math.abs(m.h[y1 * m.w + x0] - m.h[y0 * m.w + x0]) <= 1;
+    const a = canStand(m, x1, y0) && (air || Math.abs(m.h[y0 * m.w + x1] - m.h[y0 * m.w + x0]) <= 1);
+    const b = canStand(m, x0, y1) && (air || Math.abs(m.h[y1 * m.w + x0] - m.h[y0 * m.w + x0]) <= 1);
     if (!a && !b) return false;
     if (!m.outdoor && (!a || !b)) return false;
   }
   return true;
 }
+function partyStepOK(m, x0, y0, x1, y1) { PSTEP = 1; const r = stepOK(m, x0, y0, x1, y1); PSTEP = 0; return r; }
 // occupancy: 0 free, >0 monster index+1, -1 party, -2 object/npc
 function occAt(m, x, y) { return m.occ[y * m.w + x]; }
 function rebuildOcc(m) {
   m.occ.fill(0);
   if (!m.lb) m.lb = new Uint8Array(m.w * m.d); m.lb.fill(0);
-  for (const o of m.objs) if (o.block && !o.gone) { m.occ[o.y * m.w + o.x] = -2; if (o.k === 'gate') m.lb[o.y * m.w + o.x] = 1; }
+  for (const o of m.objs) if (o.block && !o.gone) { m.occ[o.y * m.w + o.x] = -2; if (o.k === 'gate' || o.lb) m.lb[o.y * m.w + o.x] = o.lb || 1; }   // lb: 1 stops sight; 2 stops sight and is a door the party opens by walking into it
   for (let i = 0; i < m.mons.length; i++) { const mo = m.mons[i]; if (mo.hp > 0) m.occ[mo.y * m.w + mo.x] = i + 1; }
   if (G.party && G.map === m) for (const t of G.party.trail) m.occ[t.y * m.w + t.x] = -1;
 }
@@ -123,10 +128,10 @@ function findPath(m, sx, sy, tx, ty, opts) {
       const nx = cx + DIRS8[d][0], ny = cy + DIRS8[d][1];
       if (nx < 0 || ny < 0 || nx >= w || ny >= m.d) continue;
       const ni = ny * w + nx; if (closed[ni]) continue;
-      if (!stepOK(m, cx, cy, nx, ny)) continue;
+      if (!(opts.party ? partyStepOK : stepOK)(m, cx, cy, nx, ny)) continue;
       const oc = m.occ[ni]; let evc = 0;
       // on a causeway one pace wide a foe in the way is something to walk up to, not a wall
-      if ((oc > 0 || oc === -2) && ni !== ti) { if (oc > 0 && m.tall) evc = 30; else continue; }
+      if ((oc > 0 || oc === -2) && ni !== ti) { if (oc > 0 && m.tall) evc = 30; else if (oc === -2 && m.lb[ni] === 2) evc = 2; else continue; }
       const ev = m.ev[ni]; if (ev && ni !== ti) { if (ev.type !== 'trap') continue; if (ev.found && !ev.done) evc = 25; }
       const ng = g[cur] + (d < 4 ? 1 : 1.41) + evc;
       if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + Math.hypot(nx - tx, ny - ty)); }

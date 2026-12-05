@@ -121,7 +121,8 @@ function landMap(sp) {
     };
     const nearest = p => ends.length ? ends.reduce((a, e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < Math.hypot(a[0] - p[0], a[1] - p[1]) ? e : a) : [S >> 1, S >> 1];
     for (const gname of gates) { const gp = GATE[gname]; road(nearest(gp), gp); def.gates[gname] = gp; }
-    for (const f of sp.features || []) if (f.road !== 0) road(nearest([f.x, f.y]), [f.x, f.y + (f.t === 'dungeon' ? 7 : 0)]);
+    for (const f of sp.features || []) if (f.t === 'shrine') for (let dx = -2; dx <= 2; dx++) fix(f.x + dx, f.y - 1, f.z, LOT);   // no road runs between a shrine's pillars
+    for (const f of sp.features || []) if (f.road !== 0) road(nearest([f.x, f.y]), [f.x, f.y + (f.t === 'dungeon' ? 7 : f.t === 'shrine' ? 3 : 0)]);
     // ---- the land beside every fixed tile is eased toward it, a step at a time ----
     { const dist = new Int8Array(S * S).fill(-1); let q = forced.filter(k => { if (dist[k] >= 0) return false; dist[k] = 0; return true; });
       for (let n = 1; n <= 10 && q.length; n++) { const nq = []; for (const c of q) { const x = c % S, y = (c / S) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (!inside(X, Y)) continue; const k = i2(X, Y); if (dist[k] >= 0 || KD[k] === WATER) continue; dist[k] = n; HT[k] = Math.max(HT[c] - 1, Math.min(HT[c] + 1, HT[k])); nq.push(k); } } q = nq; } }
@@ -167,6 +168,14 @@ function landMap(sp) {
       } else if (f.t === 'altar') { box(x - 2, y - 2, z, x + 2, y + 2, z, M.SLAB); box(x, y, z + 1, x, y, z + 2, M.WHITE); set(x, y, z + 3, M.GOLD); for (const [dx, dy] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, -5], [-5, 0], [5, 0]]) box(x + dx, y + dy, z, x + dx, y + dy, z + 4 + (hash(dx, dy, 3) * 3 | 0), M.ROCK); def.sites.push({ t: 'altar', id: f.id, stat: f.stat, res: f.res, at: [x, y + 2, z + 1] });
       } else if (f.t === 'chest') { def.sites.push({ t: 'chest', id: f.id, tl: f.tl, at: [x, y, z] });
       } else if (f.t === 'bld') { const r = raise('cottage', x - 3, y - 5, 'S', z); def.sites.push({ t: 'bld', id: f.id, kind: 'cottage', door: [...r.door, z], keeper: [...r.keeper, z], talk: [...r.talk, z], face: [0, 1] });
+      } else if (f.t === 'shrine') {   // a paved court, two white pillars under a lintel, and the image between them
+        box(x - 2, y - 2, z - 1, x + 2, y + 2, z - 1, M.SLAB); for (const dx of [-2, 2]) box(x + dx, y - 1, z, x + dx, y - 1, z + 5, M.WHITE);
+        box(x - 2, y - 1, z + 6, x + 2, y - 1, z + 6, M.DOME); box(x - 1, y - 1, z + 7, x + 1, y - 1, z + 7, M.DOME); set(x, y - 1, z + 8, M.GOLD);
+        box(x, y - 1, z, x, y - 1, z + 1, M.WHITE); set(x, y - 1, z + 2, M.GOLD);
+        def.sites.push({ t: 'shrine', id: f.id, at: [x, y + 1, z], obj: [x, y - 1] });
+      } else if (f.t === 'well') {   // a ring of stone round the water, and a standing stone behind it
+        const wm = M[f.look] || M.STONE; box(x - 1, y - 1, z, x + 1, y + 1, z, wm); set(x, y, z, M.WATER); box(x, y - 2, z, x, y - 2, z + 3, wm); set(x, y - 2, z + 4, M.DOME);
+        def.sites.push({ t: 'well', id: f.id, at: [x, y + 2, z], obj: [x, y] });
       } else if (f.t === 'stones') { for (const [dx, dy] of [[-3, -2], [3, -2], [-3, 2], [3, 2], [-1, -4], [1, -4], [-1, 4], [1, 4]]) box(x + dx, y + dy, z, x + dx, y + dy, z + 3 + (hash(dx, dy, 3) * 3 | 0), M.ROCK); }
     }
   };
