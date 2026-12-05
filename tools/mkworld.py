@@ -187,7 +187,7 @@ return { M, MAT, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAME
   standable, stepFrom, findPath, los, sees, floorAt, at, place, enter, leave, go, step, facing, draw, fit, pick, cam, stage, ctx, overlay, drawFrame, seqFrame, decodeSPR, paintSheet, hash, recolor, get: cget, solid: csolid, cI, edgeY,
   get W() { return cW; }, get D() { return cD; }, get H() { return H; }, get rot() { return ROT; }, get map() { return MAP; }, get spr() { return SPR; }, get theme() { return theme; }, get indoors() { return indoors; },
   get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT,
-  setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
+  setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, probe: (x, y, z) => { const [vx, vy] = toView(x, y), i = I(vx, vy, z); return { m: V[i], fade: FADE[i], sl: SL[i], hid: HID[i], mask: MASK[i], behind: BEHIND[i] }; }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
 })();
 """, keep_b=False)
 # leftovers
@@ -195,6 +195,10 @@ rep("let last = 0;\nfunction init(done)", "function init(done)")
 rep("const m = V[I(x, y, z)]; if (m !== M.GRASS) continue; const grows = MAP.grows(x, y, z); if (!grows) continue;", "const m = V[I(x, y, z)]; if (m !== M.GRASS) continue; const grows = MAP.grows ? MAP.grows(x, y, z) : 2; if (!grows) continue;")
 rep("  MAP.props((x, y, z, kind) => {", "  if (MAP.props) MAP.props((x, y, z, kind) => {")
 rep("function draw() {\n", "function draw() {\n  if (!focus) return;\n")
+# a map may ask that only enclosed ground counts as indoors, so the strip under an eave or an awning does not open the house beside it
+rep("function dropRoom(changed) {", "const enclosed = (x, y, z) => roofed(x, y, z) && (!RM.enclosed || ((solid(x + 1, y, z) || roofed(x + 1, y, z)) && (solid(x - 1, y, z) || roofed(x - 1, y, z)) && (solid(x, y + 1, z) || roofed(x, y + 1, z)) && (solid(x, y - 1, z) || roofed(x, y - 1, z))));\nfunction dropRoom(changed) {")
+rep("  const inside = !!roofed(hero.x, hero.y, hero.z);", "  const inside = !!enclosed(hero.x, hero.y, hero.z);")
+rep("Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue;", "Math.abs(nz - hero.z) > 2 || !enclosed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue;")
 open('realm/src/world.js', 'w').write(s)
 for w in ['MAP.start', 'MAP.places', 'MAP.level', 'DIRS', 'hero.', 'PLACES', '$(', 'markStairs', 'PREV', 'turn()', 'behindList', 'hudLabel', 'held', 'drawUnit(']:
     print(w, s.count(w), [s[:m.start()].count('\n') + 1 for m in re.finditer(re.escape(w), s)][:12])

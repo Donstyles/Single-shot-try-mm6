@@ -336,12 +336,13 @@ function clearAir(air, v, fades, behinds) {
       for (const [a, b, c] of COVER) { if (!k && !a && !b) continue; const cx = X + a, cy = Y + b, cz = Z + a + b + c; if (cx >= W || cy >= D || cz < 0 || cz >= H) continue; const i = I(cx, cy, cz); if (!V[i] || V[i] === M.WATER || FADE[i]) continue; FADE[i] = v; fades.push(i);
         if (cx > 0) mark(i - 1); if (cy > 0) mark(i - W); if (cz > 0) mark(i - W * D); } } }
 }
+const enclosed = (x, y, z) => roofed(x, y, z) && (!RM.enclosed || ((solid(x + 1, y, z) || roofed(x + 1, y, z)) && (solid(x - 1, y, z) || roofed(x - 1, y, z)) && (solid(x, y + 1, z) || roofed(x, y + 1, z)) && (solid(x, y - 1, z) || roofed(x, y - 1, z))));
 function dropRoom(changed) { for (const i of roomFade) { FADE[i] = 0; changed.push(i); } for (const i of roomBehind) BEHIND[i] = 0; for (const i of sliceList) { SL[i] = 0; changed.push(i); } roomFade = []; roomBehind = []; sliceList = []; room = null; }
 function openRoom(hero) { // the room: roofed floor she could walk to, near her and near her level
   const air = [], add = (x, y, z0, z1, from = 0) => { for (let z = z0; z <= z1; z++) air.push(x, y, z, from); };
   const seen = new Set([I(hero.x, hero.y, hero.z)]), q = [[hero.x, hero.y, hero.z]];
     for (let n = 0; n < q.length && q.length < RM.cells; n++) { const [x, y, z] = q[n]; let top = z; while (top < z + 7 && top < H - 1 && !solid(x, y, top + 1)) top++; add(x, y, z + 1, top);
-      for (const d of DIR4) { const nz = stepV(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > RM.reach || Math.abs(ny - hero.y) > RM.reach || Math.abs(nz - hero.z) > 2 || !roofed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
+      for (const d of DIR4) { const nz = stepV(x, y, z, d[0], d[1]); if (nz === null) continue; const nx = x + d[0], ny = y + d[1]; if (Math.abs(nx - hero.x) > RM.reach || Math.abs(ny - hero.y) > RM.reach || Math.abs(nz - hero.z) > 2 || !enclosed(nx, ny, nz) || seen.has(I(nx, ny, nz))) continue; seen.add(I(nx, ny, nz));
         if (solid(nx + d[1], ny + d[0], nz + 1) && solid(nx - d[1], ny - d[0], nz + 1)) { add(nx, ny, nz + 1, nz + HEAD - 1); continue; }   // a doorway: shown, but the room ends here
         q.push([nx, ny, nz]); } }
     // A real room, not just an arch or an eave: take the storeys above her off the whole building, so its plan shows.
@@ -360,7 +361,7 @@ function computeCut() {
   for (const i of heldBack) { FADE[i] = 2; changed.push(i); } heldBack = [];
   for (const i of moveFade) { FADE[i] = 0; changed.push(i); } for (const i of moveBehind) BEHIND[i] = 0; moveFade = []; moveBehind = [];
   if (whole) { dropRoom(changed); indoors = false; fadeList = []; hideLines(changed); return; }
-  const inside = !!roofed(hero.x, hero.y, hero.z);
+  const inside = !!enclosed(hero.x, hero.y, hero.z);
   if (!(inside && room && room.seen.has(I(hero.x, hero.y, hero.z)) && Math.abs(hero.x - room.x) <= 4 && Math.abs(hero.y - room.y) <= 4 && Math.abs(hero.z - room.z) <= 1)) {
     dropRoom(changed); if (inside) { openRoom(hero); for (const i of roomFade) changed.push(i); for (const i of sliceList) changed.push(i); } }
   indoors = inside;
@@ -525,6 +526,6 @@ return { M, MAT, G, HEAD, THEMES, EXT, UNITS, OCC, TINT, MAPS, DIR4, DIR8, FRAME
   standable, stepFrom, findPath, los, sees, floorAt, at, place, enter, leave, go, step, facing, draw, fit, pick, cam, stage, ctx, overlay, drawFrame, seqFrame, decodeSPR, paintSheet, hash, recolor, get: cget, solid: csolid, cI, edgeY,
   get W() { return cW; }, get D() { return cD; }, get H() { return H; }, get rot() { return ROT; }, get map() { return MAP; }, get spr() { return SPR; }, get theme() { return theme; }, get indoors() { return indoors; },
   get focus() { return focus; }, set focus(u) { focus = u; cam.snap = true; }, get view() { return [VW, VH]; }, kinds: () => KIND, plants: () => PLANT,
-  setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
+  setWhole(v) { whole = v; cam.snap = true; wholeDirty = true; fit(); }, probe: (x, y, z) => { const [vx, vy] = toView(x, y), i = I(vx, vy, z); return { m: V[i], fade: FADE[i], sl: SL[i], hid: HID[i], mask: MASK[i], behind: BEHIND[i] }; }, cell: i => [i % cW, Math.floor(i / cW) % cD, Math.floor(i / (cW * cD))] };
 })();
 
